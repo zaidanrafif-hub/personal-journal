@@ -1,5 +1,12 @@
 {
   "cleanUrls": true,
+  "rewrites": [
+    { "source": "/webhook", "destination": "/api/webhook" }
+  ],
+  "functions": {
+    "api/webhook.js": { "maxDuration": 60 },
+    "api/food-log/index.js": { "maxDuration": 30 }
+  },
   "headers": [
     {
       "source": "/(.*)",

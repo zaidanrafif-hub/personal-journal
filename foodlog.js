@@ -1,0 +1,373 @@
+'use strict';
+/* Halaman Food Log: kalender, ringkasan hari, daftar per waktu makan, catat (AI / manual), ubah penuh. */
+(() => {
+  const { $, h, icon, toast, kcal } = Hub;
+  const MEALS = [
+    { id: 'breakfast', label: 'Sarapan', color: 'var(--breakfast)' },
+    { id: 'lunch', label: 'Makan siang', color: 'var(--lunch)' },
+    { id: 'dinner', label: 'Makan malam', color: 'var(--dinner)' },
+    { id: 'snack', label: 'Camilan', color: 'var(--snack)' },
+  ];
+  const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+  const today = Hub.todayStr();
+  const S = {
+    owner: 'me', selected: today, viewMonth: today.slice(0, 7), monthOpen: false,
+    logs: [], range: null, target: 2000, partner: { status: 'none' }, loading: true, error: null,
+  };
+  let reqId = 0;
+
+  /* ---------- tanggal ---------- */
+  const mdate = s => Hub.parseD(s);
+  const longDate = s => { const d = mdate(s); return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+  const monthTitle = ym => { const [y, m] = ym.split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; };
+  const monOffset = s => (mdate(s).getUTCDay() + 6) % 7;
+  const weekStart = s => Hub.addDays(s, -monOffset(s));
+  const daysIn = ym => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
+  const shiftMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+
+  /* ---------- hitungan ---------- */
+  const sumItems = items => items.reduce((t, i) => ({ calories: t.calories + (+i.calories || 0), protein: t.protein + (+i.protein || 0), carbs: t.carbs + (+i.carbs || 0), fat: t.fat + (+i.fat || 0) }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+  const logsOn = date => S.logs.filter(l => l.date === date);
+  const dayTotals = date => sumItems(logsOn(date).flatMap(l => l.items));
+  const targetNow = () => (S.owner === 'partner' && S.partner.status === 'linked' && S.partner.daily_kcal_target) || S.target;
+  const g = n => (Math.round(n * 10) / 10).toLocaleString('id-ID');
+  const readOnly = () => S.owner === 'partner';
+
+  /* ---------- data ---------- */
+  function wantedRange() {
+    const from = Hub.addDays(S.viewMonth + '-01', -7), to = Hub.addDays(S.viewMonth + '-' + String(daysIn(S.viewMonth)).padStart(2, '0'), 7);
+    return { from, to };
+  }
+  async function load({ silent = false } = {}) {
+    const id = ++reqId;
+    if (S.owner === 'partner' && S.partner.status !== 'linked') { S.logs = []; S.loading = false; S.error = null; return render(); }
+    if (!silent) { S.loading = true; S.error = null; render(); }
+    const r = wantedRange();
+    try {
+      const j = await Hub.api(`/api/food-log?from=${r.from}&to=${r.to}${S.owner === 'partner' ? '&owner=partner' : ''}`);
+      if (id !== reqId) return;
+      S.logs = j.logs || []; S.range = r; S.target = j.daily_target || 2000; S.error = null;
+    } catch (e) {
+      if (id !== reqId) return;
+      if (!silent) S.error = e.message;
+    }
+    S.loading = false; render();
+  }
+  async function loadPartner() {
+    try { const r = await Hub.rpc('partner_status'); if (r.ok && r.json) S.partner = r.json; } catch (e) { /* tetap "belum terhubung" */ }
+    renderWho();
+  }
+
+  /* ---------- tampilan ---------- */
+  function renderWho() {
+    const el = $('#who'); el.replaceChildren();
+    const nm = S.partner.status === 'linked' ? (S.partner.name || 'Pasangan') : 'Pasangan';
+    el.append(
+      h('button', { type: 'button', 'data-who': 'me', 'aria-pressed': String(S.owner === 'me'), text: 'Saya', onclick: () => switchOwner('me') }),
+      h('button', { type: 'button', 'data-who': 'partner', 'aria-pressed': String(S.owner === 'partner'), text: nm, onclick: () => switchOwner('partner') }));
+  }
+  function switchOwner(o) {
+    if (S.owner === o) return;
+    S.owner = o; S.logs = []; S.range = null;   // jangan sempat menampilkan catatan orang lain di bawah nama yang salah
+    renderWho(); load();
+  }
+
+  function miniBar(date) {
+    const t = dayTotals(date).calories, tg = targetNow(), pct = Math.min(100, (t / tg) * 100);
+    return h('span', { class: 'mini' + (t > tg ? ' over' : '') }, t > 0 ? h('i', { style: `width:${Math.max(8, pct)}%` }) : null);
+  }
+  function dayBtn(date, withWd) {
+    const d = mdate(date), t = dayTotals(date).calories;
+    return h('button', {
+      class: 'day' + (date === today ? ' today' : ''), type: 'button', 'aria-pressed': String(date === S.selected),
+      'aria-label': `${longDate(date)}, ${t ? kcal(t) + ' kkal' : 'belum ada catatan'}`,
+      onclick: () => { S.selected = date; S.viewMonth = date.slice(0, 7); S.monthOpen = false; const need = !S.range || date < S.range.from || date > S.range.to; need ? load() : render(); },
+    }, withWd ? h('span', { class: 'wd', text: DOW[monOffset(date)] }) : null, h('span', { class: 'dn', text: String(d.getUTCDate()) }), miniBar(date));
+  }
+  function calendar() {
+    const head = h('div', { class: 'cal-head' },
+      h('button', { class: 'cal-title', type: 'button', 'aria-expanded': String(S.monthOpen), 'aria-label': 'Tampilkan kalender sebulan', onclick: () => { S.monthOpen = !S.monthOpen; render(); } },
+        monthTitle(S.monthOpen ? S.viewMonth : S.selected.slice(0, 7)), icon('next')),
+      S.selected !== today ? h('button', { class: 'today-btn', type: 'button', text: 'Hari ini', onclick: () => { S.selected = today; S.viewMonth = today.slice(0, 7); S.monthOpen = false; load(); } }) : null,
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': S.monthOpen ? 'Bulan sebelumnya' : 'Minggu sebelumnya', onclick: () => step(-1) }, icon('back')),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': S.monthOpen ? 'Bulan berikutnya' : 'Minggu berikutnya', onclick: () => step(1) }, icon('next')));
+    const grid = h('div', { class: 'cal-grid' });
+    if (S.monthOpen) {
+      DOW.forEach(d => grid.append(h('div', { class: 'cal-dow', text: d })));
+      for (let i = 0; i < monOffset(S.viewMonth + '-01'); i++) grid.append(h('span', { class: 'day blank', 'aria-hidden': 'true' }));
+      for (let n = 1; n <= daysIn(S.viewMonth); n++) grid.append(dayBtn(`${S.viewMonth}-${String(n).padStart(2, '0')}`, false));
+    } else {
+      const ws = weekStart(S.selected);
+      for (let i = 0; i < 7; i++) grid.append(dayBtn(Hub.addDays(ws, i), true));
+    }
+    return h('section', { 'aria-label': 'Kalender' }, head, grid);
+  }
+  function step(dir) {
+    if (S.monthOpen) { S.viewMonth = shiftMonth(S.viewMonth, dir); load(); return; }
+    S.selected = Hub.addDays(S.selected, dir * 7); S.viewMonth = S.selected.slice(0, 7);
+    const need = !S.range || S.selected < S.range.from || S.selected > S.range.to;
+    need ? load() : render();
+  }
+
+  function hero() {
+    const logs = logsOn(S.selected), t = dayTotals(S.selected), tg = targetNow();
+    const byMeal = MEALS.map(m => ({ ...m, kcal: sumItems(logs.filter(l => l.meal_type === m.id).flatMap(l => l.items)).calories })).filter(m => m.kcal > 0);
+    const over = t.calories > tg;
+    const bar = h('div', { class: 'daybar', role: 'img', 'aria-label': byMeal.length ? byMeal.map(m => `${m.label} ${kcal(m.kcal)} kkal`).join(', ') : 'Belum ada makanan tercatat' });
+    byMeal.forEach(m => bar.append(h('span', { class: 'seg', style: `flex:${m.kcal} 1 0;--c:${m.color}` })));
+    if (!over) bar.append(h('span', { class: 'fill', style: `flex:${Math.max(0, tg - t.calories) || 0.0001} 1 0` }));
+    else bar.append(h('i', { class: 'tick', style: `left:${(tg / t.calories) * 100}%`, 'aria-hidden': 'true' }));
+    const flagged = logs.flatMap(l => l.items).filter(i => i.needs_review).length;
+    const who = readOnly() ? (S.partner.name || 'Pasangan') : null;
+    return h('section', { class: 'hero', 'aria-label': 'Ringkasan hari' },
+      h('div', { class: 'hero-top' },
+        h('p', { class: 'hero-date', text: (who ? who + ', ' : '') + (S.selected === today ? 'hari ini, ' : '') + longDate(S.selected) }),
+        !readOnly() && logs.length ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Aksi untuk hari ini', onclick: dayMenu }, icon('more')) : null),
+      h('div', { class: 'total' }, h('b', { text: kcal(t.calories) }), h('span', { text: 'dari ' + kcal(tg) + ' kkal' })),
+      h('p', { class: 'left' + (over ? ' over' : ''), text: !logs.length ? 'Belum ada catatan' : over ? 'Lebih ' + kcal(t.calories - tg) + ' kkal' : 'Sisa ' + kcal(tg - t.calories) + ' kkal' }),
+      bar,
+      h('div', { class: 'macros' },
+        h('div', {}, h('b', { text: g(t.protein) + ' g' }), h('span', { text: 'Protein' })),
+        h('div', {}, h('b', { text: g(t.carbs) + ' g' }), h('span', { text: 'Karbohidrat' })),
+        h('div', {}, h('b', { text: g(t.fat) + ' g' }), h('span', { text: 'Lemak' }))),
+      flagged ? h('p', { class: 'review-note', text: `${flagged} item masih perkiraan kasar. Ketuk item bertanda "perlu dicek" untuk memeriksa.` }) : null);
+  }
+
+  function itemRow(log, it) {
+    const kids = [
+      h('span', { class: 'nm' }, it.food_name, it.needs_review ? h('span', { class: 'flag', text: 'perlu dicek' }) : null),
+      h('span', { class: 'kc' }, kcal(it.calories), ' ', h('small', { text: 'kkal' })),
+      it.portion || it.notes ? h('span', { class: 'pt', text: [it.portion, it.notes].filter(Boolean).join(', ') }) : null,
+    ];
+    return readOnly() ? h('div', { class: 'item' }, kids) : h('button', { class: 'item', type: 'button', 'aria-label': `Ubah ${it.food_name}`, onclick: () => editItem(log, it) }, kids);
+  }
+  function mealSection(m) {
+    const logs = logsOn(S.selected).filter(l => l.meal_type === m.id), items = logs.flatMap(l => l.items);
+    if (readOnly() && !items.length) return null;
+    const sec = h('section', { class: 'meal', 'data-meal': m.id, 'aria-label': m.label });
+    sec.append(h('div', { class: 'meal-head' },
+      h('h3', { text: m.label }),
+      items.length ? h('span', { class: 'meal-sum', text: kcal(sumItems(items).calories) + ' kkal' }) : null,
+      !readOnly() && logs[0] ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': `Aksi untuk ${m.label}`, onclick: () => mealMenu(m, logs[0]) }, icon('more')) : null));
+    logs.forEach(l => { if (l.photo_signed_url) sec.append(h('img', { class: 'meal-photo', src: l.photo_signed_url, alt: `Foto ${m.label.toLowerCase()}`, loading: 'lazy' })); });
+    if (!items.length) sec.append(h('div', { class: 'empty-meal' }, h('span', { text: 'Belum ada.' }), h('button', { type: 'button', text: 'Tambah ' + m.label.toLowerCase(), onclick: () => openAdd({ meal: m.id }) })));
+    logs.forEach(l => l.items.forEach(it => sec.append(itemRow(l, it))));
+    return sec;
+  }
+
+  function render() {
+    const view = $('#view');
+    view.className = 'fl' + (readOnly() ? ' partner' : '');
+    view.replaceChildren();
+    const fab = $('#fab');
+    fab.hidden = readOnly();
+    if (!fab.dataset.ready) { fab.append(icon('plus'), 'Catat makanan'); fab.onclick = () => openAdd(); fab.dataset.ready = '1'; }
+
+    if (readOnly() && S.partner.status !== 'linked') {
+      view.append(h('div', { class: 'empty-day' },
+        h('h3', { text: S.partner.status === 'pending' ? 'Menunggu pasanganmu' : 'Pasangan belum terhubung' }),
+        h('p', { class: 'muted', text: S.partner.status === 'pending' ? 'Pasanganmu perlu memasukkan emailmu di halaman Akun. Setelah itu kalian bisa saling melihat catatan.' : 'Masukkan email pasanganmu di halaman Akun. Kalian bisa saling melihat catatan setelah sama-sama terhubung.' }),
+        h('a', { class: 'btn small', href: '/', text: 'Buka halaman Akun' })));
+      return;
+    }
+    view.append(calendar());
+    if (S.error) { view.append(h('div', { class: 'empty-day' }, h('h3', { text: 'Catatan belum bisa dimuat' }), h('p', { class: 'muted', text: S.error }), h('button', { class: 'btn small', type: 'button', text: 'Coba lagi', onclick: () => load() }))); return; }
+    view.append(hero());
+    if (S.loading && !S.logs.length) { view.append(h('p', { class: 'muted center', text: 'Memuat catatan…' })); return; }
+    const hasAny = logsOn(S.selected).length > 0;
+    if (!hasAny && !readOnly()) {
+      view.append(h('div', { class: 'empty-day' },
+        h('h3', { text: S.selected === today ? 'Belum ada yang dicatat hari ini' : 'Tidak ada catatan di tanggal ini' }),
+        h('p', { class: 'muted', text: 'Tulis saja apa yang dimakan, atau kirim foto. AI yang merapikannya. Bisa juga lewat WhatsApp.' }),
+        h('button', { class: 'btn small', type: 'button', onclick: () => openAdd() }, icon('plus'), 'Catat makanan')));
+      return;
+    }
+    if (!hasAny && readOnly()) { view.append(h('p', { class: 'muted center', text: 'Belum ada catatan di tanggal ini.' })); return; }
+    const meals = h('div', { class: 'meals' });
+    MEALS.forEach(m => { const s = mealSection(m); if (s) meals.append(s); });
+    view.append(meals);
+  }
+
+  /* ---------- lembar dialog ---------- */
+  function sheet(label, build) {
+    const dlg = h('dialog', { class: 'sheet', 'aria-label': label });
+    const close = () => { try { dlg.close(); } catch (e) { /* sudah tertutup */ } dlg.remove(); };
+    dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.append(build(close));
+    document.body.append(dlg); dlg.showModal();
+    return { dlg, close };
+  }
+  const head = (title, close) => h('div', { class: 'sheet-head' }, h('h2', { text: title }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Tutup', onclick: close }, icon('close')));
+
+  function actionSheet(title, actions) {
+    sheet(title, close => h('div', { class: 'sheet-in' }, head(title, close),
+      h('div', { class: 'acts' }, actions.map(a => h('button', { class: 'act' + (a.danger ? ' danger' : ''), type: 'button', onclick: () => { close(); a.run(); } }, icon(a.icon), a.label)))));
+  }
+  function dayMenu() {
+    actionSheet(longDate(S.selected), [
+      { label: 'Tambah makanan', icon: 'plus', run: () => openAdd() },
+      { label: 'Hapus semua catatan hari ini', icon: 'trash', danger: true, run: async () => {
+        if (!(await Hub.confirmSheet({ title: 'Hapus satu hari penuh?', body: `Semua catatan ${longDate(S.selected)} akan dihapus dan tidak bisa dikembalikan.`, confirm: 'Hapus hari ini', danger: true }))) return;
+        try { const r = await Hub.api('/api/food-log?date=' + S.selected, { method: 'DELETE' }); toast(r.deleted ? 'Catatan hari itu dihapus' : 'Tidak ada yang dihapus'); load({ silent: true }); } catch (e) { toast(e.message); }
+      } },
+    ]);
+  }
+  function mealMenu(m, log) {
+    actionSheet(m.label, [
+      { label: 'Tambah item', icon: 'plus', run: () => openAdd({ meal: m.id }) },
+      { label: 'Hapus ' + m.label.toLowerCase() + ' ini', icon: 'trash', danger: true, run: async () => {
+        if (!(await Hub.confirmSheet({ title: `Hapus ${m.label.toLowerCase()}?`, body: 'Semua item di waktu makan ini ikut terhapus.', confirm: 'Hapus', danger: true }))) return;
+        try { await Hub.api('/api/food-log/' + log.id, { method: 'DELETE' }); toast(m.label + ' dihapus'); load({ silent: true }); } catch (e) { toast(e.message); }
+      } },
+    ]);
+  }
+
+  /* ---------- foto: kecilkan sebelum kirim ---------- */
+  async function shrink(file) {
+    let bmp;
+    try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (e) {
+      bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('x')); im.src = URL.createObjectURL(file); });
+    }
+    const w = bmp.width || bmp.naturalWidth, hh = bmp.height || bmp.naturalHeight, k = Math.min(1, 1280 / Math.max(w, hh));
+    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(hh * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', 0.82);
+    return { data: url.slice(url.indexOf(',') + 1), mimeType: 'image/jpeg', preview: url };
+  }
+
+  /* ---------- catat makanan ---------- */
+  function mealSelect(selected) {
+    const sel = h('select', { name: 'meal' }, h('option', { value: '', text: 'Otomatis' }), MEALS.map(m => h('option', { value: m.id, text: m.label })));
+    sel.value = selected || ''; return sel;
+  }
+  function openAdd({ meal = null } = {}) {
+    const date = S.selected;
+    sheet('Catat makanan', close => {
+      let tab = 'ai', photo = null, busy = false;
+      const err = h('p', { class: 'err', role: 'alert' });
+      const text = h('textarea', { name: 'text', placeholder: 'Contoh: tadi makan nasi goreng 1 piring + es teh', maxlength: '1000', 'aria-label': 'Apa yang dimakan' });
+      const mealAi = mealSelect(meal), mealMan = mealSelect(meal);
+      const dateAi = h('input', { type: 'date', value: date, max: Hub.addDays(today, 1), required: true }), dateMan = h('input', { type: 'date', value: date, max: Hub.addDays(today, 1), required: true });
+      const fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': 'Pilih foto makanan' });
+      const prev = h('div', { class: 'photo-pick' });
+      const submit = h('button', { class: 'btn wide', type: 'submit' });
+      const f = { name: h('input', { required: true, maxlength: '120', placeholder: 'Nasi goreng', autocomplete: 'off' }), portion: h('input', { maxlength: '60', placeholder: '1 piring', autocomplete: 'off' }),
+        cal: h('input', { type: 'number', min: '0', max: '20000', inputmode: 'numeric', placeholder: 'Kosongkan, AI memperkirakan' }),
+        p: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal' }), c: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal' }), fat: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal' }),
+        notes: h('input', { maxlength: '200', placeholder: 'Opsional' }) };
+      const field = (label, el, hint) => h('label', { class: 'field' }, h('span', { text: label }), el, hint ? h('span', { class: 'hint', text: hint }) : null);
+
+      const aiPane = h('div', { class: 'stack' }, field('Tulis atau ceritakan', text), prev,
+        h('div', { class: 'row2' }, field('Waktu makan', mealAi), field('Tanggal', dateAi)));
+      const manPane = h('div', { class: 'stack' }, field('Nama makanan', f.name), h('div', { class: 'row2' }, field('Porsi', f.portion), field('Kalori (kkal)', f.cal)),
+        h('div', { class: 'row3' }, field('Protein (g)', f.p), field('Karbo (g)', f.c), field('Lemak (g)', f.fat)),
+        h('div', { class: 'row2' }, field('Waktu makan', mealMan), field('Tanggal', dateMan)), field('Catatan', f.notes));
+
+      const drawPrev = () => {
+        prev.replaceChildren(
+          h('button', { class: 'btn quiet small', type: 'button', onclick: () => fileIn.click() }, icon('camera'), photo ? 'Ganti foto' : 'Tambah foto'),
+          photo ? h('div', { class: 'photo-prev' }, h('img', { src: photo.preview, alt: 'Foto makanan yang dipilih' }), h('button', { type: 'button', 'aria-label': 'Hapus foto', onclick: () => { photo = null; drawPrev(); } }, icon('close'))) : h('span', { class: 'hint muted', text: 'Foto makanan juga bisa dibaca AI.' }));
+      };
+      fileIn.addEventListener('change', async () => {
+        const file = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (!file) return;
+        err.textContent = '';
+        try { photo = await shrink(file); drawPrev(); } catch (e) { err.textContent = 'Foto tidak bisa dibaca. Coba foto lain (JPG atau PNG).'; }
+      });
+      const setTab = t => {
+        tab = t; aiPane.hidden = t !== 'ai'; manPane.hidden = t !== 'manual'; err.textContent = '';
+        tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+        submit.textContent = t === 'ai' ? 'Catat' : 'Simpan';
+      };
+      const tabs = [h('button', { type: 'button', role: 'tab', 'data-t': 'ai', onclick: () => setTab('ai') }, 'Tulis atau foto'), h('button', { type: 'button', role: 'tab', 'data-t': 'manual', onclick: () => setTab('manual') }, 'Isi manual')];
+
+      const form = h('form', { class: 'stack', novalidate: true, onsubmit: async e => {
+        e.preventDefault(); if (busy) return; err.textContent = '';
+        let body;
+        if (tab === 'ai') {
+          const t = text.value.trim();
+          if (!t && !photo) { err.textContent = 'Tulis makanannya atau tambahkan foto.'; return; }
+          body = { date: dateAi.value || date }; if (t) body.text = t; if (photo) body.image = { data: photo.data, mimeType: photo.mimeType }; if (mealAi.value) body.meal_type = mealAi.value;
+        } else {
+          const name = f.name.value.trim(); if (!name) { err.textContent = 'Isi nama makanannya.'; return; }
+          const item = { food_name: name }, put = (k, el) => { if (el.value !== '') item[k] = Number(el.value); };
+          if (f.portion.value.trim()) item.portion = f.portion.value.trim();
+          put('calories', f.cal); put('protein', f.p); put('carbs', f.c); put('fat', f.fat);
+          if (f.notes.value.trim()) item.notes = f.notes.value.trim();
+          body = { date: dateMan.value || date, items: [item] }; if (mealMan.value) body.meal_type = mealMan.value;
+        }
+        busy = true; submit.disabled = true; submit.textContent = tab === 'ai' ? 'Merapikan…' : 'Menyimpan…';
+        try {
+          const r = await Hub.api('/api/food-log', { method: 'POST', body });
+          const names = (r.added && r.added.length ? r.added : []).map(i => i.food_name).join(', ');
+          toast(`Dicatat: ${names || 'makanan'}.${r.log && r.log.needs_review ? ' Ada angka perkiraan, ditandai "perlu dicek".' : ''}`);
+          close(); S.selected = body.date; S.viewMonth = body.date.slice(0, 7); await load();
+        } catch (ex) {
+          err.textContent = ex.message; busy = false; submit.disabled = false; setTab(tab);
+        }
+      } }, aiPane, manPane, err, submit, fileIn);
+      drawPrev(); setTab('ai');
+      return h('div', { class: 'sheet-in' }, head('Catat makanan', close), h('div', { class: 'seg2', role: 'tablist' }, tabs), form);
+    });
+  }
+
+  /* ---------- ubah satu item ---------- */
+  function editItem(log, it) {
+    sheet('Ubah ' + it.food_name, close => {
+      const err = h('p', { class: 'err', role: 'alert' });
+      const num = v => (v === null || v === undefined ? '' : String(v));
+      const f = {
+        name: h('input', { value: it.food_name, maxlength: '120', required: true }), portion: h('input', { value: it.portion || '', maxlength: '60', placeholder: 'mis. setengah piring' }),
+        cal: h('input', { type: 'number', min: '0', max: '20000', inputmode: 'numeric', value: num(it.calories) }),
+        p: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', value: num(it.protein) }), c: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', value: num(it.carbs) }), fat: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', value: num(it.fat) }),
+        notes: h('input', { value: it.notes || '', maxlength: '200' }),
+      };
+      const field = (label, el, hint) => h('label', { class: 'field' }, h('span', { text: label }), el, hint ? h('span', { class: 'hint', text: hint }) : null);
+      const save = h('button', { class: 'btn', type: 'submit', text: 'Simpan perubahan' });
+      const form = h('form', { class: 'stack', novalidate: true, onsubmit: async e => {
+        e.preventDefault(); err.textContent = '';
+        const patch = { id: it.id }, name = f.name.value.trim();
+        if (!name) { err.textContent = 'Nama makanan tidak boleh kosong.'; return; }
+        if (name !== it.food_name) patch.food_name = name;
+        const portion = f.portion.value.trim(); if (portion !== (it.portion || '')) patch.portion = portion;
+        const numField = (k, el) => { const was = it[k] === null || it[k] === undefined ? '' : String(it[k]); if (el.value.trim() !== was) patch[k] = el.value.trim() === '' ? null : Number(el.value); };
+        numField('calories', f.cal); numField('protein', f.p); numField('carbs', f.c); numField('fat', f.fat);
+        if (patch.calories === null) patch.calories = 0;
+        const notes = f.notes.value.trim(); if (notes !== (it.notes || '')) patch.notes = notes;
+        if (it.needs_review) patch.needs_review = false;
+        if (Object.keys(patch).length === 1) { close(); return; }
+        save.disabled = true; save.textContent = 'Menyimpan…';
+        try { await Hub.api('/api/food-log/' + log.id, { method: 'PUT', body: { items: [patch] } }); toast('Perubahan disimpan'); close(); await load({ silent: true }); }
+        catch (ex) { err.textContent = ex.message; save.disabled = false; save.textContent = 'Simpan perubahan'; }
+      } },
+        field('Nama makanan', f.name), field('Porsi', f.portion, 'Ubah porsi saja, kalori dan makro ikut menyesuaikan. Isi kalori sendiri kalau mau menetapkannya manual.'),
+        field('Kalori (kkal)', f.cal), h('div', { class: 'row3' }, field('Protein (g)', f.p), field('Karbo (g)', f.c), field('Lemak (g)', f.fat)),
+        field('Catatan', f.notes), it.needs_review ? h('p', { class: 'review-note', text: 'Angka ini masih perkiraan. Menyimpan akan menandainya sudah dicek.' }) : null, err,
+        h('div', { class: 'sheet-actions' }, save,
+          h('button', { class: 'btn danger', type: 'button', text: 'Hapus item', onclick: async () => {
+            close();
+            if (!(await Hub.confirmSheet({ title: `Hapus ${it.food_name}?`, body: log.items.length === 1 ? 'Ini item terakhir, jadi catatan waktu makannya ikut dihapus.' : 'Item lain di waktu makan ini tidak berubah.', confirm: 'Hapus item', danger: true }))) return;
+            try { await Hub.api(`/api/food-log/${log.id}/remove-item`, { method: 'PATCH', body: { item_id: it.id } }); toast(it.food_name + ' dihapus'); load({ silent: true }); } catch (ex) { toast(ex.message); }
+          } })));
+      return h('div', { class: 'sheet-in' }, head('Ubah item', close), form);
+    });
+  }
+
+  /* ---------- mulai ---------- */
+  (async () => {
+    const s = await Hub.session();
+    if (!s) { location.href = '/'; return; }
+    $('#bar').replaceChildren(Menu.button('foodlog'), h('h1', { text: 'Food Log' }));
+    renderWho(); render();
+    loadPartner(); load();
+    // Catatan baru dari WhatsApp muncul tanpa perlu muat ulang.
+    const refresh = () => { if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) load({ silent: true }); };
+    document.addEventListener('visibilitychange', refresh);
+    setInterval(refresh, 45000);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  })();
+})();

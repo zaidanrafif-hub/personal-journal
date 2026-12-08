@@ -1,0 +1,156 @@
+'use strict';
+/* Halaman hub: masuk, lalu halaman Akun (profil, pasangan, tautan WhatsApp) dan menu modul. */
+(() => {
+  const { $, h, icon, toast } = Hub;
+  let S = null, mode = 'login', cfgInfo = { wa_bot_number: null };
+
+  const show = which => { $('#auth').hidden = which !== 'auth'; $('#account').hidden = which !== 'account'; };
+
+  /* ---------- masuk ---------- */
+  function setupAuth() {
+    $('#authLogo').append(Hub.logoMark());
+    document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+      mode = b.dataset.mode;
+      document.querySelectorAll('.tab').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+      $('#authBtn').textContent = mode === 'login' ? 'Masuk' : 'Buat akun dan masuk';
+      $('#pw').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+      $('#authErr').textContent = '';
+    });
+    $('#authForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = $('#email').value.trim().toLowerCase(), pw = $('#pw').value, err = $('#authErr');
+      if (!email || !pw) { err.textContent = 'Isi email dan kata sandi.'; return; }
+      $('#authBtn').disabled = true; err.textContent = '';
+      const r = mode === 'login' ? await Hub.login(email, pw) : await Hub.signup(email, pw);
+      $('#authBtn').disabled = false;
+      if (!r.ok) { err.textContent = r.msg; return; }
+      $('#pw').value = ''; enter(r.session);
+    });
+  }
+
+  /* ---------- halaman Akun ---------- */
+  async function enter(session) {
+    S = session; show('account');
+    const bar = $('#accBar'); bar.replaceChildren(Menu.button('akun'), h('h1', { text: 'Akun' }));
+    $('#mail').textContent = S.user.email;
+    $('#greet').textContent = 'Halo, ' + S.user.email.split('@')[0];
+    fetch('/api/config').then(r => (r.ok ? r.json() : null)).then(j => { if (j) { cfgInfo = j; renderWa(); } }).catch(() => {});
+    await Promise.all([loadProfile(), loadPartner()]);
+    renderWa();
+    if (location.hash === '#menu') { history.replaceState(null, '', location.pathname); Menu.open('akun'); }
+  }
+
+  let profile = null;
+  async function loadProfile() {
+    try {
+      const r = await Hub.user(`/rest/v1/hub_accounts?select=display_name,daily_kcal_target,wa_number,wa_link_code,wa_link_expires&user_id=eq.${S.user.id}`);
+      if (!r.ok) throw new Error(r.status);
+      profile = (r.json && r.json[0]) || null;
+    } catch (e) { profile = null; }
+    const warn = $('#setupWarn');
+    if (!profile) {
+      warn.hidden = false; warn.textContent = 'Data akun Food Log belum siap di database. Minta admin menjalankan migrasi 005_foodlog_hub.sql di Supabase, lalu muat ulang halaman ini.';
+      $('#profForm').hidden = true; return;
+    }
+    warn.hidden = true; $('#profForm').hidden = false;
+    $('#name').value = profile.display_name || '';
+    $('#target').value = profile.daily_kcal_target || 2000;
+    if (profile.display_name) $('#greet').textContent = 'Halo, ' + profile.display_name;
+  }
+
+  $('#profForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('#profMsg'), name = $('#name').value.trim(), target = Math.round(Number($('#target').value));
+    msg.className = 'err'; msg.textContent = '';
+    if (!(target >= 500 && target <= 10000)) { msg.textContent = 'Target kalori harus antara 500 dan 10.000 kkal.'; return; }
+    const r = await Hub.user(`/rest/v1/hub_accounts?user_id=eq.${S.user.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { display_name: name || null, daily_kcal_target: target } });
+    if (!r.ok) { msg.textContent = 'Profil belum tersimpan (kode ' + r.status + '). Coba lagi.'; return; }
+    toast('Profil disimpan'); loadProfile();
+  });
+
+  /* ---------- pasangan ---------- */
+  async function loadPartner() {
+    let st = { status: 'none' };
+    try { const r = await Hub.rpc('partner_status'); if (r.ok && r.json) st = r.json; } catch (e) { /* tampilkan "belum terhubung" */ }
+    const p = $('#partnerState'); p.replaceChildren();
+    $('#partnerClear').hidden = st.status === 'none';
+    $('#partnerSave').textContent = st.status === 'none' ? 'Hubungkan' : 'Ganti pasangan';
+    if (st.status === 'linked') {
+      p.append(h('span', { class: 'chip ok' }, icon('heart'), 'Terhubung'), ' ', h('strong', { text: st.name || st.email }), h('span', { class: 'muted', text: ' (' + st.email + ')' }));
+    } else if (st.status === 'pending') {
+      p.append(h('span', { class: 'chip wait' }, 'Menunggu'), ' ', h('span', { text: st.email + ' belum menghubungkan balik. Minta pasanganmu membuka halaman ini dan memasukkan emailmu.' }));
+    } else p.append(h('span', { class: 'muted', text: 'Belum ada pasangan yang terhubung.' }));
+  }
+
+  $('#partnerForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('#partnerMsg'), email = $('#partnerEmail').value.trim().toLowerCase();
+    msg.textContent = '';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Masukkan alamat email pasanganmu.'; return; }
+    if (email === S.user.email) { msg.textContent = 'Itu emailmu sendiri. Masukkan email pasanganmu.'; return; }
+    const r = await Hub.rpc('set_partner_by_email', { p_email: email });
+    if (!r.ok) { msg.textContent = 'Belum tersimpan (kode ' + r.status + '). Coba lagi.'; return; }
+    $('#partnerEmail').value = ''; toast('Email pasangan disimpan'); loadPartner();
+  });
+  $('#partnerClear').onclick = async () => {
+    if (!(await Hub.confirmSheet({ title: 'Lepas pasangan?', body: 'Kalian tidak lagi saling melihat catatan makanan. Catatan tidak dihapus.', confirm: 'Lepas', danger: true }))) return;
+    const r = await Hub.rpc('set_partner_by_email', { p_email: '' });
+    if (!r.ok) { toast('Belum bisa dilepas. Coba lagi.'); return; }
+    toast('Pasangan dilepas'); loadPartner();
+  };
+
+  /* ---------- WhatsApp ---------- */
+  let code = null, tick = null;
+  function renderWa() {
+    const box = $('#waBox'); box.replaceChildren(); clearInterval(tick);
+    if (!profile) { box.append(h('p', { class: 'muted', text: 'Tersedia setelah data akun siap.' })); return; }
+    if (profile.wa_number) {
+      box.append(
+        h('p', {}, h('span', { class: 'chip ok' }, icon('chat'), 'Tertaut'), ' ', h('strong', { text: 'Nomor •••• ' + profile.wa_number.slice(-4) })),
+        h('p', { class: 'muted small-note', text: 'Kirim makanan ke nomor bot lewat chat atau foto. Contoh: "sarapan roti 2 lembar".' }),
+        h('div', { class: 'sheet-actions' }, h('button', { class: 'btn quiet', type: 'button', text: 'Putuskan', onclick: unlinkWa })));
+      return;
+    }
+    box.append(h('p', { class: 'muted small-note', text: 'Tautkan nomor WhatsApp supaya makanan bisa dicatat lewat chat atau foto, tanpa membuka aplikasi.' }));
+    if (code) {
+      const left = () => Math.max(0, Math.round((new Date(code.expires_at) - Date.now()) / 1000));
+      const timer = h('span', { class: 'muted' });
+      const upd = () => { const s = left(); if (!s) { code = null; renderWa(); return; } timer.textContent = `Berlaku ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} lagi`; };
+      const text = 'daftar ' + code.code;
+      box.append(
+        h('div', { class: 'code', 'aria-label': 'Kode tautan ' + code.code.split('').join(' ') }, code.code),
+        h('p', { class: 'small-note' }, 'Kirim pesan ', h('strong', { text: text }), ' ke nomor WhatsApp bot. ', timer),
+        h('div', { class: 'sheet-actions' },
+          cfgInfo.wa_bot_number ? h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: `https://wa.me/${cfgInfo.wa_bot_number}?text=${encodeURIComponent(text)}` }, icon('chat'), 'Buka WhatsApp') : null,
+          h('button', { class: 'btn quiet', type: 'button', text: 'Kode baru', onclick: makeCode })));
+      upd(); tick = setInterval(upd, 1000);
+      // cek berkala apakah nomor sudah tertaut
+      const poll = setInterval(async () => {
+        if (!code) { clearInterval(poll); return; }
+        await loadProfile(); if (profile && profile.wa_number) { clearInterval(poll); code = null; renderWa(); toast('WhatsApp tertaut'); }
+      }, 4000);
+    } else box.append(h('div', { class: 'sheet-actions' }, h('button', { class: 'btn', type: 'button', text: 'Buat kode tautan', onclick: makeCode })));
+  }
+  async function makeCode() {
+    const r = await Hub.rpc('create_wa_link_code');
+    if (!r.ok || !r.json) { toast('Kode belum bisa dibuat. Coba lagi.'); return; }
+    code = r.json; renderWa();
+  }
+  async function unlinkWa() {
+    if (!(await Hub.confirmSheet({ title: 'Putuskan WhatsApp?', body: 'Pesan dari nomor ini tidak lagi dicatat. Catatan yang sudah ada tetap aman.', confirm: 'Putuskan', danger: true }))) return;
+    const r = await Hub.rpc('unlink_whatsapp');
+    if (!r.ok) { toast('Belum bisa diputuskan. Coba lagi.'); return; }
+    await loadProfile(); renderWa(); toast('WhatsApp diputuskan');
+  }
+
+  $('#logout').onclick = async () => { await Hub.signOut(); location.href = '/'; };
+
+  /* ---------- mulai ---------- */
+  (async () => {
+    setupAuth();
+    if (!Hub.enabled()) { show('auth'); $('#authErr').textContent = 'Layanan akun belum dikonfigurasi (config.js kosong).'; return; }
+    const s = await Hub.session();
+    if (s) enter(s); else show('auth');
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  })();
+})();
