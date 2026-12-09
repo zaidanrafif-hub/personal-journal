@@ -99,6 +99,10 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 .act.danger:hover { background: var(--danger-soft); }
 .acts { display: grid; gap: 8px; }
 
+/* pengaturan tambahan (waktu makan dan tanggal) dilipat supaya form tetap ringkas */
+.more { margin-top: 2px; }
+.more summary { cursor: pointer; font-weight: 600; color: var(--ink-2); padding: 6px 0; font-size: .92rem; }
+
 /* keterangan "perkiraan otomatis" di bawah kolom gizi pada form manual */
 .suggest { margin: -2px 2px 2px; font-size: .84rem; line-height: 1.4; color: var(--ink-3); }
 .suggest:empty { display: none; }

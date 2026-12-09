@@ -248,7 +248,8 @@
   function openAdd({ meal = null } = {}) {
     const date = S.selected;
     sheet('Catat makanan', close => {
-      let tab = 'ai', photo = null, busy = false;
+      let tab = 'ai', photo = null, busy = false, aiReady = null;
+      Hub.api('/api/config').then(c => { aiReady = !!(c && c.ai_ready); drawPrev(); }).catch(() => {});
       const err = h('p', { class: 'err', role: 'alert' });
       const text = h('textarea', { name: 'text', placeholder: 'Contoh: tadi makan nasi goreng 1 piring + es teh', maxlength: '1000', 'aria-label': 'Apa yang dimakan' });
       const mealAi = mealSelect(meal), mealMan = mealSelect(meal);
@@ -287,8 +288,8 @@
       const queueSuggest = () => { clearTimeout(sugTimer); sugTimer = setTimeout(suggest, 350); };
       f.name.addEventListener('input', queueSuggest); f.portion.addEventListener('input', queueSuggest);
 
-      const aiPane = h('div', { class: 'stack' }, field('Tulis atau ceritakan', text), prev,
-        h('div', { class: 'row2' }, field('Waktu makan', mealAi), field('Tanggal', dateAi)));
+      const aiPane = h('div', { class: 'stack' }, field('Apa yang dimakan?', text), prev,
+        h('details', { class: 'more' }, h('summary', { text: 'Waktu makan dan tanggal' }), h('div', { class: 'row2' }, field('Waktu makan', mealAi), field('Tanggal', dateAi))));
       const manPane = h('div', { class: 'stack' }, field('Nama makanan', f.name), h('div', { class: 'row2' }, field('Porsi', f.portion), field('Kalori (kkal)', f.cal)),
         h('div', { class: 'row3' }, field('Protein (g)', f.p), field('Karbo (g)', f.c), field('Lemak (g)', f.fat)), sugg,
         h('div', { class: 'row2' }, field('Waktu makan', mealMan), field('Tanggal', dateMan)), field('Catatan', f.notes));
@@ -296,7 +297,7 @@
       const drawPrev = () => {
         prev.replaceChildren(
           h('button', { class: 'btn quiet small', type: 'button', onclick: () => fileIn.click() }, icon('camera'), photo ? 'Ganti foto' : 'Tambah foto'),
-          photo ? h('div', { class: 'photo-prev' }, h('img', { src: photo.preview, alt: 'Foto makanan yang dipilih' }), h('button', { type: 'button', 'aria-label': 'Hapus foto', onclick: () => { photo = null; drawPrev(); } }, icon('close'))) : h('span', { class: 'hint muted', text: 'Foto ikut tersimpan. Dikenali otomatis kalau AI aktif; kalau belum, tulis juga nama makanannya.' }));
+          photo ? h('div', { class: 'photo-prev' }, h('img', { src: photo.preview, alt: 'Foto makanan yang dipilih' }), h('button', { type: 'button', 'aria-label': 'Hapus foto', onclick: () => { photo = null; drawPrev(); } }, icon('close'))) : h('span', { class: 'hint muted', text: aiReady === false ? 'AI belum aktif. Foto disimpan, tulis juga nama makanannya.' : 'Foto akan dikenali otomatis.' }));
       };
       fileIn.addEventListener('change', async () => {
         const file = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (!file) return;
@@ -316,6 +317,7 @@
         if (tab === 'ai') {
           const t = text.value.trim();
           if (!t && !photo) { err.textContent = 'Tulis makanannya atau tambahkan foto.'; return; }
+          if (!t && photo && aiReady === false) { err.textContent = 'Tulis nama makanannya dulu, karena AI belum aktif untuk mengenali foto.'; return; }
           body = { date: dateAi.value || date }; if (t) body.text = t; if (photo) body.image = { data: photo.data, mimeType: photo.mimeType }; if (mealAi.value) body.meal_type = mealAi.value;
         } else {
           const name = f.name.value.trim(); if (!name) { err.textContent = 'Isi nama makanannya.'; return; }
