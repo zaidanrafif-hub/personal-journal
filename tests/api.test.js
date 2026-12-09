@@ -244,17 +244,28 @@ test('API+AI: Gemini sibuk (429) dicoba ulang sekali; gagal terus => 502 ramah; 
   try {
     be.gemini.queue.push(429, aiLog([{ food_name: 'Bakso', portion: '1 mangkuk', calories: 350 }]));
     assert.equal((await post(be, me, { text: 'bakso', date: TODAY })).status, 201);
+    // AI gagal terus + ada teks: tetap dicatat lewat aturan sederhana dan tabel gizi (bukan 502).
     be.gemini.queue.push(500, 500);
-    const gagal = await post(be, me, { text: 'mie ayam', date: '2026-12-02' });
+    const cadangan = await post(be, me, { text: 'mie ayam', date: '2026-12-02' });
+    assert.equal(cadangan.status, 201);
+    assert.equal(cadangan.json.ai, null);
+    assert.equal(cadangan.json.log.items[0].food_name, 'Mie Ayam');
+    assert.equal(cadangan.json.log.items[0].calories, 403); // 350 g x 115 kkal/100 g
+    // Foto saja + AI gagal terus: tidak ada teks untuk dibaca => 502 ramah, tanpa catatan setengah jadi.
+    be.gemini.queue.push(500, 500);
+    const gagal = await post(be, me, { image: { mimeType: 'image/jpeg', data: JPG.toString('base64') }, date: '2026-12-03' });
     assert.equal(gagal.status, 502);
     assert.match(gagal.json.error, /AI sedang sibuk/);
-    assert.equal(be.db.food_logs.filter(l => l.date === '2026-12-02').length, 0, 'tidak ada catatan setengah jadi');
+    assert.equal(be.db.food_logs.filter(l => l.date === '2026-12-03').length, 0, 'tidak ada catatan setengah jadi');
     be.gemini.queue.push('{"action":"log","items":[]}');
     assert.equal((await post(be, me, { text: 'zzz', date: TODAY })).status, 422);
     delete process.env.GEMINI_API_KEY;
-    const off = await post(be, me, { text: 'bakso', date: TODAY });
-    assert.equal(off.status, 503);
-    assert.match(off.json.error, /form manual/);
+    const off = await post(be, me, { text: 'bakso 1 mangkuk', date: TODAY });
+    assert.equal(off.status, 201);
+    assert.equal(off.json.log.items.find(i => i.food_name === 'Bakso').calories, 345);
+    const offFoto = await post(be, me, { image: { mimeType: 'image/jpeg', data: JPG.toString('base64') }, date: TODAY });
+    assert.equal(offFoto.status, 503);
+    assert.match(offFoto.json.error, /AI belum aktif/);
     process.env.GEMINI_API_KEY = 'g-test';
   } finally { process.env.GEMINI_API_KEY = 'g-test'; done(); }
 });

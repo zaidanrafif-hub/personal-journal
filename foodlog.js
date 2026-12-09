@@ -181,7 +181,7 @@
     if (!hasAny && !readOnly()) {
       view.append(h('div', { class: 'empty-day' },
         h('h3', { text: S.selected === today ? 'Belum ada yang dicatat hari ini' : 'Tidak ada catatan di tanggal ini' }),
-        h('p', { class: 'muted', text: 'Tulis saja apa yang dimakan, atau kirim foto. AI yang merapikannya. Bisa juga lewat WhatsApp.' }),
+        h('p', { class: 'muted', text: 'Tulis saja apa yang dimakan, misalnya "nasi goreng 1 piring + es teh". Kalori dan gizinya terisi otomatis. Bisa juga lewat WhatsApp.' }),
         h('button', { class: 'btn small', type: 'button', onclick: () => openAdd() }, icon('plus'), 'Catat makanan')));
       return;
     }
@@ -257,21 +257,46 @@
       const prev = h('div', { class: 'photo-pick' });
       const submit = h('button', { class: 'btn wide', type: 'submit' });
       const f = { name: h('input', { required: true, maxlength: '120', placeholder: 'Nasi goreng', autocomplete: 'off' }), portion: h('input', { maxlength: '60', placeholder: '1 piring', autocomplete: 'off' }),
-        cal: h('input', { type: 'number', min: '0', max: '20000', inputmode: 'numeric', placeholder: 'Kosongkan, AI memperkirakan' }),
-        p: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal' }), c: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal' }), fat: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal' }),
+        cal: h('input', { type: 'number', min: '0', max: '20000', inputmode: 'numeric', placeholder: 'Terisi otomatis' }),
+        p: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', placeholder: 'Otomatis' }), c: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', placeholder: 'Otomatis' }), fat: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', placeholder: 'Otomatis' }),
         notes: h('input', { maxlength: '200', placeholder: 'Opsional' }) };
       const field = (label, el, hint) => h('label', { class: 'field' }, h('span', { text: label }), el, hint ? h('span', { class: 'hint', text: hint }) : null);
+
+      /* Isi gizi otomatis dari tabel makanan Indonesia (tanpa AI) saat nama / porsi diketik. Kolom yang sudah diisi tangan tidak ditimpa. */
+      const auto = { cal: true, p: true, c: true, fat: true };
+      const slots = [['cal', f.cal, 'calories'], ['p', f.p, 'protein'], ['c', f.c, 'carbs'], ['fat', f.fat, 'fat']];
+      slots.forEach(([k, el]) => el.addEventListener('input', () => { auto[k] = el.value === ''; }));
+      const sugg = h('p', { class: 'hint suggest', 'aria-live': 'polite' });
+      let lastHit = null, sugSeq = 0, sugTimer = null;
+      const applyHit = (hit, name) => {
+        lastHit = hit;
+        for (const [k, el, key] of slots) if (auto[k]) el.value = hit && hit[key] !== null && hit[key] !== undefined ? String(hit[key]) : '';
+        f.portion.placeholder = hit && hit.portion_assumed ? hit.portion : '1 piring';
+        sugg.textContent = hit
+          ? `Perkiraan otomatis dari tabel makanan umum: ${hit.matched}, ±${hit.grams} g.${hit.review ? ' Tebakan kasar, cek lagi ya.' : ''} Ubah kalau berbeda.`
+          : (name ? 'Belum ada di tabel makanan. Isi kalorinya sendiri.' : '');
+      };
+      const suggest = async () => {
+        const name = f.name.value.trim(), seq = ++sugSeq;
+        if (name.length < 2) { applyHit(null, ''); return; }
+        try {
+          const r = await Hub.api('/api/food-suggest?name=' + encodeURIComponent(name) + '&portion=' + encodeURIComponent(f.portion.value.trim()));
+          if (seq === sugSeq) applyHit(r && r.match, name);
+        } catch (e) { if (seq === sugSeq) applyHit(null, ''); }
+      };
+      const queueSuggest = () => { clearTimeout(sugTimer); sugTimer = setTimeout(suggest, 350); };
+      f.name.addEventListener('input', queueSuggest); f.portion.addEventListener('input', queueSuggest);
 
       const aiPane = h('div', { class: 'stack' }, field('Tulis atau ceritakan', text), prev,
         h('div', { class: 'row2' }, field('Waktu makan', mealAi), field('Tanggal', dateAi)));
       const manPane = h('div', { class: 'stack' }, field('Nama makanan', f.name), h('div', { class: 'row2' }, field('Porsi', f.portion), field('Kalori (kkal)', f.cal)),
-        h('div', { class: 'row3' }, field('Protein (g)', f.p), field('Karbo (g)', f.c), field('Lemak (g)', f.fat)),
+        h('div', { class: 'row3' }, field('Protein (g)', f.p), field('Karbo (g)', f.c), field('Lemak (g)', f.fat)), sugg,
         h('div', { class: 'row2' }, field('Waktu makan', mealMan), field('Tanggal', dateMan)), field('Catatan', f.notes));
 
       const drawPrev = () => {
         prev.replaceChildren(
           h('button', { class: 'btn quiet small', type: 'button', onclick: () => fileIn.click() }, icon('camera'), photo ? 'Ganti foto' : 'Tambah foto'),
-          photo ? h('div', { class: 'photo-prev' }, h('img', { src: photo.preview, alt: 'Foto makanan yang dipilih' }), h('button', { type: 'button', 'aria-label': 'Hapus foto', onclick: () => { photo = null; drawPrev(); } }, icon('close'))) : h('span', { class: 'hint muted', text: 'Foto makanan juga bisa dibaca AI.' }));
+          photo ? h('div', { class: 'photo-prev' }, h('img', { src: photo.preview, alt: 'Foto makanan yang dipilih' }), h('button', { type: 'button', 'aria-label': 'Hapus foto', onclick: () => { photo = null; drawPrev(); } }, icon('close'))) : h('span', { class: 'hint muted', text: 'Foto ikut tersimpan. Dikenali otomatis kalau AI aktif; kalau belum, tulis juga nama makanannya.' }));
       };
       fileIn.addEventListener('change', async () => {
         const file = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (!file) return;
@@ -296,7 +321,9 @@
           const name = f.name.value.trim(); if (!name) { err.textContent = 'Isi nama makanannya.'; return; }
           const item = { food_name: name }, put = (k, el) => { if (el.value !== '') item[k] = Number(el.value); };
           if (f.portion.value.trim()) item.portion = f.portion.value.trim();
+          else if (lastHit && lastHit.portion_assumed && auto.cal) item.portion = lastHit.portion; // porsi lazim yang dipakai menghitung
           put('calories', f.cal); put('protein', f.p); put('carbs', f.c); put('fat', f.fat);
+          if (lastHit && lastHit.review && auto.cal) item.needs_review = true;
           if (f.notes.value.trim()) item.notes = f.notes.value.trim();
           body = { date: dateMan.value || date, items: [item] }; if (mealMan.value) body.meal_type = mealMan.value;
         }

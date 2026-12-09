@@ -10,6 +10,17 @@ Satu alamat untuk semua: halaman pertama adalah masuk, lalu halaman **Akun**. To
 - **Mengubah lewat WhatsApp:** `hapus es teh yang tadi`, `ubah nasi goreng jadi setengah piring`, `tambahin kerupuk ke makan siang tadi`, `rekap`.
 - **Pasangan:** kalian saling melihat catatan, tetapi hanya pemilik yang bisa mengubah. Hubungan baru aktif setelah **kedua pihak** memasukkan email satu sama lain di halaman Akun.
 
+## Gizi terisi otomatis (tanpa AI)
+
+Food Log punya tabel gizi bawaan untuk ±130 makanan dan minuman Indonesia (nasi goreng, mie instan, bakso, tempe, es teh, kopi susu, buah, dan sejenisnya). Tabel ini jalan **tanpa AI dan tanpa internet**:
+
+- **Form manual:** begitu nama makanan diketik, kalori, protein, karbo, dan lemak terisi sendiri. Porsi boleh kosong (dipakai porsi lazim, mis. mie instan = 1 bungkus). Kolom yang kamu isi sendiri tidak ditimpa.
+- **Kotak "Tulis atau foto" dan WhatsApp:** kalimat biasa dibaca aturan sederhana, misalnya `tadi makan nasi goreng 1 piring + es teh manis`. Perintah `tambah`, `hapus`, dan `ubah ... jadi ...` juga jalan tanpa AI.
+- **Foto:** foto saja baru bisa dikenali kalau AI aktif (`GEMINI_API_KEY`). Tanpa AI, kirim foto **dengan keterangan** (`makan siang mie instan goreng`), maka fotonya ikut tersimpan.
+- **Angkanya perkiraan umum**, bukan hasil timbang. Tebakan kasar (nama hanya mirip, atau satuan porsi tidak cocok) ditandai **perlu dicek**. Makanan yang tidak ada di tabel tetap tersimpan dengan 0 kkal dan tanda perlu dicek, tinggal isi sendiri.
+- **Kalau AI aktif:** makanan yang cocok persis dengan tabel tetap memakai tabel (cepat, hasilnya konsisten), sedangkan yang asing atau cuma mirip diserahkan ke AI. Kalau AI sedang error tetapi ada teks, pesan tetap dicatat lewat aturan sederhana.
+- Menambah atau mengoreksi makanan di tabel: `lib/nutridb.js` (satu baris per makanan: nama, alias, kkal/protein/karbo/lemak per 100 g, satuan, berat tiap satuan).
+
 ## Pemasangan (sekali saja)
 
 ### 1. Jalankan migrasi database

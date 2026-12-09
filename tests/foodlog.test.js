@@ -185,9 +185,9 @@ test('tanggal & waktu makan default mengikuti jam Jakarta', async () => {
   assert.equal(log.meal_type, 'lunch');
 });
 
-test('kalori kosong diisi AI dan ditandai perlu dicek', async () => {
+test('kalori kosong untuk makanan yang tidak ada di tabel diisi AI dan ditandai perlu dicek', async () => {
   const { svc } = mk(fakeAi());
-  const { log } = await svc.addToMeal({ date: '2026-12-07', meal_type: 'lunch', items: [{ food_name: 'Soto Ayam', portion: '1 mangkuk' }] });
+  const { log } = await svc.addToMeal({ date: '2026-12-07', meal_type: 'lunch', items: [{ food_name: 'Bolu Kukus Pandan', portion: '1 potong' }] });
   assert.equal(log.items[0].calories, 120);
   assert.equal(log.items[0].needs_review, true);
   assert.equal(log.needs_review, true);
@@ -230,7 +230,12 @@ test('createEntry: teks diparsing AI, foto diunggah, source "app"', async () => 
   assert.equal(store.logs.size, 1);
   const manual = await createEntry({ svc, ai: a, userId: USER, body: { date: '2026-12-07', meal_type: 'dinner', items: [esTeh] } });
   assert.equal(manual.log.source, 'manual');
-  await assert.rejects(() => createEntry({ svc, ai: { configured: () => false }, userId: USER, body: { text: 'bakso' } }), /AI belum diaktifkan/);
+  // Tanpa AI: teks tetap dibaca (aturan sederhana + tabel gizi); foto tanpa teks butuh AI.
+  const noAi = await createEntry({ svc, ai: { configured: () => false }, userId: USER, body: { text: 'bakso 1 mangkuk', date: '2026-12-08' }, now: NOON });
+  assert.equal(noAi.ai, null);
+  assert.equal(noAi.log.items[0].food_name, 'Bakso');
+  assert.equal(noAi.log.items[0].calories, 345);
+  await assert.rejects(() => createEntry({ svc, ai: { configured: () => false }, userId: USER, body: { image: { mimeType: 'image/jpeg', data: jpg } }, now: NOON }), /AI belum aktif/);
   await assert.rejects(() => createEntry({ svc, ai: a, userId: USER, body: {} }), /Tulis makanannya/);
 });
 
@@ -406,11 +411,13 @@ test('bot: nomor asing yang terlalu sering mencoba tidak dibalas lagi', async ()
 test('bot: galat AI dijawab ramah, rekap & bantuan tidak butuh AI', async () => {
   const boom = fakeAi({ interpret: async () => { throw new Error('mati'); } });
   const h = mkBot({ aiImpl: boom });
-  await h.bot.handle(text('nasi goreng'));
-  assert.match(h.sent[0].body, /AI-nya sedang bermasalah/);
-  await h.svc.addToMeal({ date: '2026-12-07', meal_type: 'lunch', items: [nasiGoreng] });
+  await h.bot.handle(text('nasi goreng'));            // AI error tapi ada teks: tetap dicatat lewat aturan sederhana
+  assert.match(h.sent[0].body, /Dicatat ya/);
+  assert.match(h.sent[0].body, /450 kkal/);
+  await h.bot.handle({ id: 'img-boom', from: '6281234567890', type: 'image', text: '', imageId: 'x' }); // foto tanpa teks + AI error
+  assert.match(h.sent[1].body, /AI-nya sedang bermasalah/);
   await h.bot.handle(text('rekap'));
-  assert.match(h.sent[1].body, /550 \/ 2\.000 kkal/);
+  assert.match(h.sent[2].body, /450 \/ 2\.000 kkal/);
   await h.bot.handle(text('bantuan'));
-  assert.match(h.sent[2].body, /Cara pakai Food Log/);
+  assert.match(h.sent[3].body, /Cara pakai Food Log/);
 });
