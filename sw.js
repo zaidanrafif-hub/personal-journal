@@ -1,4 +1,4 @@
-const C = 'pj-t7', FILES = ['./', 'style.css', 'app.js', 'store.js', 'config.js', 'cloud.js', 'keamanan.js', 'fitur.js', 'home.js', 'profil.js', 'platform.js', 'manifest.json', 'hub.css', 'hub-core.js', 'menu.js', 'hub.js', 'foodlog.css', 'foodlog.js'];
+const C = 'pj-t9', FILES = ['./', 'style.css', 'app.js', 'store.js', 'config.js', 'cloud.js', 'keamanan.js', 'fitur.js', 'home.js', 'profil.js', 'platform.js', 'manifest.json', 'hub.css', 'hub-core.js', 'menu.js', 'hub.js', 'foodlog.css', 'foodlog.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))));
 self.addEventListener('fetch', e => {

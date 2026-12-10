@@ -8,12 +8,24 @@ const Menu = (() => {
     { id: 'akun', name: 'Akun', desc: 'Profil, pasangan, WhatsApp', href: '/', icon: 'user', color: 'var(--teal)' },
   ];
   let dlg = null;
+  // Ikon yang tersedia di hub. Ikon lain dari admin diganti ikon sparkle.
+  const ICON_OK = ['wallet', 'fork', 'plus', 'close', 'back', 'next', 'more', 'camera', 'trash', 'pencil', 'sparkle', 'chat', 'heart', 'user', 'out'];
+  const iconOf = name => (ICON_OK.includes(name) ? name : 'sparkle');
 
-  function build(current) {
+  // Modul buatan admin (aktif saja). Kalau gagal dimuat, menu tetap tampil tanpa modul itu.
+  async function customModules() {
+    try { const r = await Hub.rpc('custom_modules_list'); return r.ok && Array.isArray(r.json) ? r.json : []; }
+    catch (e) { return []; }
+  }
+
+  function build(current, custom) {
     const tiles = MODULES.map(m => h('a', { class: 'mod', href: m.href, 'aria-current': m.id === current ? 'page' : false },
       h('span', { class: 'tile', style: 'background:' + m.color }, icon(m.icon)),
       h('strong', { text: m.name }), h('small', { text: m.desc })));
-    tiles.push(h('div', { class: 'mod soon', 'aria-hidden': 'true' },
+    custom.forEach(c => tiles.push(h('a', { class: 'mod', href: '/custom?key=' + encodeURIComponent(c.key), 'aria-current': c.key === current ? 'page' : false },
+      h('span', { class: 'tile', style: 'background:var(--violet)' }, icon(iconOf(c.icon))),
+      h('strong', { text: c.name }), h('small', { text: c.template === 'checklist' ? 'Checklist harian' : 'Catatan harian' }))));
+    if (!custom.length) tiles.push(h('div', { class: 'mod soon', 'aria-hidden': 'true' },
       h('span', { class: 'tile' }, icon('plus')), h('strong', { text: 'Modul lain' }), h('small', { text: 'Muncul di sini saat ditambahkan.' })));
     return h('dialog', { class: 'sheet', 'aria-label': 'Menu modul' },
       h('div', { class: 'sheet-in' },
@@ -22,9 +34,10 @@ const Menu = (() => {
         h('div', { class: 'mods' }, tiles)));
   }
 
-  function open(current) {
+  async function open(current) {
+    const custom = await customModules();
     if (dlg) dlg.remove();
-    dlg = build(current);
+    dlg = build(current, custom);
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     document.body.append(dlg); dlg.showModal();
   }
@@ -34,5 +47,5 @@ const Menu = (() => {
     return h('button', { class: 'logo-btn', type: 'button', 'aria-label': 'Buka menu modul', onclick: () => open(current) }, logoMark());
   }
 
-  return { open, button, MODULES };
+  return { open, button, MODULES, iconOf };
 })();

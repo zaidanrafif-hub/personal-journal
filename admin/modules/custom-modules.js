@@ -13,7 +13,7 @@ Admin.register({ id: 'custom-modules', name: 'Modul buatan', icon: 'layers', gro
       { value: 'recap', label: 'Rekap harian dan bulanan', hint: 'Mengambil isian dari modul lain dan merekapnya per hari atau per bulan.' },
     ];
     const FIELD_TYPES = { check: 'Centang', text: 'Teks pendek', textarea: 'Teks panjang', number: 'Angka' };
-    const ICONS = ['check', 'book', 'heart', 'star', 'activity', 'moon', 'sun', 'droplet', 'calendar', 'wallet'];
+    const ICONS = ['sparkle', 'heart', 'chat', 'pencil', 'camera', 'fork', 'wallet', 'user', 'more'];
 
     // Kunci sistem dibuat dari nama. Huruf kecil, angka, dan garis bawah saja.
     const slug = s => {
