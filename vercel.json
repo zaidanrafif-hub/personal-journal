@@ -1,11 +1,21 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/webhook", "destination": "/api/webhook" }
+    {
+      "source": "/webhook",
+      "destination": "/api/webhook"
+    }
   ],
   "functions": {
-    "api/webhook.js": { "maxDuration": 60 },
-    "api/food-log/index.js": { "maxDuration": 30 }
+    "api/webhook.js": {
+      "maxDuration": 60
+    },
+    "api/food-log/index.js": {
+      "maxDuration": 30
+    },
+    "api/food-summary/cron.js": {
+      "maxDuration": 60
+    }
   },
   "headers": [
     {
@@ -66,6 +76,12 @@
           "value": "no-store"
         }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/food-summary/cron",
+      "schedule": "5 17 * * *"
     }
   ]
 }
