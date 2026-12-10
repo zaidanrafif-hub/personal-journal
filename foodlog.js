@@ -18,6 +18,8 @@
     logs: [], range: null, target: 2000, partner: { status: 'none' }, loading: true, error: null,
   };
   let reqId = 0;
+  let sumReq = 0;
+  S.summaries = []; S.sumType = 'week'; S.sumErr = null;
 
   /* ---------- tanggal ---------- */
   const mdate = s => Hub.parseD(s);
@@ -64,7 +66,7 @@
   /* ---------- tampilan ---------- */
   function renderWho() {
     const el = $('#who'); el.replaceChildren();
-    const nm = S.partner.status === 'linked' ? (S.partner.name || 'Pasangan') : 'Pasangan';
+    const nm = S.partner.status === 'linked' ? (S.partner.name || 'Partner') : 'Partner';
     el.append(
       h('button', { type: 'button', 'data-who': 'me', 'aria-pressed': String(S.owner === 'me'), text: 'Saya', onclick: () => switchOwner('me') }),
       h('button', { type: 'button', 'data-who': 'partner', 'aria-pressed': String(S.owner === 'partner'), text: nm, onclick: () => switchOwner('partner') }));
@@ -72,7 +74,7 @@
   function switchOwner(o) {
     if (S.owner === o) return;
     S.owner = o; S.logs = []; S.range = null;   // jangan sempat menampilkan catatan orang lain di bawah nama yang salah
-    renderWho(); load();
+    renderWho(); load(); loadSummaries();
   }
 
   function miniBar(date) {
@@ -112,6 +114,69 @@
     need ? load() : render();
   }
 
+  /* ---------- ringkasan mingguan dan bulanan ---------- */
+  async function loadSummaries() {
+    const id = ++sumReq;
+    if (S.owner === 'partner' && S.partner.status !== 'linked') { S.summaries = []; return; }
+    try {
+      const j = await Hub.api(`/api/food-summary${S.owner === 'partner' ? '?owner=partner' : ''}`);
+      if (id !== sumReq) return;
+      S.summaries = j.summaries || []; S.sumErr = null;
+    } catch (e) {
+      if (id !== sumReq) return;
+      S.summaries = []; S.sumErr = e.message;
+    }
+    render();
+  }
+
+  async function makeSummaryNow(type) {
+    const btn = document.getElementById('sumNow');
+    if (btn) { btn.disabled = true; btn.textContent = 'Membuat…'; }
+    try {
+      const r = await Hub.api('/api/food-summary', { method: 'POST', body: { type } });
+      toast(r.message || (r.source === 'ai' ? 'Ringkasan dibuat dengan AI.' : 'Ringkasan dibuat.'));
+    } catch (e) { toast(e.message); }
+    await loadSummaries();
+  }
+
+  const fmtDay = ymd => `${+ymd.slice(8, 10)} ${MONTHS[+ymd.slice(5, 7) - 1].slice(0, 3)}`;
+  const periodLabel = s => `${fmtDay(s.period_start)} – ${fmtDay(s.period_end)} ${s.period_start.slice(0, 4)}`;
+
+  function sumCard() {
+    const type = S.sumType;
+    const who = S.owner === 'partner' ? 'partnermu' : 'kamu';
+    const s = S.summaries.find(x => x.period_type === type);
+    const running = !!s && s.period_end >= Hub.todayStr();
+    const tabs = h('div', { class: 'sum-tabs', role: 'group', 'aria-label': 'Jenis ringkasan' },
+      [['week', 'Mingguan'], ['month', 'Bulanan']].map(([v, t]) => h('button', {
+        type: 'button', 'aria-pressed': String(type === v), onclick: () => { S.sumType = v; render(); } }, t)));
+    const head = h('div', { class: 'sum-head' }, h('div', null,
+      h('h2', null, running ? (type === 'week' ? 'Ringkasan minggu ini' : 'Ringkasan bulan ini') : (type === 'week' ? 'Ringkasan minggu lalu' : 'Ringkasan bulan lalu')),
+      h('p', { class: 'muted small' }, s ? periodLabel(s) : `Ringkasan ${who} untuk ${type === 'week' ? 'minggu' : 'bulan'} ini`)), tabs);
+
+    let body;
+    if (S.sumErr) body = h('p', { class: 'muted' }, S.sumErr);
+    else if (!s) body = h('p', { class: 'muted' }, type === 'week'
+      ? 'Ringkasan mingguan dibuat setiap Senin untuk minggu sebelumnya, setelah ada catatan makan.'
+      : 'Ringkasan bulanan dibuat tanggal 1 untuk bulan sebelumnya, setelah ada catatan makan.');
+    else {
+      const st = s.stats || {};
+      const chips = h('div', { class: 'sum-chips' },
+        h('span', null, h('strong', null, `${st.avg_kcal_per_day ?? 0}`), ' kkal rata-rata'),
+        h('span', null, h('strong', null, `${st.days_logged ?? 0}`), ' hari tercatat'),
+        h('span', null, h('strong', null, `${st.days_on_target ?? 0}`), ' hari sesuai target'));
+      const lists = [
+        (s.highlights || []).length ? h('div', null, h('h3', null, 'Yang sudah baik'), h('ul', { class: 'plain' }, s.highlights.map(x => h('li', null, x)))) : null,
+        (s.suggestions || []).length ? h('div', null, h('h3', null, 'Saran'), h('ul', { class: 'plain' }, s.suggestions.map(x => h('li', null, x)))) : null,
+      ].filter(Boolean);
+      body = h('div', { class: 'sum-body' }, chips, h('p', { class: 'sum-text' }, s.summary_text), ...lists,
+        h('p', { class: 'muted small' }, s.source === 'ai' ? 'Ditulis dengan AI dari angka di atas. Angka gizi perkiraan.' : 'Dari angka catatan. Angka gizi perkiraan.'));
+    }
+    const act = S.owner === 'me' ? h('button', { type: 'button', class: 'btn small', id: 'sumNow', onclick: () => makeSummaryNow(type) },
+      s ? 'Perbarui sekarang' : 'Buat sekarang') : null;
+    return h('section', { class: 'sumcard', 'aria-label': 'Ringkasan' }, head, body, act);
+  }
+
   function hero() {
     const logs = logsOn(S.selected), t = dayTotals(S.selected), tg = targetNow();
     const byMeal = MEALS.map(m => ({ ...m, kcal: sumItems(logs.filter(l => l.meal_type === m.id).flatMap(l => l.items)).calories })).filter(m => m.kcal > 0);
@@ -121,7 +186,7 @@
     if (!over) bar.append(h('span', { class: 'fill', style: `flex:${Math.max(0, tg - t.calories) || 0.0001} 1 0` }));
     else bar.append(h('i', { class: 'tick', style: `left:${(tg / t.calories) * 100}%`, 'aria-hidden': 'true' }));
     const flagged = logs.flatMap(l => l.items).filter(i => i.needs_review).length;
-    const who = readOnly() ? (S.partner.name || 'Pasangan') : null;
+    const who = readOnly() ? (S.partner.name || 'Partner') : null;
     return h('section', { class: 'hero', 'aria-label': 'Ringkasan hari' },
       h('div', { class: 'hero-top' },
         h('p', { class: 'hero-date', text: (who ? who + ', ' : '') + (S.selected === today ? 'hari ini, ' : '') + longDate(S.selected) }),
@@ -168,14 +233,15 @@
 
     if (readOnly() && S.partner.status !== 'linked') {
       view.append(h('div', { class: 'empty-day' },
-        h('h3', { text: S.partner.status === 'pending' ? 'Menunggu pasanganmu' : 'Pasangan belum terhubung' }),
-        h('p', { class: 'muted', text: S.partner.status === 'pending' ? 'Pasanganmu perlu memasukkan emailmu di halaman Akun. Setelah itu kalian bisa saling melihat catatan.' : 'Masukkan email pasanganmu di halaman Akun. Kalian bisa saling melihat catatan setelah sama-sama terhubung.' }),
+        h('h3', { text: S.partner.status === 'pending' ? 'Menunggu partnermu' : 'Partner belum terhubung' }),
+        h('p', { class: 'muted', text: S.partner.status === 'pending' ? 'Partnermu perlu memasukkan emailmu di halaman Akun. Setelah itu kalian bisa saling melihat catatan.' : 'Masukkan email pasanganmu di halaman Akun. Kalian bisa saling melihat catatan setelah sama-sama terhubung.' }),
         h('a', { class: 'btn small', href: '/', text: 'Buka halaman Akun' })));
       return;
     }
     view.append(calendar());
     if (S.error) { view.append(h('div', { class: 'empty-day' }, h('h3', { text: 'Catatan belum bisa dimuat' }), h('p', { class: 'muted', text: S.error }), h('button', { class: 'btn small', type: 'button', text: 'Coba lagi', onclick: () => load() }))); return; }
     view.append(hero());
+    view.append(sumCard());
     if (S.loading && !S.logs.length) { view.append(h('p', { class: 'muted center', text: 'Memuat catatan…' })); return; }
     const hasAny = logsOn(S.selected).length > 0;
     if (!hasAny && !readOnly()) {
@@ -392,7 +458,7 @@
     if (!s) { location.href = '/'; return; }
     $('#bar').replaceChildren(Menu.button('foodlog'), h('h1', { text: 'Food Log' }));
     renderWho(); render();
-    loadPartner(); load();
+    loadPartner(); load(); loadSummaries();
     // Catatan baru dari WhatsApp muncul tanpa perlu muat ulang.
     const refresh = () => { if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) load({ silent: true }); };
     document.addEventListener('visibilitychange', refresh);

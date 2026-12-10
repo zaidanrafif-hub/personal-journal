@@ -18,6 +18,12 @@ test('periode bulanan: bulan sebelumnya, termasuk pergantian tahun', () => {
   assert.deepEqual(S.periodFor('month', '2028-03-01'), { type: 'month', start: '2028-02-01', end: '2028-02-29' }); // tahun kabisat
 });
 
+test('periode berjalan: dari Senin ini atau awal bulan sampai hari ini', () => {
+  assert.deepEqual(S.currentPeriod('week', '2026-12-10'), { type: 'week', start: '2026-12-07', end: '2026-12-10' });
+  assert.deepEqual(S.currentPeriod('week', '2026-12-13'), { type: 'week', start: '2026-12-07', end: '2026-12-13' });
+  assert.deepEqual(S.currentPeriod('month', '2026-12-10'), { type: 'month', start: '2026-12-01', end: '2026-12-10' });
+});
+
 test('jenis periode tidak dikenal ditolak', () => {
   assert.throws(() => S.periodFor('year', '2026-12-10'));
 });
