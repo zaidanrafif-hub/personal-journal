@@ -24,7 +24,7 @@ const Menu = (() => {
       h('strong', { text: m.name }), h('small', { text: m.desc })));
     custom.forEach(c => tiles.push(h('a', { class: 'mod', href: '/custom?key=' + encodeURIComponent(c.key), 'aria-current': c.key === current ? 'page' : false },
       h('span', { class: 'tile', style: 'background:var(--violet)' }, icon(iconOf(c.icon))),
-      h('strong', { text: c.name }), h('small', { text: c.template === 'checklist' ? 'Checklist harian' : 'Catatan harian' }))));
+      h('strong', { text: c.name }), h('small', { text: c.template === 'checklist' ? 'Checklist harian' : (c.template === 'recap' ? 'Rekap harian dan bulanan' : 'Catatan harian') }))));
     if (!custom.length) tiles.push(h('div', { class: 'mod soon', 'aria-hidden': 'true' },
       h('span', { class: 'tile' }, icon('plus')), h('strong', { text: 'Modul lain' }), h('small', { text: 'Muncul di sini saat ditambahkan.' })));
     return h('dialog', { class: 'sheet', 'aria-label': 'Menu modul' },

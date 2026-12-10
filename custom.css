@@ -14,3 +14,12 @@
 .cm-row textarea { min-height: 84px; }
 .cm-status { min-height: 1.3em; font-size: .85rem; }
 .cm-info { padding: 14px; border-radius: 14px; background: rgba(91, 46, 224, .08); }
+.cm-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(91, 46, 224, .08); margin-bottom: 14px; }
+.cm-seg button { border: 0; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .85rem; background: transparent; color: inherit; cursor: pointer; }
+.cm-seg button[aria-pressed="true"] { background: #5B2EE0; color: #fff; }
+.cm-rec { padding: 14px 0; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.cm-bar { height: 8px; border-radius: 999px; background: rgba(91, 46, 224, .12); overflow: hidden; margin: 6px 0 8px; }
+.cm-bar span { display: block; height: 100%; background: #2FA56E; border-radius: 999px; }
+.cm-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+.cm-sq { width: 14px; height: 14px; border-radius: 4px; background: #5B2EE0; opacity: .08; }
+.cm-sq.future { background: transparent; border: 1px dashed rgba(0, 0, 0, .2); }

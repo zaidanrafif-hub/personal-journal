@@ -1,5 +1,6 @@
 'use strict';
 /* GET  /api/custom-entries?module_id=<uuid>&date=YYYY-MM-DD   isian sendiri untuk satu hari
+   GET  /api/custom-entries?from=YYYY-MM-DD&to=YYYY-MM-DD        isian sendiri semua modul dalam rentang (untuk rekap)
    POST /api/custom-entries   { module_id, date, data }         simpan isian (divalidasi di database, migrasi 007)
    Dibaca dan ditulis dengan token pengguna, jadi aturan akses di database tetap berlaku. */
 const { handler, allow, bodyOf, queryOf, send, authenticate } = require('../../lib/http');
@@ -15,6 +16,16 @@ module.exports = handler(async (req, res) => {
 
   if (req.method === 'GET') {
     const q = queryOf(req);
+    // Rentang tanggal untuk rekap: isian semua modul milik sendiri.
+    if (q.from !== undefined || q.to !== undefined) {
+      assertDate(q.from, 'from'); assertDate(q.to, 'to');
+      if (q.from > q.to || (Date.parse(q.to) - Date.parse(q.from)) / 86400000 > 62) throw new ApiError(400, 'Rentang tanggal maksimal 62 hari.');
+      const r = await supa.rest(
+        `/rest/v1/custom_module_entries?select=module_id,entry_date,data&entry_date=gte.${q.from}&entry_date=lte.${q.to}&order=entry_date.asc&limit=5000`,
+        { token: ctx.token });
+      if (!r.ok) throw new ApiError(502, 'Rekap belum bisa dimuat.');
+      return send(res, 200, { from: q.from, to: q.to, entries: r.json || [] });
+    }
     if (!UUID.test(q.module_id || '')) throw new ApiError(400, 'Modul tidak valid.');
     assertDate(q.date);
     const r = await supa.rest(
