@@ -15,6 +15,7 @@ const PJPlatform = (() => {
 
   const num = (v, a, b, d) => typeof v === 'number' && v >= a && v <= b ? v : d;
   const oneOf = (v, list, d) => list.includes(v) ? v : d;
+  const tint = (hex, a) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) + (255 - parseInt(hex.slice(i, i + 2), 16)) * a).toString(16).padStart(2, '0')).join('');
   const shade = (hex, amt) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 + amt)))).toString(16).padStart(2, '0')).join('');
 
   function css() {
@@ -28,10 +29,10 @@ const PJPlatform = (() => {
     const bs = oneOf(t.buttonStyle, ['filled', 'soft', 'outline'], 'filled');
     if (bs === 'soft') r.push('.btn.primary{background:var(--p-soft);color:var(--p-dark)}'); else if (bs === 'outline') r.push('.btn.primary{background:transparent;color:var(--p);box-shadow:inset 0 0 0 2px var(--p)}');
     const mode = oneOf(t.mode, ['auto', 'light', 'dark'], 'auto');
-    if (mode === 'dark') r.push(':root{--ink:#EDE8FA;--muted:#A9A3C2;--line:#2C2548;--bg:#0F0B1E;--card:#181330;--p-soft:#221A44;--p-soft2:#2E2358;--teal-soft:#10302F;--red-soft:#3A1420}');
-    if (mode === 'light') r.push(':root{--ink:#1D1B2E;--muted:#6B6880;--line:#E7E2F1;--bg:#FAF8FF;--card:#FFFFFF;--p-soft:#F3EBFF;--p-soft2:#E8DCFB;--teal-soft:#E3F3F2;--red-soft:#FBEAEE}.logo{color:var(--p-dark)}');
+    if (mode === 'dark') r.push(':root{--ink:#EDE8FA;--muted:#A9A3C2;--line:#2C2548;--bg:#0F0B1E;--card:#181330;--p-soft:#221A44;--p-soft2:#2E2358;--teal-soft:#10302F;--red-soft:#3A1420}:root{--paper:#0F0B1E;--surface:#181330;--ink-2:#CFC6EA;--ink-3:#A79FC4;--violet-soft:#221A44}');
+    if (mode === 'light') r.push(':root{--ink:#1D1B2E;--muted:#6B6880;--line:#E7E2F1;--bg:#FAF8FF;--card:#FFFFFF;--p-soft:#F3EBFF;--p-soft2:#E8DCFB;--teal-soft:#E3F3F2;--red-soft:#FBEAEE}.logo{color:var(--p-dark)}:root{--paper:#F6F3FE;--surface:#FFFFFF;--ink:#231A3A;--ink-2:#4F4768;--ink-3:#6F6988;--violet-soft:#ECE6FD}');
     if (typeof t.background === 'string' && HEX.test(t.background)) r.push(`body{background:${t.background}}`);
-    if (typeof b.primary === 'string' && HEX.test(b.primary)) r.push(`:root{--p:${b.primary};--p-light:${shade(b.primary, 0.35)}}`);
+    if (typeof b.primary === 'string' && HEX.test(b.primary)) r.push(`:root{--p:${b.primary};--p-light:${shade(b.primary, 0.35)};--violet:${b.primary};--violet-deep:${shade(b.primary, -0.2)};--violet-soft:${tint(b.primary, 0.88)}}`);
     if (typeof b.secondary === 'string' && HEX.test(b.secondary)) r.push(`:root{--p-dark:${b.secondary}}`);
     if (b.font && FONTS[b.font]) r.push(`:root{--body:'${b.font}',system-ui,-apple-system,'Segoe UI',sans-serif}`);
     r.push('.pj-maint{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:24px;text-align:center}.pj-maint div{max-width:420px;display:grid;gap:12px}.pj-ban{background:var(--p-dark);color:#fff;padding:9px 40px 9px 16px;font-size:.9rem;position:relative;text-align:center}.pj-ban button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;font-size:1.2rem;cursor:pointer;min-width:32px;min-height:32px}.pj-wel{max-width:1100px;margin:10px auto 0;padding:0 16px}.pj-wel p{background:var(--p-soft);padding:10px 14px;border-radius:10px;margin:0}');

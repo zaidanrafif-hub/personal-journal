@@ -106,3 +106,25 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 /* keterangan "perkiraan otomatis" di bawah kolom gizi pada form manual */
 .suggest { margin: -2px 2px 2px; font-size: .84rem; line-height: 1.4; color: var(--ink-3); }
 .suggest:empty { display: none; }
+
+/* Kartu waktu makan (ringkas), halaman rincian, dan halaman Evaluasi */
+.meals { display: grid; gap: 10px; }
+.meal-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 14px; padding: 14px 16px; cursor: pointer; color: inherit; font: inherit; box-shadow: var(--shadow); }
+.mc-body { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.mc-title { font-family: var(--display); font-weight: 800; font-size: 1.05rem; }
+.mc-names { color: var(--ink-3); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-end { display: flex; align-items: center; gap: 6px; color: var(--ink-2); flex: none; }
+.mc-end b { font-size: .95rem; }
+.eval-link { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--violet-soft); border: 0; border-radius: 14px; padding: 14px 16px; cursor: pointer; font: inherit; color: var(--violet-deep); }
+.eval-link span { font-weight: 800; font-family: var(--display); flex: 1; }
+.eval-link small { color: var(--ink-3); }
+.mp { display: grid; gap: 12px; }
+.mp-top { display: flex; align-items: center; justify-content: space-between; }
+.mp-head h2 { font-family: var(--display); font-size: 1.5rem; }
+.mp-total { display: grid; gap: 2px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border-left: 5px solid var(--c); box-shadow: var(--shadow); }
+.mp-total b { font-size: 1.25rem; font-family: var(--display); }
+.mp-total span { color: var(--ink-3); font-size: .9rem; }
+.mp-list { display: grid; background: var(--surface); border-radius: 14px; padding: 0 16px; box-shadow: var(--shadow); }
+.item.detail .mac { color: var(--ink-3); font-size: .85rem; grid-column: 1 / -1; }
+.mp-photos { display: grid; gap: 8px; }
+.mp-add { justify-self: start; }

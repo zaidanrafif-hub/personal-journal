@@ -8,6 +8,15 @@
     { id: 'dinner', label: 'Makan malam', color: 'var(--dinner)' },
     { id: 'snack', label: 'Camilan', color: 'var(--snack)' },
   ];
+  // Label dan urutan waktu makan dibaca dari Admin. Kunci tetap empat, sesuai aturan di server.
+  async function loadMealConfig() {
+    try {
+      const c = await Hub.api('/api/food-config');
+      const color = { breakfast: 'var(--breakfast)', lunch: 'var(--lunch)', dinner: 'var(--dinner)', snack: 'var(--snack)' };
+      const list = (c && Array.isArray(c.meal_types) ? c.meal_types : []).filter(m => color[m.key]);
+      if (list.length) MEALS.splice(0, MEALS.length, ...list.map(m => ({ id: m.key, label: m.label, color: color[m.key] })));
+    } catch (e) { /* gagal dimuat: daftar bawaan tetap dipakai */ }
+  }
   const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
   const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -209,18 +218,62 @@
     ];
     return readOnly() ? h('div', { class: 'item' }, kids) : h('button', { class: 'item', type: 'button', 'aria-label': `Ubah ${it.food_name}`, onclick: () => editItem(log, it) }, kids);
   }
-  function mealSection(m) {
+  // Kartu ringkas per waktu makan. Ketuk untuk membuka halaman rinciannya, seperti membuka tab.
+  function mealCard(m) {
     const logs = logsOn(S.selected).filter(l => l.meal_type === m.id), items = logs.flatMap(l => l.items);
     if (readOnly() && !items.length) return null;
-    const sec = h('section', { class: 'meal', 'data-meal': m.id, 'aria-label': m.label });
-    sec.append(h('div', { class: 'meal-head' },
-      h('h3', { text: m.label }),
-      items.length ? h('span', { class: 'meal-sum', text: kcal(sumItems(items).calories) + ' kkal' }) : null,
-      !readOnly() && logs[0] ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': `Aksi untuk ${m.label}`, onclick: () => mealMenu(m, logs[0]) }, icon('more')) : null));
-    logs.forEach(l => { if (l.photo_signed_url) sec.append(h('img', { class: 'meal-photo', src: l.photo_signed_url, alt: `Foto ${m.label.toLowerCase()}`, loading: 'lazy' })); });
-    if (!items.length) sec.append(h('div', { class: 'empty-meal' }, h('span', { text: 'Belum ada.' }), h('button', { type: 'button', text: 'Tambah ' + m.label.toLowerCase(), onclick: () => openAdd({ meal: m.id }) })));
-    logs.forEach(l => l.items.forEach(it => sec.append(itemRow(l, it))));
-    return sec;
+    const t = sumItems(items), flagged = items.filter(i => i.needs_review).length;
+    const names = items.slice(0, 3).map(i => i.food_name).join(', ') + (items.length > 3 ? ` +${items.length - 3} lagi` : '');
+    return h('button', { type: 'button', class: 'meal-card', 'data-meal': m.id, style: `--c:${m.color}`,
+      'aria-label': `${m.label}: ${items.length ? kcal(t.calories) + ' kkal, ' + items.length + ' item' : 'belum ada catatan'}`,
+      onclick: () => { location.hash = '#meal/' + m.id; } },
+      h('span', { class: 'mc-body' },
+        h('span', { class: 'mc-title', text: m.label }),
+        h('span', { class: 'mc-names', text: items.length ? names : 'Belum ada catatan' }),
+        flagged ? h('span', { class: 'flag', text: flagged + ' perlu dicek' }) : null),
+      h('span', { class: 'mc-end' }, items.length ? h('b', { text: kcal(t.calories) + ' kkal' }) : null, icon('next')));
+  }
+  // Satu item dengan rincian gizi lengkap.
+  function itemDetail(log, it) {
+    const kids = [
+      h('span', { class: 'nm' }, it.food_name, it.needs_review ? h('span', { class: 'flag', text: 'perlu dicek' }) : null),
+      h('span', { class: 'kc' }, kcal(it.calories), ' ', h('small', { text: 'kkal' })),
+      h('span', { class: 'pt', text: [it.portion, it.notes].filter(Boolean).join(', ') || 'porsi tidak dicatat' }),
+      h('span', { class: 'mac', text: `Protein ${g(it.protein || 0)} g · Karbo ${g(it.carbs || 0)} g · Lemak ${g(it.fat || 0)} g` }),
+    ];
+    return readOnly() ? h('div', { class: 'item detail' }, kids)
+      : h('button', { class: 'item detail', type: 'button', 'aria-label': `Ubah ${it.food_name}`, onclick: () => editItem(log, it) }, kids);
+  }
+  // Halaman rincian satu waktu makan (makan siang, sarapan, dan seterusnya).
+  function mealPage(m) {
+    const logs = logsOn(S.selected).filter(l => l.meal_type === m.id), items = logs.flatMap(l => l.items), t = sumItems(items);
+    const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), 'Kembali');
+    const more = !readOnly() && logs[0] ? h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Aksi untuk ${m.label}`, onclick: () => mealMenu(m, logs[0]) }, icon('more')) : null;
+    const photos = h('div', { class: 'mp-photos' });
+    logs.forEach(l => { if (l.photo_signed_url) photos.append(h('img', { class: 'meal-photo', src: l.photo_signed_url, alt: `Foto ${m.label.toLowerCase()}`, loading: 'lazy' })); });
+    const list = h('div', { class: 'mp-list' });
+    logs.forEach(l => l.items.forEach(it => list.append(itemDetail(l, it))));
+    return h('section', { class: 'mp', 'data-meal': m.id, style: `--c:${m.color}`, 'aria-label': m.label },
+      h('div', { class: 'mp-top' }, back, more),
+      h('div', { class: 'mp-head' }, h('h2', { text: m.label }),
+        h('p', { class: 'muted small', text: (readOnly() ? (S.partner.name || 'Partner') + ' · ' : '') + longDate(S.selected) })),
+      h('div', { class: 'mp-total' }, h('b', { text: kcal(t.calories) + ' kkal' }),
+        h('span', { text: `Protein ${g(t.protein)} g · Karbo ${g(t.carbs)} g · Lemak ${g(t.fat)} g` })),
+      photos,
+      items.length ? list : h('div', { class: 'empty-meal' }, h('span', { text: 'Belum ada catatan untuk ' + m.label.toLowerCase() + '.' })),
+      !readOnly() ? h('button', { type: 'button', class: 'btn small mp-add', onclick: () => openAdd({ meal: m.id }) }, icon('plus'), 'Tambah ' + m.label.toLowerCase()) : null);
+  }
+  // Halaman Evaluasi: ringkasan mingguan dan bulanan, dibuka dari halaman utama.
+  function evalPage() {
+    const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), 'Kembali');
+    return h('section', { class: 'mp ev-page', 'aria-label': 'Evaluasi' },
+      h('div', { class: 'mp-top' }, back),
+      h('div', { class: 'mp-head' }, h('h2', { text: 'Evaluasi' }), h('p', { class: 'muted small', text: 'Ringkasan mingguan dan bulanan, dibuat otomatis.' })),
+      sumCard());
+  }
+  function evalLink() {
+    return h('button', { type: 'button', class: 'eval-link', onclick: () => { location.hash = '#evaluasi'; } },
+      h('span', { text: 'Evaluasi' }), h('small', { text: 'Ringkasan minggu dan bulan ini' }), icon('next'));
   }
 
   function render() {
@@ -238,10 +291,13 @@
         h('a', { class: 'btn small', href: '/', text: 'Buka halaman Akun' })));
       return;
     }
+    const mm = /^#meal\/([a-z_]+)$/.exec(location.hash), mealNow = mm && MEALS.find(x => x.id === mm[1]);
+    if (mealNow) { view.append(mealPage(mealNow)); return; }
+    if (location.hash === '#evaluasi') { view.append(evalPage()); return; }
     view.append(calendar());
     if (S.error) { view.append(h('div', { class: 'empty-day' }, h('h3', { text: 'Catatan belum bisa dimuat' }), h('p', { class: 'muted', text: S.error }), h('button', { class: 'btn small', type: 'button', text: 'Coba lagi', onclick: () => load() }))); return; }
     view.append(hero());
-    view.append(sumCard());
+    view.append(evalLink());
     if (S.loading && !S.logs.length) { view.append(h('p', { class: 'muted center', text: 'Memuat catatan…' })); return; }
     const hasAny = logsOn(S.selected).length > 0;
     if (!hasAny && !readOnly()) {
@@ -253,7 +309,7 @@
     }
     if (!hasAny && readOnly()) { view.append(h('p', { class: 'muted center', text: 'Belum ada catatan di tanggal ini.' })); return; }
     const meals = h('div', { class: 'meals' });
-    MEALS.forEach(m => { const s = mealSection(m); if (s) meals.append(s); });
+    MEALS.forEach(m => { const c = mealCard(m); if (c) meals.append(c); });
     view.append(meals);
   }
 
@@ -456,9 +512,11 @@
   (async () => {
     const s = await Hub.session();
     if (!s) { location.href = '/'; return; }
+    await loadMealConfig();
     $('#bar').replaceChildren(Menu.button('foodlog'), h('h1', { text: 'Food Log' }));
     renderWho(); render();
     loadPartner(); load(); loadSummaries();
+    addEventListener('hashchange', () => render());
     // Catatan baru dari WhatsApp muncul tanpa perlu muat ulang.
     const refresh = () => { if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) load({ silent: true }); };
     document.addEventListener('visibilitychange', refresh);
