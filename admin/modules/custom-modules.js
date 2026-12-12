@@ -12,7 +12,7 @@ Admin.register({ id: 'custom-modules', name: 'Modul buatan', icon: 'layers', gro
       { value: 'daily_note', label: 'Catatan harian', hint: 'Teks bebas atau angka yang dicatat setiap hari.' },
       { value: 'recap', label: 'Rekap harian dan bulanan', hint: 'Mengambil isian dari modul lain dan merekapnya per hari atau per bulan.' },
     ];
-    const FIELD_TYPES = { check: 'Centang', text: 'Teks pendek', textarea: 'Teks panjang', number: 'Angka' };
+    const FIELD_TYPES = { check: 'Centang', text: 'Teks pendek', textarea: 'Teks panjang', number: 'Angka', choice: 'Pilihan', scale: 'Skala', count: 'Hitungan' };
     const ICONS = ['check', 'book', 'heart', 'star', 'activity', 'moon', 'sun', 'droplet', 'calendar', 'wallet'];
 
     // Kunci sistem dibuat dari nama. Huruf kecil, angka, dan garis bawah saja.
@@ -22,19 +22,45 @@ Admin.register({ id: 'custom-modules', name: 'Modul buatan', icon: 'layers', gro
       return k.slice(0, 32);
     };
 
-    // Format kolom: satu baris per kolom, "Label | tipe". Tipe boleh dikosongkan (teks pendek).
-    const fieldsToText = fs => (fs || []).map(f => `${f.label} | ${f.type || 'check'}`).join('\n');
+    // Format kolom: satu baris per kolom, "Label | jenis | pengaturan | satuan".
+    //   Centang, Teks pendek, Teks panjang, Angka: cukup "Label | jenis"
+    //   Pilihan:   "Gula | choice | 0,1,2"
+    //   Skala:     "Energi | scale | 1-5"
+    //   Hitungan:  "Air putih | count | 0-20 | gelas"
+    const fieldsToText = fs => (fs || []).map(f => {
+      const type = f.type || 'check';
+      let extra = '';
+      if (type === 'choice') extra = (f.options || []).join(',');
+      if (type === 'scale' || type === 'count') extra = `${f.min ?? (type === 'scale' ? 1 : 0)}-${f.max ?? (type === 'scale' ? 5 : 50)}`;
+      const parts = [f.label, type];
+      if (extra || f.unit) parts.push(extra);
+      if (f.unit) parts.push(f.unit);
+      return parts.join(' | ');
+    }).join('\n');
     function textToFields(text) {
       const seen = new Set(); const out = [];
       for (const raw of String(text || '').split('\n')) {
         const line = raw.trim(); if (!line) continue;
-        const [labelPart, typePart] = line.split('|').map(s => s.trim());
+        const parts = line.split('|').map(s => s.trim());
+        const [labelPart, typePart, extraPart, unitPart] = parts;
         const type = (typePart || 'text').toLowerCase();
         const key = slug(labelPart);
         if (!key || key.length < 2) throw new Error(`Kolom "${labelPart}" tidak bisa dibuat kuncinya. Pakai huruf atau angka.`);
         if (seen.has(key)) throw new Error(`Dua kolom menghasilkan kunci yang sama: ${key}. Ubah salah satu labelnya.`);
-        if (!FIELD_TYPES[type]) throw new Error(`Jenis "${typePart}" tidak dikenal. Pilih: check, text, textarea, atau number.`);
-        seen.add(key); out.push({ key, label: labelPart, type });
+        if (!FIELD_TYPES[type]) throw new Error(`Jenis "${typePart}" tidak dikenal. Pilih: check, text, textarea, number, choice, scale, atau count.`);
+        const field = { key, label: labelPart, type };
+        if (type === 'choice') {
+          const options = (extraPart || '').split(',').map(x => x.trim()).filter(Boolean);
+          if (options.length < 2) throw new Error(`Kolom "${labelPart}" butuh minimal 2 pilihan, misalnya: 0,1,2`);
+          field.options = options;
+        }
+        if (type === 'scale' || type === 'count') {
+          const m = /^(\d+)\s*-\s*(\d+)$/.exec(extraPart || '');
+          if (!m) throw new Error(`Kolom "${labelPart}" butuh rentang, misalnya ${type === 'scale' ? '1-5' : '0-20'}`);
+          field.min = +m[1]; field.max = +m[2];
+          if (unitPart) field.unit = unitPart;
+        }
+        seen.add(key); out.push(field);
       }
       return out;
     }
@@ -54,7 +80,7 @@ Admin.register({ id: 'custom-modules', name: 'Modul buatan', icon: 'layers', gro
       UI.dialog(m ? 'Ubah modul' : 'Modul baru', h('div', { class: 'stack' },
         UI.field('Nama modul', name),
         UI.field('Template', tpl, m ? 'Template tidak bisa diubah setelah dibuat.' : undefined), hint,
-        UI.field('Kolom', fields, 'Satu baris per kolom: "Label | jenis". Jenis: check (centang), text, textarea, atau number.'),
+        UI.field('Kolom', fields, 'Satu baris per kolom: "Label | jenis | pengaturan | satuan". Jenis: check, text, textarea, number, choice (contoh: Gula | choice | 0,1,2), scale (Energi | scale | 1-5), atau count (Air | count | 0-20 | gelas).'),
         UI.field('Ikon', icon),
         UI.field('Urutan', sort),
         h('label', { class: 'row' }, act, 'Tampil di menu')),

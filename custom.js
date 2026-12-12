@@ -18,8 +18,26 @@
 
   function defaultsFor(fields) {
     const out = {};
-    (fields || []).forEach(f => { out[f.key] = f.type === 'check' ? false : (f.type === 'number' ? null : ''); });
+    (fields || []).forEach(f => { out[f.key] = f.type === 'check' ? false : (['number', 'choice', 'scale', 'count'].includes(f.type) ? null : ''); });
     return out;
+  }
+
+  // Kolom yang tampil untuk orang ini: urutan dan sembunyi sesuai pengaturannya sendiri.
+  function visibleFields() {
+    const all = S.mod.fields || [];
+    const hidden = new Set(S.mod.hidden || []);
+    const order = S.mod.order || [];
+    const rank = k => { const i = order.indexOf(k); return i === -1 ? 10000 : i; };
+    return all.map((f, i) => ({ f, i }))
+      .filter(x => !hidden.has(x.f.key))
+      .sort((a, b) => (rank(a.f.key) - rank(b.f.key)) || (a.i - b.i))
+      .map(x => x.f);
+  }
+
+  async function savePrefs(hidden, order) {
+    S.mod.hidden = hidden; S.mod.order = order;
+    const r = await Hub.rpc('custom_pref_save', { p_module_id: S.mod.id, p_hidden: hidden, p_order: order });
+    if (!r.ok) toast('Pengaturan belum tersimpan. Coba lagi.');
   }
 
   async function loadMod() {
@@ -76,8 +94,40 @@
     S.date = next; loadEntry();
   }
 
+  function choiceRow(f, v) {
+    const opts = f.options || [];
+    const group = h('div', { class: 'cm-opts', role: 'group', 'aria-label': f.label },
+      opts.map(o => h('button', { type: 'button', 'aria-pressed': String(v === o),
+        onclick: () => { S.data[f.key] = v === o ? null : o; render(); scheduleSave(); } }, o)));
+    return h('div', { class: 'cm-row cm-col' }, h('label', null, f.label), group);
+  }
+
+  function scaleRow(f, v) {
+    const min = f.min ?? 1, max = f.max ?? 5;
+    const nums = []; for (let n = min; n <= max; n++) nums.push(n);
+    const group = h('div', { class: 'cm-opts', role: 'group', 'aria-label': f.label },
+      nums.map(n => h('button', { type: 'button', 'aria-pressed': String(v === n),
+        onclick: () => { S.data[f.key] = v === n ? null : n; render(); scheduleSave(); } }, String(n))));
+    return h('div', { class: 'cm-row cm-col' }, h('label', null, f.label), group);
+  }
+
+  function countRow(f, v) {
+    const min = f.min ?? 0, max = f.max ?? 50;
+    const cur = typeof v === 'number' ? v : min;
+    const set = n => { S.data[f.key] = Math.max(min, Math.min(max, n)); render(); scheduleSave(); };
+    const unit = f.unit ? ` ${f.unit}` : '';
+    return h('div', { class: 'cm-row' }, h('label', null, f.label),
+      h('div', { class: 'cm-stepper' },
+        h('button', { type: 'button', 'aria-label': `Kurangi ${f.label}`, disabled: cur <= min, onclick: () => set(cur - 1) }, '−'),
+        h('output', { 'aria-live': 'polite' }, `${cur}${unit}`),
+        h('button', { type: 'button', 'aria-label': `Tambah ${f.label}`, disabled: cur >= max, onclick: () => set(cur + 1) }, '+')));
+  }
+
   function fieldRow(f) {
     const v = S.data[f.key];
+    if (f.type === 'choice') return choiceRow(f, v);
+    if (f.type === 'scale') return scaleRow(f, v);
+    if (f.type === 'count') return countRow(f, v);
     if (f.type === 'check') {
       const sw = h('button', { type: 'button', class: 'cm-switch', role: 'switch', 'aria-checked': String(!!v), 'aria-label': f.label,
         onclick: () => { S.data[f.key] = !S.data[f.key]; sw.setAttribute('aria-checked', String(!!S.data[f.key])); scheduleSave(); } });
@@ -112,10 +162,51 @@
 
     if (S.loading) { view.append(h('p', { class: 'muted center' }, 'Memuat isian…')); return; }
     if (S.error) view.append(h('p', { class: 'muted small' }, S.error));
-    const fields = S.mod.fields || [];
-    if (!fields.length) { view.append(h('div', { class: 'cm-info' }, 'Modul ini belum punya kolom. Minta admin menambahkannya.')); return; }
+    const fields = visibleFields();
+    if (!(S.mod.fields || []).length) { view.append(h('div', { class: 'cm-info' }, 'Modul ini belum punya kolom. Minta admin menambahkannya.')); return; }
     view.append(h('div', { class: 'cm-list' }, fields.map(fieldRow)));
+    view.append(h('button', { type: 'button', class: 'btn small cm-arrange', onclick: () => { S.arranging = true; render(); } }, 'Atur kolom saya'));
     view.append(h('p', { class: 'cm-status muted small', id: 'cmStatus', 'aria-live': 'polite' }, S.status));
+    if (S.arranging) renderArrange(view);
+  }
+
+  /* ---------- atur kolom milik sendiri: tampil/sembunyi dan urutan ---------- */
+  function renderArrange(view) {
+    const all = S.mod.fields || [];
+    const byKey = new Map(all.map(f => [f.key, f]));
+    const full = visibleOrder();            // semua kolom, sesuai urutan sekarang
+    const hidden = new Set(S.mod.hidden || []);
+    const close = () => { S.arranging = false; render(); };
+    const move = (idx, dir) => {
+      const o = full.slice(); const j = idx + dir;
+      if (j < 0 || j >= o.length) return;
+      [o[idx], o[j]] = [o[j], o[idx]];
+      savePrefs([...hidden], o).then(render);
+    };
+    const toggle = key => {
+      const hs = new Set(hidden);
+      if (hs.has(key)) hs.delete(key); else hs.add(key);
+      savePrefs([...hs], full).then(render);
+    };
+    const rows = full.map((k, idx) => {
+      const f = byKey.get(k); const on = !hidden.has(k);
+      return h('div', { class: 'cm-row cm-arrange-row' + (on ? '' : ' off') },
+        h('label', null, f.label),
+        h('button', { type: 'button', class: 'cm-mini', 'aria-label': `Naikkan ${f.label}`, disabled: idx === 0, onclick: () => move(idx, -1) }, '↑'),
+        h('button', { type: 'button', class: 'cm-mini', 'aria-label': `Turunkan ${f.label}`, disabled: idx === full.length - 1, onclick: () => move(idx, 1) }, '↓'),
+        h('button', { type: 'button', class: 'cm-switch', role: 'switch', 'aria-checked': String(on), 'aria-label': `Tampilkan ${f.label}`, onclick: () => toggle(k) }));
+    });
+    view.append(h('div', { class: 'cm-sheet', role: 'dialog', 'aria-label': 'Atur kolom saya' },
+      h('div', { class: 'cm-sheet-head' }, h('strong', null, 'Atur kolom saya'), h('button', { type: 'button', class: 'btn small', onclick: close }, 'Selesai')),
+      h('p', { class: 'muted small' }, 'Kolom yang dimatikan tidak tampil di form kamu. Data lama tetap tersimpan.'),
+      rows));
+  }
+
+  // Urutan kolom sekarang: kolom tampil sesuai urutan, lalu sisanya (termasuk yang tersembunyi).
+  function visibleOrder() {
+    const all = (S.mod.fields || []).map(f => f.key);
+    const order = (S.mod.order || []).filter(k => all.includes(k));
+    return [...order, ...all.filter(k => !order.includes(k))];
   }
 
   /* ---------- rekap: dihitung dari checklist dan catatan harian milik sendiri ---------- */
