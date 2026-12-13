@@ -15,10 +15,38 @@ async function authToken(){
   if(!session) throw new Error('Sesi Personal Journal tidak ditemukan. Masuk kembali melalui aplikasi utama.');
   return session;
 }
+let demoMode=false;
+const DEMO_KEY='upgrade_id_preview_data_v1';
+const demoTables=['upgrade_goals','upgrade_habits','upgrade_habit_logs','upgrade_journal_entries','upgrade_programs'];
+function demoSeed(){
+ const today=isoToday();
+ return {
+  upgrade_goals:[{id:'demo-goal-1',user_id:'preview-user',title:'Mempersiapkan UTBK',description:'Belajar konsisten dan mengevaluasi hasil latihan.',category:'Pendidikan',progress:35,status:'active',due_date:'2027-04-01',archived:false,created_at:new Date().toISOString()}],
+  upgrade_habits:[{id:'demo-habit-1',user_id:'preview-user',name:'Belajar 30 menit',category:'Belajar',frequency:'Harian',target:30,archived:false,created_at:new Date().toISOString()},{id:'demo-habit-2',user_id:'preview-user',name:'Membaca Al-Qur’an',category:'Ibadah',frequency:'Harian',target:null,archived:false,created_at:new Date().toISOString()}],
+  upgrade_habit_logs:[],upgrade_journal_entries:[],
+  upgrade_programs:[{id:'demo-program-1',user_id:'preview-user',title:'Learning Journey',category:'Pendidikan',description:'Program membangun kebiasaan belajar.',status:'Berjalan',archived:false,created_at:new Date().toISOString()}]
+ };
+}
+function readDemo(){try{const v=JSON.parse(localStorage.getItem(DEMO_KEY)||'null');return v&&demoTables.every(k=>Array.isArray(v[k]))?v:demoSeed()}catch{return demoSeed()}}
+function writeDemo(v){try{localStorage.setItem(DEMO_KEY,JSON.stringify(v))}catch(e){}}
 async function api(table,{method='GET',query='',body,prefer='return=representation'}={}){
-  const response=await Hub.user('/rest/v1/'+table+query,{method,body,prefer});
-  if(!response.ok) throw new Error(response.json?.message||response.json?.hint||('Permintaan gagal ('+response.status+').'));
-  return response.json;
+ if(demoMode){
+  if(!demoTables.includes(table))throw new Error('Tabel preview tidak dikenal: '+table);
+  const db=readDemo(),rows=db[table],params=new URLSearchParams(query.startsWith('?')?query.slice(1):query);
+  if(method==='GET'){
+   let result=rows.filter(row=>{for(const [k,v] of params){if(k==='select'||k==='order'||k==='limit')continue;const [op,...rest]=v.split('.');const expected=rest.join('.');if(op==='eq'&&String(row[k])!==expected)return false;if(op==='gte'&&String(row[k])<expected)return false;}return true;});
+   const order=params.get('order');if(order){const [key,dir]=order.split('.');result.sort((a,b)=>String(a[key]??'').localeCompare(String(b[key]??''))*(dir==='desc'?-1:1));}
+   const limit=Number(params.get('limit'));if(limit)result=result.slice(0,limit);
+   return result;
+  }
+  if(method==='POST'){const items=Array.isArray(body)?body:[body];const added=items.map(x=>({id:crypto.randomUUID(),created_at:new Date().toISOString(),...x}));db[table].push(...added);writeDemo(db);return added;}
+  if(method==='PATCH'){const id=params.get('id')?.replace(/^eq\./,'');const changed=[];db[table]=rows.map(row=>{if(id&&String(row.id)===id){const next={...row,...body,updated_at:new Date().toISOString()};changed.push(next);return next;}return row;});writeDemo(db);return changed;}
+  if(method==='DELETE'){const id=params.get('id')?.replace(/^eq\./,'');db[table]=rows.filter(row=>String(row.id)!==id);writeDemo(db);return null;}
+  throw new Error('Metode preview tidak didukung.');
+ }
+ const response=await Hub.user('/rest/v1/'+table+query,{method,body,prefer});
+ if(!response.ok) throw new Error(response.json?.message||response.json?.hint||('Permintaan gagal ('+response.status+').'));
+ return response.json;
 }
 async function loadAll(){
   const [goals,habits,logs,journals,programs]=await Promise.all([
@@ -113,8 +141,24 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');i
 $('#logout').onclick=async()=>{try{await Hub.signOut()}catch{};location.href='../index.html'};
 $('#mobileProfile').onclick=()=>showToast(user?.email||'Akun');
 async function boot(){
- if(!base||!window.Hub){$('#gateMsg').textContent='Konfigurasi atau autentikasi Personal Journal belum tersedia.';return}
- try{session=await authToken();user=session.user;if(!user?.id)throw new Error('Sesi tidak valid. Masuk kembali melalui Personal Journal.');$('#userEmail').textContent=user.email||'Akun';$('#avatar').textContent=(user.email||'U').slice(0,1).toUpperCase();$('#mobileProfile').textContent=$('#avatar').textContent;await loadAll();gate.hidden=true;app.hidden=false;render();}catch(e){$('#gateMsg').textContent=e.message;$('#syncState').textContent='● Perlu perhatian';}
+ let connected=false,reason='';
+ try{
+  if(!base||!window.Hub)throw new Error('Konfigurasi Personal Journal belum tersedia.');
+  session=await authToken();user=session.user;
+  if(!user?.id)throw new Error('Sesi tidak valid.');
+  await loadAll();connected=true;
+ }catch(e){reason=e.message||'Sesi belum tersedia.';demoMode=true;user={id:'preview-user',email:'Mode Pratinjau'};const db=readDemo();writeDemo(db);await loadAll();}
+ $('#userEmail').textContent=connected?(user.email||'Akun'):'Mode Pratinjau';
+ $('#avatar').textContent=connected?(user.email||'U').slice(0,1).toUpperCase():'P';
+ $('#mobileProfile').textContent=$('#avatar').textContent;
+ $('#syncState').textContent=connected?'● Terhubung':'● Pratinjau lokal';
+ gate.hidden=true;app.hidden=false;
+ if(!connected){
+  const note=document.createElement('div');note.className='preview-notice';
+  note.innerHTML='<b>Mode pratinjau</b><span>Data contoh tersimpan di browser ini saja. Belum tersambung ke Supabase atau akun Personal Journal.</span>';
+  $('.main').prepend(note);
+ }
+ render();
 }
 boot();
 })();
