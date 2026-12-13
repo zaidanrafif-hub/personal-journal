@@ -1,0 +1,38 @@
+# upgrade.id — daftar uji manual
+
+## Identitas & sesi
+- [ ] Masuk ke Personal Journal, buka /upgrade/ tanpa login ulang.
+- [ ] Muat ulang /upgrade/; sesi tetap terbaca.
+- [ ] Keluar dari upgrade.id; sesi Personal Journal ikut keluar.
+- [ ] Akun kedua tidak dapat membaca atau mengubah data akun pertama.
+
+## Tujuan
+- [ ] Buat tujuan, ubah progres, ubah detail, arsipkan.
+- [ ] Tujuan berstatus selesai saat progres 100%.
+- [ ] Tujuan yang diarsipkan tidak menghapus aktivitas historis.
+
+## Kebiasaan & riwayat
+- [ ] Buat kebiasaan.
+- [ ] Tandai selesai untuk tanggal hari ini.
+- [ ] Ubah tanggal ke hari sebelumnya; tandai aktivitas berbeda.
+- [ ] Kembali ke tanggal lama; ubah status check-in.
+- [ ] Pastikan hanya satu log per kebiasaan per tanggal.
+- [ ] Arsipkan kebiasaan; pastikan log lama tetap ada.
+
+## Jurnal
+- [ ] Simpan catatan untuk satu tanggal.
+- [ ] Edit catatan lama.
+- [ ] Simpan lagi untuk tanggal yang sama; tidak membuat duplikat.
+- [ ] Pastikan jurnal tidak pernah tampil di area komunitas.
+
+## Program & analisis
+- [ ] Buat, edit, dan arsipkan program.
+- [ ] Periksa analisis mingguan setelah check-in dibuat dan diedit.
+- [ ] Ekspor cadangan JSON; periksa file berisi data akun sendiri saja.
+
+## Keamanan & rilis
+- [ ] RLS aktif pada seluruh tabel upgrade_*.
+- [ ] Pengguna tanpa autentikasi tidak dapat membaca tabel.
+- [ ] Periksa kebijakan RLS dengan dua akun berbeda.
+- [ ] Preview Vercel lolos pemeriksaan visual dan konsol.
+- [ ] Jangan promosikan preview ke produksi sebelum seluruh tes lulus.
