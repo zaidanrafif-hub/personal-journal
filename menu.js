@@ -5,6 +5,7 @@ const Menu = (() => {
   const MODULES = [
     { id: 'keuangan', name: 'Keuangan', desc: 'Dompet, anggaran, target tabungan', href: '/keuangan', icon: 'wallet', color: 'var(--violet)' },
     { id: 'foodlog', name: 'Food Log', desc: 'Catat makanan lewat WhatsApp atau di sini', href: '/foodlog', icon: 'fork', color: 'var(--lunch)' },
+    { id: 'upgrade', name: 'upgrade.id', desc: 'Tujuan, kebiasaan, jurnal, dan program', href: '/upgrade/', icon: 'sparkle', color: '#66715a' },
     { id: 'akun', name: 'Akun', desc: 'Profil, pasangan, WhatsApp', href: '/', icon: 'user', color: 'var(--teal)' },
   ];
   let dlg = null;
