@@ -1,7 +1,7 @@
 'use strict';
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const cfg = window.PJ_CONFIG || {}, base = String(cfg.url || '').replace(/\/+$/,'');
+const base = String((window.PJ_CONFIG || {}).url || '').replace(/\/+$/,'');
 const gate = $('#gate'), app = $('#app'), view = $('#view');
 let session = null, user = null, page = 'beranda', selectedDate = isoToday(), monthCursor = new Date(), cache = {goals:[],habits:[],logs:[],journals:[],programs:[]}, toastTimer;
 const today = new Date();
@@ -9,22 +9,16 @@ function isoToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function niceDate(v){return new Date(v+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
 function showToast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
-function getStored(){try{return JSON.parse(localStorage.getItem('pj_cloud_session')||'null')}catch{return null}}
 async function authToken(){
+  if(!window.Hub) throw new Error('Modul autentikasi Personal Journal belum dimuat.');
+  session=await Hub.session();
   if(!session) throw new Error('Sesi Personal Journal tidak ditemukan. Masuk kembali melalui aplikasi utama.');
-  if(session.expires_at>Date.now()+30000)return session.access_token;
-  const r=await fetch(base+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:cfg.anonKey,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});
-  const j=await r.json();if(!r.ok)throw new Error('Sesi login kedaluwarsa. Silakan masuk kembali di Personal Journal.');
-  session={access_token:j.access_token,refresh_token:j.refresh_token||session.refresh_token,expires_at:Date.now()+((j.expires_in||3600)-60)*1000,user:{id:j.user?.id||session.user.id,email:j.user?.email||session.user.email}};
-  localStorage.setItem('pj_cloud_session',JSON.stringify(session));return session.access_token;
+  return session;
 }
 async function api(table,{method='GET',query='',body,prefer='return=representation'}={}){
-  const token=await authToken(),headers={apikey:cfg.anonKey,Authorization:'Bearer '+token,'Content-Type':'application/json'};
-  if(prefer)headers.Prefer=prefer;
-  const r=await fetch(base+'/rest/v1/'+table+query,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
-  const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{}
-  if(!r.ok)throw new Error(data?.message||data?.hint||('Permintaan gagal ('+r.status+').'));
-  return data;
+  const response=await Hub.user('/rest/v1/'+table+query,{method,body,prefer});
+  if(!response.ok) throw new Error(response.json?.message||response.json?.hint||('Permintaan gagal ('+response.status+').'));
+  return response.json;
 }
 async function loadAll(){
   const [goals,habits,logs,journals,programs]=await Promise.all([
@@ -90,12 +84,11 @@ view.addEventListener('click',async e=>{
 view.addEventListener('change',e=>{if(e.target.id==='habitDate'){selectedDate=e.target.value;render()}})
 $('#modalForm').addEventListener('submit',saveModal);
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)nav(b.dataset.page)});
-$('#logout').onclick=async()=>{try{const t=await authToken();await fetch(base+'/auth/v1/logout',{method:'POST',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+t}})}catch{};localStorage.removeItem('pj_cloud_session');sessionStorage.removeItem('pj_session');location.href='../index.html'};
+$('#logout').onclick=async()=>{try{await Hub.signOut()}catch{};location.href='../index.html'};
 $('#mobileProfile').onclick=()=>showToast(user?.email||'Akun');
 async function boot(){
- if(!cfg.url||!cfg.anonKey){$('#gateMsg').textContent='Konfigurasi Supabase belum tersedia.';return}
- session=getStored();if(!session?.user?.id){$('#gateMsg').textContent='Masuk melalui Personal Journal terlebih dahulu. upgrade.id menggunakan akun yang sama.';return}
- try{const token=await authToken();const r=await fetch(base+'/auth/v1/user',{headers:{apikey:cfg.anonKey,Authorization:'Bearer '+token}});if(!r.ok)throw new Error('Sesi tidak valid. Silakan masuk kembali di Personal Journal.');user=await r.json();$('#userEmail').textContent=user.email||'Akun';$('#avatar').textContent=(user.email||'U').slice(0,1).toUpperCase();$('#mobileProfile').textContent=$('#avatar').textContent;await loadAll();gate.hidden=true;app.hidden=false;render();}catch(e){$('#gateMsg').textContent=e.message;$('#syncState').textContent='● Perlu perhatian';}
+ if(!base||!window.Hub){$('#gateMsg').textContent='Konfigurasi atau autentikasi Personal Journal belum tersedia.';return}
+ try{session=await authToken();user=session.user;if(!user?.id)throw new Error('Sesi tidak valid. Masuk kembali melalui Personal Journal.');$('#userEmail').textContent=user.email||'Akun';$('#avatar').textContent=(user.email||'U').slice(0,1).toUpperCase();$('#mobileProfile').textContent=$('#avatar').textContent;await loadAll();gate.hidden=true;app.hidden=false;render();}catch(e){$('#gateMsg').textContent=e.message;$('#syncState').textContent='● Perlu perhatian';}
 }
 boot();
 })();
