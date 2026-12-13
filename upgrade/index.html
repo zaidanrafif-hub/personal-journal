@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f1e9"><title>upgrade.id — Ruang bertumbuh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="gate" class="gate"><div class="gate-card"><div class="brand-mark">u.</div><p class="eyebrow">PERSONAL JOURNAL WORKSPACE</p><h1>Ruang untuk bertumbuh.</h1><p id="gateMsg">Memeriksa sesi Personal Journal…</p><a class="btn" href="../index.html">Kembali ke Personal Journal</a></div></div>
+<div id="app" class="shell" hidden>
+<aside class="sidebar">
+  <a class="brand" href="#beranda"><span class="brand-mark">u.</span><span>upgrade<small>.id</small></span></a>
+  <div class="side-label">RUANG KERJA</div>
+  <nav id="nav">
+    <button class="nav-item active" data-page="beranda"><i>◫</i> Beranda</button>
+    <button class="nav-item" data-page="tujuan"><i>◎</i> Tujuan</button>
+    <button class="nav-item" data-page="kebiasaan"><i>↗</i> Kebiasaan</button>
+    <button class="nav-item" data-page="kalender"><i>▦</i> Kalender</button>
+    <button class="nav-item" data-page="jurnal"><i>▤</i> Jurnal pribadi</button>
+    <button class="nav-item" data-page="program"><i>✳</i> Program</button>
+    <button class="nav-item" data-page="analisis"><i>⌁</i> Analisis</button>
+    <button class="nav-item" data-page="komunitas"><i>◎</i> Komunitas</button>
+  </nav>
+  <div class="side-bottom"><div class="avatar" id="avatar">U</div><div class="user-meta"><b id="userEmail">Akun</b><span>Ruang pribadi</span></div><button class="icon-btn" id="logout" title="Keluar">↗</button></div>
+</aside>
+<main class="main">
+<header class="topbar"><div><p class="eyebrow" id="todayLabel">RUANG KERJA / HARI INI</p><h1 id="pageTitle">Beranda</h1></div><div class="top-actions"><span class="sync" id="syncState">● Terhubung</span><button class="avatar small" id="mobileProfile">U</button></div></header>
+<section id="view" class="view"></section>
+<footer>upgrade.id <span>·</span> Bertumbuh dengan sadar, satu hari pada satu waktu.</footer>
+</main>
+</div>
+<dialog id="modal"><form method="dialog" id="modalForm"><div class="modal-head"><div><p class="eyebrow" id="modalEyebrow">FORM</p><h2 id="modalTitle">Tambah data</h2></div><button class="icon-btn" value="cancel" aria-label="Tutup">×</button></div><div id="modalBody"></div><div class="modal-actions"><button class="btn light" value="cancel">Batal</button><button class="btn dark" id="modalSave" value="default">Simpan</button></div></form></dialog>
+<div id="toast" class="toast" role="status"></div>
+<script src="../config.js"></script><script src="./app.js"></script>
+</body></html>
