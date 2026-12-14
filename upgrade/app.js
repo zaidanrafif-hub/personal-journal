@@ -84,9 +84,14 @@ function itemProgress(item){
  if(item.item_type==='task')return item.is_completed?100:0;
  if(item.item_type==='goal'){const g=cache.goals.find(x=>x.id===item.goal_id);return Math.max(0,Math.min(100,Number(g?.progress||0)))}
  if(item.item_type==='habit'){
-  const start=new Date();start.setDate(start.getDate()-6);const from=[start.getFullYear(),String(start.getMonth()+1).padStart(2,'0'),String(start.getDate()).padStart(2,'0')].join('-');
-  const active=cache.logs.filter(x=>x.habit_id===item.habit_id&&x.completed&&x.activity_date>=from&&x.activity_date<=isoToday()).length;
-  return Math.round(active/7*100);
+  const habit=cache.habits.find(x=>x.id===item.habit_id);if(!habit)return 0;
+  const end=new Date(),start=new Date(end);start.setDate(start.getDate()-6);
+  const from=[start.getFullYear(),String(start.getMonth()+1).padStart(2,'0'),String(start.getDate()).padStart(2,'0')].join('-');
+  const created=String(habit.created_at||'').slice(0,10);
+  const activeDays=[];for(let i=0;i<7;i++){const day=new Date(start);day.setDate(start.getDate()+i);const iso=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');if(created&&iso<created)continue;if(habit.frequency==='Hari kerja'&&(day.getDay()===0||day.getDay()===6))continue;activeDays.push(iso)}
+  const count=cache.logs.filter(x=>x.habit_id===item.habit_id&&x.completed&&x.activity_date>=from&&x.activity_date<=isoToday()).length;
+  if(habit.frequency==='Mingguan')return count>0?100:0;
+  return activeDays.length?Math.min(100,Math.round(count/activeDays.length*100)):0;
  }
  return 0;
 }
@@ -226,7 +231,7 @@ view.addEventListener('click',async e=>{
  if(b.hasAttribute('data-export')){exportBackup();return}
  if(b.dataset.add){openModal(b.dataset.add);return}
  if(b.dataset.addProgramItem){openProgramItemModal(b.dataset.addProgramItem);return}
- if(b.dataset.addProgramTask){openProgramItemModal(b.dataset.addProgramTask);const s=$('#modalBody [name=item_type]');if(s)s.value='task';return}
+ if(b.dataset.addProgramTask){openProgramItemModal(b.dataset.addProgramTask);const s=$('#modalBody [name=item_type]');if(s){s.value='task';s.dispatchEvent(new Event('change'))}return}
  if(b.dataset.completeItem){await toggleProgramTask(b.dataset.completeItem);return}
  if(b.dataset.editProgramItem){const item=cache.programItems.find(x=>x.id===b.dataset.editProgramItem);if(item)openProgramItemModal(item.program_id,item.id);return}
  if(b.dataset.check){await toggleHabit(b.dataset.check,b.dataset.date);return}
