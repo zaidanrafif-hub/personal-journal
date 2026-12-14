@@ -1,6 +1,9 @@
 # upgrade.id — daftar uji manual
 
 ## Identitas & sesi
+- [ ] Tanpa sesi, halaman menampilkan pilihan kembali ke Personal Journal atau pratinjau lokal.
+- [ ] Pratinjau hanya dibuka setelah tombol pratinjau dipilih.
+- [ ] Jika sesi ada tetapi tabel upgrade_* belum tersedia, aplikasi menampilkan pesan error database dan TIDAK membuka data demo.
 - [ ] Masuk ke Personal Journal, buka /upgrade/ tanpa login ulang.
 - [ ] Muat ulang /upgrade/; sesi tetap terbaca.
 - [ ] Keluar dari upgrade.id; sesi Personal Journal ikut keluar.
