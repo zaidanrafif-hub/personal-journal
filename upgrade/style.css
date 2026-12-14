@@ -162,3 +162,25 @@ body{
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+/* Program planner */
+.program-progress{display:grid;gap:7px;margin:14px 0 4px;padding:13px;border-radius:13px;background:linear-gradient(135deg,#faf8ff,#f2edff)}
+.program-progress .goal-top{align-items:center}
+.program-progress .goal-top strong{font-size:19px;color:var(--violet-deep)}
+.program-progress>small{font-size:10px;color:var(--muted)}
+.program-main-goal{padding:10px 12px;border-left:3px solid var(--violet);background:#faf8ff;border-radius:0 10px 10px 0;font-size:12px}
+.program-main-goal small{font-size:10px;color:var(--muted)}
+.program-actions{display:flex;gap:6px;flex-wrap:wrap}
+.program-actions .btn{padding:7px 10px;font-size:10px}
+.program-phase{padding:11px 0;border-top:1px solid var(--line)}
+.program-phase .card-head{margin-bottom:5px}
+.program-phase .card-head>b{font-size:11px}
+.program-phase .tag{font-size:9px}
+.program-evaluation{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.program-evaluation summary{font-size:11px;color:var(--violet-deep)}
+.program-evaluation p{white-space:pre-wrap;line-height:1.6;font-size:11px}
+@media(max-width:620px){
+ .program-actions{width:100%}
+ .program-actions .btn{flex:1}
+ .program-progress{padding:11px}
+}
