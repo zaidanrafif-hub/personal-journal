@@ -9,6 +9,8 @@
 /* Personal Journal shared design system — upgrade.id */
 :root{
   --paper:#F6F3FE;--surface:#FFFFFF;--ink:#231A3A;--muted:#6F6988;--line:#E4DEF4;
+  --violet:#5B2EE0;--violet-soft:#EEE9FF;--violet-deep:#3F1BB5;--teal-soft:#E2F4F1;
+  --ink-2:#443B5C;--ink-3:#817A98;--display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
   --olive:#5B2EE0;--olive-dark:#3F1BB5;--sand:#ECE6FD;--clay:#0B8582;
   --serif:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
   --sans:'Figtree','Segoe UI',system-ui,sans-serif;
@@ -77,3 +79,8 @@ details:last-child{border-bottom:0}
 summary{cursor:pointer;font-weight:700}
 details p{margin:9px 0 0;color:var(--muted)}
 @media(max-width:620px){.help-status-list>div{align-items:flex-start;flex-direction:column;gap:6px}}
+
+@media(max-width:620px){
+ .sidebar nav{overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:thin}
+ .nav-item{flex:0 0 76px;min-width:76px}
+}
