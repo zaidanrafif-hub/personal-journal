@@ -35,7 +35,8 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 
 ## Belum aktif
 - Pengingat/notifikasi terjadwal.
-- Undangan email dan pengaturan hak berbagi progres pribadi (fitur berikutnya).
+- Partner v1: undangan berbasis email melalui aplikasi email perangkat (`mailto`), persetujuan/penolakan, dan daftar koneksi sudah tersedia. Pengiriman email otomatis dan pengaturan berbagi progres pribadi belum aktif.
+- Pengingat/notifikasi terjadwal belum aktif.
 - Pengujian sinkronisasi lintas perangkat dan alur akun secara end-to-end.
 
 ## Pengujian
