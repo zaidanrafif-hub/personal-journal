@@ -40,3 +40,8 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 
 ## Pengujian
 Ikuti `tests/manual-test-plan.md`. Status deployment Vercel READY hanya menunjukkan proses build/deploy berhasil, bukan bukti semua alur aplikasi sudah lolos uji.
+
+
+## Keamanan database
+
+Browser role `authenticated` dibatasi pada SELECT, INSERT, UPDATE, dan DELETE yang tetap disaring oleh RLS. Hak `TRUNCATE`, `TRIGGER`, dan `REFERENCES` dicabut dari seluruh tabel `upgrade_*` karena tidak dibutuhkan aplikasi; khususnya TRUNCATE tidak tunduk pada RLS. Perubahan diterapkan melalui migrasi `upgrade_security_privileges_v1`.
