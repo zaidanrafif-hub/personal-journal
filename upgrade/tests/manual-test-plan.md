@@ -59,3 +59,16 @@
 - [ ] Semua tombol Buka mengarah ke modul yang benar.
 - [ ] Status penyimpanan dan batas fitur dijelaskan dengan benar.
 - [ ] FAQ dapat dibuka dan ditutup.
+
+
+## Komunitas v1
+- [ ] Akun A membuat komunitas dengan nama dan deskripsi; komunitas muncul di daftar.
+- [ ] Kode undangan unik tampil dan tombol salin menghasilkan tautan dengan kode yang terisi.
+- [ ] Akun B masuk melalui tautan/kode, mengirim permintaan gabung, dan komunitas muncul di daftar B.
+- [ ] Akun A dan B melihat anggota yang sama serta kiriman komunitas.
+- [ ] Kiriman dari A tampil pada akun B setelah muat ulang; kiriman B tampil pada akun A.
+- [ ] Akun C yang bukan anggota tidak dapat membaca komunitas, anggota, atau kiriman melalui Data API.
+- [ ] Akun bukan pemilik tidak dapat mengubah detail komunitas.
+- [ ] Jurnal pribadi, keuangan, Food Log, tujuan, dan kebiasaan tidak ikut terbuka.
+- [ ] Uji kode salah, input kosong, nama terlalu pendek, dan pengguna yang sudah menjadi anggota.
+- [ ] Uji mode pratinjau: data komunitas hanya lokal dan tidak dianggap tersinkron lintas akun/perangkat.
