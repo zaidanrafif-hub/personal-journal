@@ -17,17 +17,17 @@ async function authToken(){
 }
 let demoMode=false;
 const DEMO_KEY='upgrade_id_preview_data_v1';
-const demoTables=['upgrade_goals','upgrade_habits','upgrade_habit_logs','upgrade_journal_entries','upgrade_programs'];
+const demoTables=['upgrade_goals','upgrade_habits','upgrade_habit_logs','upgrade_journal_entries','upgrade_programs','upgrade_program_items'];
 function demoSeed(){
  const today=isoToday();
  return {
   upgrade_goals:[{id:'demo-goal-1',user_id:'preview-user',title:'Mempersiapkan UTBK',description:'Belajar konsisten dan mengevaluasi hasil latihan.',category:'Pendidikan',progress:35,status:'active',due_date:'2027-04-01',archived:false,created_at:new Date().toISOString()}],
   upgrade_habits:[{id:'demo-habit-1',user_id:'preview-user',name:'Belajar 30 menit',category:'Belajar',frequency:'Harian',target:30,archived:false,created_at:new Date().toISOString()},{id:'demo-habit-2',user_id:'preview-user',name:'Membaca Al-Qur’an',category:'Ibadah',frequency:'Harian',target:null,archived:false,created_at:new Date().toISOString()}],
-  upgrade_habit_logs:[],upgrade_journal_entries:[],
+  upgrade_habit_logs:[],upgrade_journal_entries:[],upgrade_program_items:[],
   upgrade_programs:[{id:'demo-program-1',user_id:'preview-user',title:'Learning Journey',category:'Pendidikan',description:'Program membangun kebiasaan belajar.',status:'Berjalan',archived:false,created_at:new Date().toISOString()}]
  };
 }
-function readDemo(){try{const v=JSON.parse(localStorage.getItem(DEMO_KEY)||'null');return v&&demoTables.every(k=>Array.isArray(v[k]))?v:demoSeed()}catch{return demoSeed()}}
+function readDemo(){try{const v=JSON.parse(localStorage.getItem(DEMO_KEY)||'null');if(!v||typeof v!=='object')return demoSeed();for(const k of demoTables)if(!Array.isArray(v[k]))v[k]=[];return v}catch{return demoSeed()}}
 function writeDemo(v){try{localStorage.setItem(DEMO_KEY,JSON.stringify(v))}catch(e){}}
 async function api(table,{method='GET',query='',body,prefer='return=representation'}={}){
  if(demoMode){
@@ -49,14 +49,15 @@ async function api(table,{method='GET',query='',body,prefer='return=representati
  return response.json;
 }
 async function loadAll(){
-  const [goals,habits,logs,journals,programs]=await Promise.all([
+  const [goals,habits,logs,journals,programs,programItems]=await Promise.all([
     api('upgrade_goals',{query:'?select=*&archived=eq.false&order=created_at.desc'}),
     api('upgrade_habits',{query:'?select=*&archived=eq.false&order=created_at.desc'}),
     api('upgrade_habit_logs',{query:'?select=*&order=activity_date.desc'}),
     api('upgrade_journal_entries',{query:'?select=id,entry_date,mood,content,updated_at&order=entry_date.desc&limit=100'}),
-    api('upgrade_programs',{query:'?select=*&archived=eq.false&order=created_at.desc'})
+    api('upgrade_programs',{query:'?select=*&archived=eq.false&order=created_at.desc'}),
+    api('upgrade_program_items',{query:'?select=*&archived=eq.false&order=sort_order.asc,created_at.asc'})
   ]);
-  cache={goals:goals||[],habits:habits||[],logs:logs||[],journals:journals||[],programs:programs||[]};
+  cache={goals:goals||[],habits:habits||[],logs:logs||[],journals:journals||[],programs:programs||[],programItems:programItems||[]};
 }
 function pageTitle(p){return ({beranda:'Beranda',tujuan:'Tujuan',kebiasaan:'Kebiasaan',kalender:'Kalender',jurnal:'Jurnal pribadi',program:'Program',analisis:'Analisis & evaluasi',komunitas:'Komunitas',panduan:'Panduan penggunaan'})[p]||'Beranda'}
 function nav(p){page=p;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=pageTitle(p);render()}
@@ -79,7 +80,21 @@ function renderGoals(){return '<div class="hero"><div><p class="eyebrow">ARAH & 
 function renderHabits(){return '<div class="hero"><div><p class="eyebrow">RUTINITAS HARIAN</p><h2>Bangun sistem yang mendukung tujuanmu.</h2><p>Setiap tanggal memiliki catatan sendiri. Riwayat lama tetap bisa dibuka dan diedit.</p></div><button class="btn dark" data-add="habit">＋ Kebiasaan baru</button></div><div class="grid"><article class="card span-8"><div class="card-head"><div><h3>Daftar kebiasaan</h3><p>Catatan untuk '+niceDate(selectedDate)+'.</p></div><input id="habitDate" type="date" value="'+selectedDate+'" style="border:1px solid var(--line);border-radius:7px;padding:7px"></div><div class="list">'+(cache.habits.length?cache.habits.map(h=>habitMarkup(h,selectedDate)).join(''):empty('Belum ada kebiasaan','Tambahkan kebiasaan pertamamu.'))+'</div></article><article class="card span-4"><div class="card-head"><h3>Prinsip pencatatan</h3></div><p style="font:18px var(--serif)">Satu hari, satu catatan.</p><p style="font-size:11px;color:var(--muted)">Mengubah tanggal tidak menghapus aktivitas sebelumnya. Kamu bisa kembali ke tanggal mana pun dan memperbaiki catatannya. Analisis akan dihitung ulang dari log yang tersimpan.</p></article></div>'}
 function renderCalendar(){const y=monthCursor.getFullYear(),m=monthCursor.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();let cells='';for(let i=0;i<42;i++){let d,mm=m,yy=y,other=false;if(i<start){d=prev-start+i+1;mm=m-1;other=true}else if(i>=start+days){d=i-start-days+1;mm=m+1;other=true}else d=i-start+1;const date=new Date(yy,mm,d),iso=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-'),has=logsFor(iso).some(x=>x.completed)||cache.journals.some(x=>x.entry_date===iso);cells+='<button class="cal-day '+(other?'muted ':'')+(iso===isoToday()?'today ':'')+'" data-date="'+iso+'">'+d+(has?'<br><span class="dot"></span>':'')+'</button>'}return '<div class="hero"><div><p class="eyebrow">RIWAYAT & WAKTU</p><h2>Lihat perjalananmu, hari demi hari.</h2><p>Pilih tanggal untuk membuka dan mengedit catatan aktivitas.</p></div></div><article class="card"><div class="card-head"><div class="month-nav"><button data-month="-1">‹</button><h3>'+new Date(y,m,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'</h3><button data-month="1">›</button></div><span class="tag">Pilih tanggal</span></div><div class="cal-head">'+['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="calendar">'+cells+'</div></article><article class="card" style="margin-top:15px"><div class="card-head"><div><h3>Catatan '+niceDate(selectedDate)+'</h3><p>Riwayat hari yang dipilih.</p></div><button class="btn light" data-go="kebiasaan">Edit aktivitas</button></div><div class="list">'+(cache.habits.length?cache.habits.map(h=>habitMarkup(h,selectedDate)).join(''):empty('Belum ada rutinitas','Tambahkan kebiasaan untuk mulai mencatat.'))+'</div></article>'}
 function renderJournal(){return '<div class="hero"><div><p class="eyebrow">RUANG PRIBADI</p><h2>Tuliskan hal yang ingin kamu ingat.</h2><p>Jurnal ini hanya dapat dilihat oleh pemilik akun.</p></div><button class="btn dark" data-add="journal">＋ Tulis jurnal</button></div><div class="grid"><article class="card span-12"><div class="card-head"><div><h3>Catatan pribadimu</h3><p>Refleksi tidak dibagikan ke komunitas.</p></div><span class="tag">Privat</span></div>'+(cache.journals.length?cache.journals.map(j=>'<div class="journal-entry"><time>'+niceDate(j.entry_date)+' · '+esc(j.mood||'Refleksi')+'</time><button class="icon-btn" style="float:right" data-edit-journal="'+j.id+'">⋯</button><p>'+esc(j.content)+'</p></div>').join(''):empty('Belum ada tulisan','Mulai dengan refleksi singkat hari ini.'))+'</article></div>'}
-function renderPrograms(){return '<div class="hero"><div><p class="eyebrow">PERJALANAN TERARAH</p><h2>Satukan kebiasaan dalam sebuah program.</h2><p>Ramadan, belajar, kesehatan, dan keuangan berada dalam satu sistem.</p></div><button class="btn dark" data-add="program">＋ Program baru</button></div><div class="grid">'+(cache.programs.length?cache.programs.map(p=>'<article class="card program-card span-4"><div><p class="eyebrow">'+esc(p.category||'PROGRAM')+'</p><h3>'+esc(p.title)+'</h3><p>'+esc(p.description||'')+'</p></div><div class="card-head"><span class="tag">'+esc(p.status||'Berjalan')+'</span><button class="icon-btn" data-edit-program="'+p.id+'">⋯</button></div></article>').join(''): '<article class="card span-12">'+empty('Belum ada program','Buat program pertama untuk menyatukan target dan kebiasaan.')+'</article>')+'</div>'}
+function renderPrograms(){
+ const cards=cache.programs.map(p=>{
+  const items=cache.programItems.filter(x=>x.program_id===p.id);
+  const rows=items.map(item=>{
+   const habit=item.habit_id?cache.habits.find(x=>x.id===item.habit_id):null;
+   const goal=item.goal_id?cache.goals.find(x=>x.id===item.goal_id):null;
+   const label=habit?.name||goal?.title||item.title;
+   const type=habit?'Kebiasaan':goal?'Tujuan':'Item program';
+   const trailing=habit?'<button class="check '+(isDone(habit,isoToday())?'done':'')+'" data-check="'+habit.id+'" data-date="'+isoToday()+'" aria-label="Tandai kebiasaan selesai hari ini">'+(isDone(habit,isoToday())?'✓':'')+'</button>':goal?'<span class="tag">'+Number(goal.progress||0)+'% · '+esc(goal.status||'aktif')+'</span>':'<span class="tag">Tugas</span>';
+   return '<div class="list-row program-item-row">'+trailing+'<div class="grow"><b>'+esc(label)+'</b><small>'+type+'</small></div><button class="icon-btn" data-edit-program-item="'+item.id+'" title="Kelola hubungan">⋯</button></div>';
+  }).join('');
+  return '<article class="card program-card span-6"><div><p class="eyebrow">'+esc(p.category||'PROGRAM')+'</p><h3>'+esc(p.title)+'</h3><p>'+esc(p.description||'')+'</p></div><div class="card-head"><span class="tag">'+esc(p.status||'Berjalan')+'</span><button class="icon-btn" data-edit-program="'+p.id+'" title="Edit program">⋯</button></div><div class="program-items"><div class="card-head"><div><b>Isi program</b><p>'+items.length+' hal terhubung</p></div><button class="btn light" data-add-program-item="'+p.id+'">＋ Hubungkan</button></div><div class="list">'+(rows||empty('Belum ada kebiasaan atau tujuan','Hubungkan item yang sudah kamu buat agar progresnya ikut terlihat di program ini.'))+'</div></div></article>';
+ }).join('');
+ return '<div class="hero"><div><p class="eyebrow">PERJALANAN TERARAH</p><h2>Satukan kebiasaan dalam sebuah program.</h2><p>Hubungkan kebiasaan dan tujuan yang sudah kamu buat. Catatan aktivitas tetap berasal dari modul asalnya.</p></div><button class="btn dark" data-add="program">＋ Program baru</button></div><div class="grid">'+(cards||'<article class="card span-12">'+empty('Belum ada program','Buat program pertama, lalu hubungkan kebiasaan dan tujuan ke dalamnya.')+'</article>')+'</div>';
+}
 function renderAnalysis(){const week=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const logs=logsFor(iso).filter(x=>x.completed).length;return {label:d.toLocaleDateString('id-ID',{weekday:'short'}),n:logs}});const max=Math.max(1,...week.map(x=>x.n));const total=cache.logs.filter(x=>x.completed).length;return '<div class="hero"><div><p class="eyebrow">DATA, BUKAN PENILAIAN DIRI</p><h2>Evaluasi untuk memahami pola.</h2><p>Angka membantu melihat konsistensi, bukan menentukan nilai dirimu.</p></div><button class="btn dark" data-export>Ekspor cadangan</button></div><div class="grid"><article class="card span-4"><div class="metric-label">Total check-in selesai</div><div class="metric-value">'+total+'</div><div class="metric-foot">Dari riwayat yang tersimpan</div></article><article class="card span-4"><div class="metric-label">Hari aktif</div><div class="metric-value">'+new Set(cache.logs.filter(x=>x.completed).map(x=>x.activity_date)).size+'</div><div class="metric-foot">Tanggal dengan aktivitas selesai</div></article><article class="card span-4"><div class="metric-label">Tujuan aktif</div><div class="metric-value">'+cache.goals.filter(x=>x.status==='active').length+'</div><div class="metric-foot">Tujuan yang sedang berjalan</div></article><article class="card span-12"><div class="card-head"><div><h3>Check-in 7 hari terakhir</h3><p>Jumlah kebiasaan selesai per hari.</p></div></div><div class="bar-list">'+week.map(x=>'<div class="bar-line"><span>'+x.label+'</span><div class="progress"><span style="width:'+pct(x.n,max)+'%"></span></div><b>'+x.n+'</b></div>').join('')+'</div></article></div>'}
 function renderCommunity(){return '<div class="hero"><div><p class="eyebrow">BERTUMBUH BERSAMA</p><h2>Perjalanan pribadi, dukungan komunitas.</h2><p>Komunitas akan menjadi ruang berbagi progres dan tantangan.</p></div></div><div class="grid"><article class="card span-7"><div class="card-head"><div><h3>Komunitas</h3><p>Rancangan akses dan privasi.</p></div><span class="tag">Tahap berikutnya</span></div><p style="font:22px var(--serif)">Bertumbuh bersama tanpa kehilangan ruang pribadi.</p><p style="font-size:12px;color:var(--muted)">Anggota komunitas nantinya dapat melihat progres dan aktivitas yang dibagikan. Isi Jurnal pribadi, kata sandi, dan pengaturan akun tetap privat.</p><div class="notice">Fitur komunitas belum diaktifkan. Kode undangan, tautan gabung, keanggotaan, dan kebijakan akses akan dibuat setelah skema database diuji.</div></article><article class="card span-5"><div class="card-head"><h3>Batas privasi</h3></div><div class="list"><div class="list-row"><span class="tag">Terlihat anggota</span><div class="grow"><b>Progres & tantangan</b><small>Data yang memang dibagikan.</small></div></div><div class="list-row"><span class="tag">Privat</span><div class="grow"><b>Jurnal pribadi</b><small>Tidak pernah otomatis dibagikan.</small></div></div><div class="list-row"><span class="tag">Privat</span><div class="grow"><b>Login & pengaturan akun</b><small>Tidak terlihat oleh anggota.</small></div></div></div></article></div>'}
 
@@ -103,6 +118,20 @@ function renderHelp(){
 
 function render(){view.innerHTML=({beranda:renderHome,tujuan:renderGoals,kebiasaan:renderHabits,kalender:renderCalendar,jurnal:renderJournal,program:renderPrograms,analisis:renderAnalysis,komunitas:renderCommunity,panduan:renderHelp})[page]();$('#todayLabel').textContent='RUANG KERJA / '+pageTitle(page).toUpperCase()}
 function field(label,name,type='text',value='',extra=''){return '<div class="field"><label>'+label+'</label><input name="'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></div>'}
+function openProgramItemModal(programId,id=null){
+ const item=cache.programItems.find(x=>x.id===id)||{},program=cache.programs.find(x=>x.id===programId);
+ if(!program){showToast('Program tidak ditemukan.');return}
+ const habits=cache.habits.map(h=>'<option value="'+h.id+'" '+(item.habit_id===h.id?'selected':'')+'>'+esc(h.name)+'</option>').join('');
+ const goals=cache.goals.map(g=>'<option value="'+g.id+'" '+(item.goal_id===g.id?'selected':'')+'>'+esc(g.title)+'</option>').join('');
+ const type=item.item_type||'habit';
+ $('#modalTitle').textContent=id?'Ubah hubungan program':'Hubungkan ke program';
+ $('#modalEyebrow').textContent='ISI PROGRAM · '+esc(program.title).toUpperCase();
+ $('#modalBody').innerHTML='<div class="field"><label>Hubungkan jenis</label><select name="item_type"><option value="habit" '+(type==='habit'?'selected':'')+'>Kebiasaan</option><option value="goal" '+(type==='goal'?'selected':'')+'>Tujuan</option></select></div><div class="field"><label>Pilih kebiasaan</label><select name="habit_id"><option value="">Pilih kebiasaan</option>'+habits+'</select></div><div class="field"><label>Pilih tujuan</label><select name="goal_id"><option value="">Pilih tujuan</option>'+goals+'</select></div><div class="field"><label>Nama yang ditampilkan</label><input name="title" maxlength="140" required value="'+esc(item.title||'')+'" placeholder="Nama aktivitas atau target"></div><div class="field"><label>Catatan (opsional)</label><textarea name="description" maxlength="500">'+esc(item.description||'')+'</textarea></div><p class="field-hint">Menghubungkan item tidak membuat salinan kebiasaan. Check-in tetap dicatat dari modul Kebiasaan.</p>';
+ const form=$('#modalForm');form.dataset.kind='programItem';form.dataset.id=id||'';form.dataset.programId=programId;
+ const actions=form.querySelector('.modal-actions');actions.querySelector('[data-item-action]')?.remove();
+ if(id){const action=document.createElement('button');action.type='button';action.className='btn light';action.dataset.itemAction='1';action.textContent='Lepaskan dari program';action.addEventListener('click',()=>archiveItem('programItem',id));actions.prepend(action)}
+ $('#modal').showModal();
+}
 function openModal(kind,id=null){
  let item=null, title='', body='';
  if(kind==='goal'){item=cache.goals.find(x=>x.id===id)||{};title=id?'Ubah tujuan':'Tujuan baru';body=field('Nama tujuan','title','text',item.title,'required maxlength="100"')+field('Kategori','category','text',item.category||'Pribadi')+field('Tanggal target','due_date','date',item.due_date||'')+field('Progres (%)','progress','number',item.progress||0,'min="0" max="100"')+'<div class="field"><label>Deskripsi</label><textarea name="description">'+esc(item.description||'')+'</textarea></div>'}
@@ -126,21 +155,33 @@ async function saveModal(e){e.preventDefault();const f=e.currentTarget,kind=f.da
   }
 }
  if(kind==='program'){if(id)await api('upgrade_programs',{method:'PATCH',query:'?id=eq.'+id,body:v});else await api('upgrade_programs',{method:'POST',body:{...v,user_id:user.id}})}
+ if(kind==='programItem'){
+  v.item_type=v.item_type==='goal'?'goal':'habit';
+  v.habit_id=v.item_type==='habit'?(v.habit_id||null):null;
+  v.goal_id=v.item_type==='goal'?(v.goal_id||null):null;
+  if(v.item_type==='habit'&&!v.habit_id)throw new Error('Pilih kebiasaan yang ingin dihubungkan.');
+  if(v.item_type==='goal'&&!v.goal_id)throw new Error('Pilih tujuan yang ingin dihubungkan.');
+  const linked=v.item_type==='habit'?cache.habits.find(x=>x.id===v.habit_id):cache.goals.find(x=>x.id===v.goal_id);
+  v.title=(v.title||'').trim()||(linked?.name||linked?.title||'');
+  if(!v.title)throw new Error('Nama hubungan wajib diisi.');
+  if(id)await api('upgrade_program_items',{method:'PATCH',query:'?id=eq.'+encodeURIComponent(id),body:v});
+  else await api('upgrade_program_items',{method:'POST',body:{...v,user_id:user.id,program_id:f.dataset.programId,sort_order:cache.programItems.filter(x=>x.program_id===f.dataset.programId).length}});
+ }
  $('#modal').close();await loadAll();render();showToast('Tersimpan.');}catch(err){showToast(err.message)}}
 async function toggleHabit(id,date){const old=cache.logs.find(x=>x.habit_id===id&&x.activity_date===date);try{if(old)await api('upgrade_habit_logs',{method:'PATCH',query:'?id=eq.'+old.id,body:{completed:!old.completed,completed_at:!old.completed?new Date().toISOString():null}});else await api('upgrade_habit_logs',{method:'POST',body:{user_id:user.id,habit_id:id,activity_date:date,completed:true,completed_at:new Date().toISOString()}});await loadAll();render();}catch(e){showToast(e.message)}}
 async function editAction(kind,id){if(['goal','habit','journal','program'].includes(kind)){openModal(kind,id);return}}
 async function archiveItem(kind,id){
- const table={goal:'upgrade_goals',habit:'upgrade_habits',program:'upgrade_programs'}[kind];
+ const table={goal:'upgrade_goals',habit:'upgrade_habits',program:'upgrade_programs',programItem:'upgrade_program_items'}[kind];
  if(!table)return;
- if(!confirm('Arsipkan item ini? Riwayat aktivitasnya tetap disimpan.'))return;
- try{await api(table,{method:'PATCH',query:'?id=eq.'+encodeURIComponent(id),body:{archived:true}});await loadAll();$('#modal').close();render();showToast('Dipindahkan ke arsip. Riwayat tetap aman.')}catch(e){showToast(e.message)}
+ if(!confirm(kind==='programItem'?'Lepaskan hubungan ini dari program? Kebiasaan atau tujuan aslinya tidak akan dihapus.':'Arsipkan item ini? Riwayat aktivitasnya tetap disimpan.'))return;
+ try{await api(table,{method:'PATCH',query:'?id=eq.'+encodeURIComponent(id),body:{archived:true}});await loadAll();$('#modal').close();render();showToast(kind==='programItem'?'Hubungan dilepaskan dari program.':'Dipindahkan ke arsip. Riwayat tetap aman.')}catch(e){showToast(e.message)}
 }
 async function deleteJournal(id){
  if(!confirm('Hapus catatan jurnal ini secara permanen?'))return;
  try{await api('upgrade_journal_entries',{method:'DELETE',query:'?id=eq.'+encodeURIComponent(id),prefer:'return=minimal'});await loadAll();$('#modal').close();render();showToast('Catatan dihapus.')}catch(e){showToast(e.message)}
 }
 function exportBackup(){
- const payload={app:'upgrade.id',version:1,exported_at:new Date().toISOString(),user_id:user.id,goals:cache.goals,habits:cache.habits,logs:cache.logs,journals:cache.journals,programs:cache.programs};
+ const payload={app:'upgrade.id',version:1,exported_at:new Date().toISOString(),user_id:user.id,goals:cache.goals,habits:cache.habits,logs:cache.logs,journals:cache.journals,programs:cache.programs,programItems:cache.programItems};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='upgrade-id-backup-'+isoToday()+'.json';a.click();URL.revokeObjectURL(url);showToast('Cadangan data berhasil dibuat.');
 }
@@ -149,6 +190,8 @@ view.addEventListener('click',async e=>{
  if(b.dataset.go){nav(b.dataset.go);return}
  if(b.hasAttribute('data-export')){exportBackup();return}
  if(b.dataset.add){openModal(b.dataset.add);return}
+ if(b.dataset.addProgramItem){openProgramItemModal(b.dataset.addProgramItem);return}
+ if(b.dataset.editProgramItem){const item=cache.programItems.find(x=>x.id===b.dataset.editProgramItem);if(item)openProgramItemModal(item.program_id,item.id);return}
  if(b.dataset.check){await toggleHabit(b.dataset.check,b.dataset.date);return}
  if(b.dataset.date){selectedDate=b.dataset.date;nav('kebiasaan');return}
  if(b.dataset.month){monthCursor.setMonth(monthCursor.getMonth()+Number(b.dataset.month));render();return}
