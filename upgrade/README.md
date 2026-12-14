@@ -13,17 +13,23 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 - Komunitas: halaman informasi; fitur anggota, undangan, dan berbagi progres belum aktif.
 - Panduan penggunaan: petunjuk modul, alur pemakaian, status fitur, privasi, dan FAQ.
 
-## Mode data
-- **Terhubung** berarti sesi Personal Journal dan tabel Supabase berhasil dimuat.
-- **Pratinjau lokal** berarti data contoh/perubahan disimpan di localStorage browser ini saja; bukan sinkronisasi akun dan tidak otomatis berpindah perangkat.
+## Koneksi dan mode data
+- **Terhubung** memakai sesi Supabase Auth Personal Journal dan tabel Supabase.
+- **Pratinjau lokal** menyimpan data contoh/perubahan di localStorage browser ini saja; bukan sinkronisasi akun dan tidak otomatis berpindah perangkat.
+- Konfigurasi aplikasi pada `config.js` sudah mengarah ke project Supabase `database journal` dan menggunakan publishable key. Jangan pernah menaruh secret/service-role key di browser.
 
 ## Database
-Schema ada di `schema.sql`, `schema-v2.sql`, dan `schema-complete.sql`. Schema belum dijalankan di Supabase. Tinjau dan uji RLS sebelum aktivasi. Jangan mengubah tabel Personal Journal atau Food Log. Semua tabel baru wajib memakai awalan `upgrade_`.
+- Skema upgrade.id sudah dipasang pada project Supabase `database journal`.
+- Delapan tabel baru memakai awalan `upgrade_`; RLS aktif pada semuanya.
+- Kebijakan membatasi akses baris ke pemilik data melalui `auth.uid() = user_id`.
+- Hak akses tabel diberikan kepada `authenticated`; akses `anon` dan `PUBLIC` dicabut.
+- Tidak ada perubahan pada tabel Personal Journal atau Food Log.
+- `schema-complete.sql` adalah sumber skema lengkap untuk reproduksi dan audit.
 
 ## Belum aktif
 - Pengingat/notifikasi terjadwal.
 - Komunitas, kode undangan, tautan gabung, dan pembagian progres.
-- Sinkronisasi lintas perangkat sebelum schema dipasang dan diuji.
+- Pengujian sinkronisasi lintas perangkat dan alur akun secara end-to-end.
 
 ## Pengujian
 Ikuti `tests/manual-test-plan.md`. Status deployment Vercel READY hanya menunjukkan proses build/deploy berhasil, bukan bukti semua alur aplikasi sudah lolos uji.
