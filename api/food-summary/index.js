@@ -8,6 +8,7 @@ const { session, myProfile } = require('../../lib/api-common');
 const supa = require('../../lib/supa');
 const { ApiError } = require('../../lib/errors');
 const S = require('../../lib/summary');
+const backfillHandler = require('../../lib/food-backfill');
 
 const COOLDOWN_MS = 10 * 60 * 1000;
 
@@ -46,7 +47,7 @@ async function generateNow(ctx, type) {
   return { ok: true, reused: false, source: out.source };
 }
 
-module.exports = handler(async (req, res) => {
+const summaryHandler = handler(async (req, res) => {
   allow(req, ['GET', 'POST']);
   const { ctx } = await session(req);
 
@@ -70,3 +71,6 @@ module.exports = handler(async (req, res) => {
   if (!r.ok) throw new ApiError(502, 'Ringkasan belum bisa dimuat.');
   return send(res, 200, { owner: ownerId === ctx.userId ? 'me' : 'partner', summaries: r.json || [] });
 });
+
+// ?kind=backfill: isi gizi tambahan item lama (POST). Dipisah ke lib/food-backfill.js.
+module.exports = (req, res) => (queryOf(req).kind === 'backfill' ? backfillHandler(req, res) : summaryHandler(req, res));

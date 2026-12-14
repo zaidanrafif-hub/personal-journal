@@ -4,13 +4,14 @@
 Admin.register({ id: 'layout-editor', name: 'Editor Tampilan', icon: 'layout', group: 'Platform', order: 135, perm: 'layout.read', desc: 'Atur tema, beranda, dan menu aplikasi dengan pratinjau langsung. Perubahan baru berlaku setelah diterbitkan.',
   async render(el) {
     const { h } = UI, canW = Admin.can('layout.write'), canP = Admin.can('layout.publish');
-    const KEYS = { theme: 'Tema', home: 'Beranda', nav: 'Menu' }, WN = { recent: 'Transaksi terbaru', overview: 'Ringkasan arus kas', budgets: 'Anggaran', goals: 'Target saya', insight: 'Insight keuangan' };
+    const KEYS = { theme: 'Tema', home: 'Beranda', nav: 'Menu', texts: 'Teks' }, WN = { recent: 'Transaksi terbaru', overview: 'Ringkasan arus kas', budgets: 'Anggaran', goals: 'Target saya', insight: 'Insight keuangan' };
     const clone = o => JSON.parse(JSON.stringify(o));
     let mods, pub, drafts, branding, work, saved, hasDraft, tab = 'theme', device = 'desktop';
     const defTheme = () => ({ radius: 12, fontScale: 1, mode: 'auto', cardStyle: 'elevated', buttonStyle: 'filled', density: 'comfortable' });
     const defHome = () => ({ title: '', subtitle: '', welcome: '', widgets: Object.keys(WN).map(id => ({ id, visible: true })) });
     const defNav = () => ({ items: mods.filter(m => m.implemented && m.enabled).sort((a, b) => a.sort_order - b.sort_order).map(m => ({ id: m.id, label: m.name.slice(0, 20), icon: 'dot', visible: true })) });
-    const DEF = { theme: defTheme, home: defHome, nav: defNav };
+    const defTexts = () => ({ });
+    const DEF = { theme: defTheme, home: defHome, nav: defNav, texts: defTexts };
     const norm = (k, d) => { const x = clone(d); if (k === 'theme' && x.background == null) delete x.background; return x; };
     async function load() {
       mods = await Admin.select('app_modules', 'select=id,name,implemented,enabled,sort_order&order=sort_order.asc');
@@ -26,7 +27,7 @@ Admin.register({ id: 'layout-editor', name: 'Editor Tampilan', icon: 'layout', g
 
     /* ---- pratinjau ---- */
     let frame, frameReady = false;
-    const push = () => { if (frame && frame.contentWindow && frameReady) frame.contentWindow.postMessage({ type: 'pj-preview', config: { theme: work.theme, home: work.home, nav: work.nav, branding } }, location.origin); };
+    const push = () => { if (frame && frame.contentWindow && frameReady) frame.contentWindow.postMessage({ type: 'pj-preview', config: { theme: work.theme, home: work.home, nav: work.nav, branding, texts: work.texts } }, location.origin); };
     const onMsg = ev => { if (ev.origin === location.origin && frame && ev.source === frame.contentWindow && ev.data && ev.data.type === 'pj-preview-ready') { frameReady = true; push(); } };
     addEventListener('message', onMsg);
 
@@ -63,6 +64,27 @@ Admin.register({ id: 'layout-editor', name: 'Editor Tampilan', icon: 'layout', g
       return h('div', { class: 'stack' }, h('p', { class: 'hint' }, 'Mengatur urutan, label, dan tampil/sembunyi menu atas. Modul yang dinonaktifkan di menu Modul otomatis disembunyikan, apa pun pengaturannya di sini.'), box, canW ? add : null);
     }
 
+    /* Teks: hanya timpaan. Kolom kosong atau sama dengan bawaan tidak disimpan, supaya perubahan bawaan di kode ikut berlaku. */
+    function textsForm() {
+      const t = work.texts, defs = PJT.defaults();
+      const groups = [['masuk', 'Halaman masuk'], ['akun', 'Akun'], ['menu', 'Menu modul (tombol logo)'], ['fl', 'Food Log']];
+      const wrap = h('div', { class: 'stack' }, h('p', { class: 'hint' }, 'Tulis teks baru di kolom, atau kosongkan untuk memakai teks bawaan. Teks ditampilkan sebagai tulisan biasa; tanda < dan > tidak diizinkan.'));
+      for (const [g, title] of groups) {
+        const keys = Object.keys(defs).filter(k => k.split('.')[0] === g);
+        if (!keys.length) continue;
+        wrap.append(h('h3', null, title));
+        keys.forEach(k => {
+          const bawaan = defs[k], cur = t[k] ?? '', long = bawaan.length > 60, id = 'tx_' + k.replace(/\./g, '_');
+          const onin = e => { const v = e.target.value.trim(); if (!v || v === bawaan) delete t[k]; else t[k] = v; upd(); };
+          const ctl = long
+            ? h('textarea', { class: 'inp', id, rows: 2, maxlength: 500, placeholder: bawaan, disabled: !canW, oninput: onin }, cur)
+            : h('input', { class: 'inp', id, value: cur, maxlength: 500, placeholder: bawaan, disabled: !canW, oninput: onin });
+          wrap.append(UI.field('Tampil sekarang: ' + bawaan, ctl, k));
+        });
+      }
+      return wrap;
+    }
+
     /* ---- aksi ---- */
     const bar = h('div', { class: 'toolbar', id: 'lyBar' }), status = h('span', { id: 'lyStatus', class: 'muted small' }), form = h('div', { id: 'lyForm' });
     function refreshBar() {
@@ -95,7 +117,7 @@ Admin.register({ id: 'layout-editor', name: 'Editor Tampilan', icon: 'layout', g
     }
 
     /* ---- susunan halaman ---- */
-    function show(k) { tab = k; UI.clear(form).appendChild(k === 'theme' ? themeForm() : k === 'home' ? homeForm() : navForm()); refreshBar(); }
+    function show(k) { tab = k; UI.clear(form).appendChild(k === 'theme' ? themeForm() : k === 'home' ? homeForm() : k === 'texts' ? textsForm() : navForm()); refreshBar(); }
     const tabs = h('div', { class: 'tabs', id: 'lyTabs', role: 'tablist' }, Object.entries(KEYS).map(([k, l]) => h('button', { class: 'btn', id: 'lyTab-' + k, 'data-t': k, role: 'tab', onclick: () => show(k) }, h('span', null, l))));
     const devs = h('div', { class: 'tabs', id: 'lyDev' }, [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['mobile', 'Ponsel']].map(([d, l]) => h('button', { class: 'btn sm' + (d === device ? ' on' : ''), id: 'pv-' + d, onclick: () => { device = d; frame.className = 'pv ' + d; devs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.id === 'pv-' + d)); } }, l)));
     try { await load(); } catch (e) { return el.appendChild(UI.errorBox(e.message)); }

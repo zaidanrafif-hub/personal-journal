@@ -9,10 +9,11 @@
   /* ---------- masuk ---------- */
   function setupAuth() {
     $('#authLogo').append(Hub.logoMark());
+    $('#authBtn').textContent = PJT.t('masuk.tombol_masuk', 'Masuk');
     document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
       mode = b.dataset.mode;
       document.querySelectorAll('.tab').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-      $('#authBtn').textContent = mode === 'login' ? 'Masuk' : 'Buat akun dan masuk';
+      $('#authBtn').textContent = mode === 'login' ? PJT.t('masuk.tombol_masuk', 'Masuk') : PJT.t('masuk.tombol_daftar', 'Buat akun dan masuk');
       $('#pw').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
       $('#authErr').textContent = '';
     });
@@ -33,7 +34,7 @@
     S = session; show('account');
     const bar = $('#accBar'); bar.replaceChildren(Menu.button('akun'), h('h1', { text: 'Akun' }));
     $('#mail').textContent = S.user.email;
-    $('#greet').textContent = 'Halo, ' + S.user.email.split('@')[0];
+    $('#greet').textContent = PJT.t('akun.sapaan_nama', 'Halo, {nama}', { nama: S.user.email.split('@')[0] });
     fetch('/api/config').then(r => (r.ok ? r.json() : null)).then(j => { if (j) { cfgInfo = j; renderWa(); } }).catch(() => {});
     await Promise.all([loadProfile(), loadPartner()]);
     renderWa();
@@ -55,7 +56,7 @@
     warn.hidden = true; $('#profForm').hidden = false;
     $('#name').value = profile.display_name || '';
     $('#target').value = profile.daily_kcal_target || 2000;
-    if (profile.display_name) $('#greet').textContent = 'Halo, ' + profile.display_name;
+    if (profile.display_name) $('#greet').textContent = PJT.t('akun.sapaan_nama', 'Halo, {nama}', { nama: profile.display_name });
   }
 
   $('#profForm').addEventListener('submit', async e => {
@@ -74,7 +75,7 @@
     try { const r = await Hub.rpc('partner_status'); if (r.ok && r.json) st = r.json; } catch (e) { /* tampilkan "belum terhubung" */ }
     const p = $('#partnerState'); p.replaceChildren();
     $('#partnerClear').hidden = st.status === 'none';
-    $('#partnerSave').textContent = st.status === 'none' ? 'Hubungkan' : 'Ganti pasangan';
+    $('#partnerSave').textContent = st.status === 'none' ? PJT.t('akun.tombol_hubungkan', 'Hubungkan') : PJT.t('akun.tombol_ganti_pasangan', 'Ganti pasangan');
     if (st.status === 'linked') {
       p.append(h('span', { class: 'chip ok' }, icon('heart'), 'Terhubung'), ' ', h('strong', { text: st.name || st.email }), h('span', { class: 'muted', text: ' (' + st.email + ')' }));
     } else if (st.status === 'pending') {

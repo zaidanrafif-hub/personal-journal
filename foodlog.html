@@ -15,14 +15,15 @@
 <link rel="stylesheet" href="foodlog.css">
 </head>
 <body>
-<header class="bar" id="bar"><h1>Food Log</h1></header>
+<header class="bar" id="bar"><h1 data-t="fl.judul">Food Log</h1></header>
 <div class="who-wrap"><div class="who" id="who" role="group" aria-label="Lihat catatan siapa"></div></div>
-<main class="fl" id="view" aria-live="polite"><p class="muted center">Memuat catatan…</p></main>
+<main class="fl" id="view" aria-live="polite"><p class="muted center" data-t="fl.memuat">Memuat catatan…</p></main>
 <div class="fab-wrap"><button class="fab" id="fab" type="button" hidden></button></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="hub-core.js"></script>
 <script src="menu.js"></script>
+<script src="texts.js"></script>
 <script src="foodlog.js"></script>
 <script src="platform.js"></script>
 </body>

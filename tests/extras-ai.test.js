@@ -61,7 +61,7 @@ test('api/food-backfill: hanya mengisi item yang kecocokannya pasti', async () =
   api.session = async () => ({ ctx: { userId: 'u1', token: 't' }, svc: null });
   N.useRows(null);
   try {
-    const mod = require('../api/food-backfill/index.js');
+    const mod = require('../lib/food-backfill.js');
     const out = await invoke(mod, 'POST', {});
     assert.equal(out.status, 200);
     assert.equal(out.body.checked, 2);
@@ -85,7 +85,7 @@ test('api/food-backfill: menulis kolom tambahan dari katalog yang punya nilai', 
   };
   api.session = async () => ({ ctx: { userId: 'u1', token: 't' }, svc: null });
   try {
-    const mod = require('../api/food-backfill/index.js');
+    const mod = require('../lib/food-backfill.js');
     const out = await invoke(mod, 'POST', {});
     assert.equal(out.body.updated, 1);
     assert.match(patched[0].p, /id=eq\.b1/);

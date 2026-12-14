@@ -21,14 +21,14 @@
   <div class="auth-in">
     <div class="auth-logo" id="authLogo"></div>
     <h1>Personal Journey</h1>
-    <p class="muted">Satu akun untuk keuangan dan catatan makanan.</p>
+    <p class="muted" data-t="masuk.deskripsi">Satu akun untuk keuangan dan catatan makanan.</p>
     <div class="tabs" role="tablist" aria-label="Masuk atau buat akun">
-      <button class="tab on" type="button" role="tab" aria-selected="true" data-mode="login">Masuk</button>
-      <button class="tab" type="button" role="tab" aria-selected="false" data-mode="register">Buat akun</button>
+      <button class="tab on" type="button" role="tab" aria-selected="true" data-mode="login" data-t="masuk.tab_masuk">Masuk</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-mode="register" data-t="masuk.tab_daftar">Buat akun</button>
     </div>
     <form id="authForm" class="stack" novalidate>
-      <label class="field"><span>Email</span><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="nama@email.com" required></label>
-      <label class="field"><span>Kata sandi</span><input id="pw" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter" required></label>
+      <label class="field"><span data-t="masuk.label_email">Email</span><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="nama@email.com" data-tp="masuk.placeholder_email" required></label>
+      <label class="field"><span data-t="masuk.label_sandi">Kata sandi</span><input id="pw" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter" data-tp="masuk.placeholder_sandi" required></label>
       <p id="authErr" class="err" role="alert"></p>
       <button id="authBtn" class="btn wide" type="submit">Masuk</button>
     </form>
@@ -37,47 +37,47 @@
 
 <!-- 2. Setelah masuk: halaman Akun, dengan tombol menu berlogo di kiri atas -->
 <div id="account" hidden>
-  <header class="bar" id="accBar"><h1>Akun</h1></header>
+  <header class="bar" id="accBar"><h1 data-t="akun.judul">Akun</h1></header>
   <main class="acc">
     <section class="greet">
       <h2 id="greet">Halo</h2>
       <p class="muted" id="mail"></p>
-      <p class="hintline">Ketuk logo di kiri atas untuk pindah ke Keuangan atau Food Log.</p>
+      <p class="hintline" data-t="akun.petunjuk">Ketuk logo di kiri atas untuk pindah ke Keuangan atau Food Log.</p>
     </section>
 
     <p id="setupWarn" class="notice" hidden></p>
 
     <section class="block" aria-labelledby="hProfil">
-      <h3 id="hProfil">Profil</h3>
+      <h3 id="hProfil" data-t="akun.profil">Profil</h3>
       <form id="profForm" class="stack" novalidate>
-        <label class="field"><span>Nama panggilan</span><input id="name" maxlength="30" autocomplete="nickname" placeholder="Muncul di sapaan dan di layar pasanganmu"></label>
-        <label class="field"><span>Target kalori harian <small>(kkal)</small></span><input id="target" type="number" min="500" max="10000" step="50" inputmode="numeric"></label>
+        <label class="field"><span data-t="akun.label_nama">Nama panggilan</span><input id="name" maxlength="30" autocomplete="nickname" placeholder="Muncul di sapaan dan di layar pasanganmu" data-tp="akun.placeholder_nama"></label>
+        <label class="field"><span><span data-t="akun.label_target">Target kalori harian</span> <small>(kkal)</small></span><input id="target" type="number" min="500" max="10000" step="50" inputmode="numeric"></label>
         <p id="profMsg" class="err" role="status"></p>
-        <button class="btn" type="submit">Simpan profil</button>
+        <button class="btn" type="submit" data-t="akun.simpan_profil">Simpan profil</button>
       </form>
     </section>
 
     <section class="block" aria-labelledby="hPasangan">
-      <h3 id="hPasangan">Pasangan</h3>
+      <h3 id="hPasangan" data-t="akun.pasangan">Pasangan</h3>
       <p id="partnerState"></p>
-      <p class="muted small-note">Kalian saling melihat catatan makanan setelah sama-sama memasukkan email satu sama lain. Catatan hanya bisa diubah oleh pemiliknya.</p>
+      <p class="muted small-note" data-t="akun.pasangan_info">Kalian saling melihat catatan makanan setelah sama-sama memasukkan email satu sama lain. Catatan hanya bisa diubah oleh pemiliknya.</p>
       <form id="partnerForm" class="stack" novalidate>
-        <label class="field"><span>Email pasangan</span><input id="partnerEmail" type="email" autocomplete="off" inputmode="email" placeholder="pasangan@email.com"></label>
+        <label class="field"><span data-t="akun.label_email_pasangan">Email pasangan</span><input id="partnerEmail" type="email" autocomplete="off" inputmode="email" placeholder="pasangan@email.com" data-tp="akun.placeholder_email_pasangan"></label>
         <p id="partnerMsg" class="err" role="status"></p>
         <div class="sheet-actions">
           <button class="btn" type="submit" id="partnerSave">Hubungkan</button>
-          <button class="btn quiet" type="button" id="partnerClear" hidden>Lepas</button>
+          <button class="btn quiet" type="button" id="partnerClear" hidden data-t="akun.tombol_lepas">Lepas</button>
         </div>
       </form>
     </section>
 
     <section class="block" aria-labelledby="hWa">
-      <h3 id="hWa">WhatsApp</h3>
+      <h3 id="hWa" data-t="akun.wa">WhatsApp</h3>
       <div id="waBox"></div>
     </section>
 
     <section class="block">
-      <button class="btn quiet wide" type="button" id="logout">Keluar</button>
+      <button class="btn quiet wide" type="button" id="logout" data-t="akun.keluar">Keluar</button>
     </section>
   </main>
 </div>
@@ -86,6 +86,7 @@
 <script src="config.js"></script>
 <script src="hub-core.js"></script>
 <script src="menu.js"></script>
+<script src="texts.js"></script>
 <script src="hub.js"></script>
 <script src="platform.js"></script>
 </body>

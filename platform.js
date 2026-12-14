@@ -10,7 +10,7 @@ const PJPlatform = (() => {
   const PREVIEW = (() => { try { return window.parent !== window && /[?&]pjpreview=1\b/.test(location.search) && document.referrer.startsWith(location.origin + '/admin'); } catch (e) { return false; } })();
   const HEX = /^#[0-9a-fA-F]{6}$/, FONTS = { Inter: 'Inter', Poppins: 'Poppins', Montserrat: 'Montserrat', 'Playfair Display': 'Playfair+Display', Roboto: 'Roboto' };
   const WIDGET = { recent: 'recentCard', overview: 'overviewCard', budgets: 'bsnapCard', goals: 'gsnapCard', insight: 'isnapCard' };
-  let state = { theme: null, home: null, nav: null, branding: null, maintenance: null, announcement: null, modules: null };
+  let state = { theme: null, home: null, nav: null, texts: null, branding: null, maintenance: null, announcement: null, modules: null };
   let styleEl = null, applied = false;
 
   const num = (v, a, b, d) => typeof v === 'number' && v >= a && v <= b ? v : d;
@@ -86,7 +86,7 @@ const PJPlatform = (() => {
     if (!o) { o = document.createElement('div'); o.id = 'pjMaint'; o.className = 'pj-maint'; o.setAttribute('role', 'alertdialog'); o.setAttribute('aria-label', 'Perawatan'); const d = document.createElement('div'); const h = document.createElement('h2'); h.textContent = 'Sedang dalam perawatan'; const p = document.createElement('p'); p.id = 'pjMaintMsg'; const bt = document.createElement('button'); bt.className = 'btn primary'; bt.type = 'button'; bt.textContent = 'Muat ulang'; bt.onclick = () => location.reload(); d.append(h, p, bt); o.appendChild(d); document.body.appendChild(o); }
     E('pjMaintMsg').textContent = String(m.message || 'Aplikasi sedang dalam perawatan. Silakan kembali beberapa saat lagi.').slice(0, 300);
   }
-  function applyAll() { try { paintStyle(); brand(); nav(); home(); banner(); maint(); applied = true; } catch (e) { /* fail-safe */ } }
+  function applyAll() { try { paintStyle(); brand(); nav(); home(); banner(); maint(); applied = true; } catch (e) { /* fail-safe */ } try { if (window.PJT) PJT.apply(); } catch (e) { /* teks bawaan tetap tampil */ } }
 
   async function fetchJ(path) {
     const h = { apikey: cfg.anonKey }; if (/^eyJ/.test(cfg.anonKey || '')) h.Authorization = 'Bearer ' + cfg.anonKey;
@@ -97,7 +97,7 @@ const PJPlatform = (() => {
     if (!cfg.url || !cfg.anonKey || PREVIEW) return;
     try {
       const [pc, ps, am] = await Promise.all([fetchJ('/rest/v1/published_config?select=key,data'), fetchJ('/rest/v1/public_settings?select=key,value'), fetchJ('/rest/v1/app_modules?select=id,enabled,visible')]);
-      const next = { ...state }; ['theme', 'home', 'nav'].forEach(k => { const r = pc.find(x => x.key === k); next[k] = r ? r.data : null; });
+      const next = { ...state }; ['theme', 'home', 'nav', 'texts'].forEach(k => { const r = pc.find(x => x.key === k); next[k] = r ? r.data : null; });
       ['branding', 'maintenance', 'announcement'].forEach(k => { const r = ps.find(x => x.key === k); next[k] = r ? r.value : null; }); next.modules = am;
       state = next; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* abaikan */ }
       applyAll();
@@ -119,6 +119,7 @@ const PJPlatform = (() => {
   addEventListener('message', ev => {
     if (!PREVIEW || ev.origin !== location.origin || ev.source !== window.parent || !ev.data || ev.data.type !== 'pj-preview') return;
     const c = ev.data.config || {}; state = { ...state, theme: c.theme ?? state.theme, home: c.home ?? state.home, nav: c.nav ?? state.nav, branding: c.branding ?? state.branding };
+    if (window.PJT && c.texts !== undefined) PJT.preview(c.texts);
     applyAll();
   });
 

@@ -69,7 +69,7 @@ test('api/rapor-targets: GET membaca target tersimpan dengan angka bawaan untuk 
   supa.rest = async (p) => { sent = p; return { ok: true, json: [{ targets: { veg_portions: 5 } }] }; };
   api.session = async () => ({ ctx: { userId: 'u1', token: 't' }, svc: null });
   try {
-    const mod = require('../api/rapor-targets/index.js');
+    const mod = require('../lib/rapor-targets.js');
     const out = await invoke(mod, 'GET');
     assert.equal(out.status, 200);
     assert.equal(out.body.targets.veg_portions, 5);
@@ -87,7 +87,7 @@ test('api/rapor-targets: PUT menolak nilai di luar batas tanpa menyentuh databas
   supa.rest = async () => { called = true; return { ok: true, json: null }; };
   api.session = async () => ({ ctx: { userId: 'u1', token: 't' }, svc: null });
   try {
-    const mod = require('../api/rapor-targets/index.js');
+    const mod = require('../lib/rapor-targets.js');
     const out = await invoke(mod, 'PUT', { targets: { veg_portions: 50 } });
     assert.equal(out.status, 400);
     assert.match(out.body.error || out.body.message || JSON.stringify(out.body), /antara/);

@@ -9,6 +9,7 @@ const supa = require('../../lib/supa');
 const { ApiError } = require('../../lib/errors');
 const S = require('../../lib/summary');
 const { loadPeriod } = require('../../lib/rapor-data');
+const targetsHandler = require('../../lib/rapor-targets');
 
 function periodOf(type, prev) {
   const today = S.jakartaToday();
@@ -21,7 +22,7 @@ function periodOf(type, prev) {
   return prev ? S.periodFor(type, today) : S.currentPeriod(type, today);
 }
 
-module.exports = handler(async (req, res) => {
+const periodHandler = handler(async (req, res) => {
   allow(req, ['GET']);
   const { ctx } = await session(req);
   const q = queryOf(req);
@@ -50,3 +51,6 @@ module.exports = handler(async (req, res) => {
   const rapor = await loadPeriod({ userId: ownerId, from: period.start, to: period.end, auth: { token: ctx.token } });
   return send(res, 200, { owner: 'me', period: type, saved: false, ...rapor });
 });
+
+// ?kind=targets: target rapor (GET/PUT). Dipisah ke lib/rapor-targets.js.
+module.exports = (req, res) => (queryOf(req).kind === 'targets' ? targetsHandler(req, res) : periodHandler(req, res));
