@@ -201,7 +201,18 @@ function renderHelp(){
  '<article class="card span-12"><div class="card-head"><h3>Pertanyaan umum</h3></div><details><summary>Apakah data kemarin akan hilang saat berganti hari?</summary><p>Tidak. Check-in disimpan berdasarkan tanggal. Pilih tanggal lama di kalender untuk melihat atau memperbaikinya.</p></details><details><summary>Apakah jurnal bisa dibaca anggota komunitas?</summary><p>Tidak. Jurnal pribadi berada di tabel terpisah dengan kebijakan akses pemilik.</p></details><details><summary>Kenapa tertulis Pratinjau lokal?</summary><p>Aplikasi belum berhasil memakai sesi dan database Personal Journal pada browser tersebut. Perubahan di mode ini hanya berada di browser yang sama.</p></details><details><summary>Bagaimana cara kembali ke Personal Journal?</summary><p>Gunakan tombol “Menu utama” di bagian kanan atas halaman upgrade.id.</p></details></article>';
 }
 
-function render(){view.innerHTML=({beranda:renderHome,tujuan:renderGoals,kebiasaan:renderHabits,kalender:renderCalendar,jurnal:renderJournal,program:renderPrograms,analisis:renderAnalysis,komunitas:renderCommunity,partner:renderPartner,panduan:renderHelp})[page]();$('#todayLabel').textContent='RUANG KERJA / '+pageTitle(page).toUpperCase()}
+function render(){
+ const renderers={beranda:renderHome,tujuan:renderGoals,kebiasaan:renderHabits,kalender:renderCalendar,jurnal:renderJournal,program:renderPrograms,analisis:renderAnalysis,komunitas:renderCommunity,partner:renderPartner,panduan:renderHelp};
+ try{
+  const renderer=renderers[page];
+  if(typeof renderer!=='function')throw new Error('Halaman "'+page+'" belum memiliki renderer.');
+  view.innerHTML=renderer();
+  $('#todayLabel').textContent='RUANG KERJA / '+pageTitle(page).toUpperCase();
+ }catch(error){
+  console.error('[upgrade.id] Gagal merender halaman:',error);
+  view.innerHTML='<article class="card"><h2>Bagian ini belum berhasil ditampilkan.</h2><p>Terjadi kesalahan saat memuat tampilan. Muat ulang halaman. Jika masalah berulang, hubungi pengelola dengan pesan Console: '+esc(error?.message||'Kesalahan tidak diketahui')+'</p><button class="btn light" type="button" onclick="location.reload()">Muat ulang</button></article>';
+ }
+}
 function field(label,name,type='text',value='',extra=''){return '<div class="field"><label>'+label+'</label><input name="'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></div>'}
 function openProgramItemModal(programId,id=null){
  const item=cache.programItems.find(x=>x.id===id)||{},program=cache.programs.find(x=>x.id===programId);
