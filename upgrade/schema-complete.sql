@@ -199,3 +199,35 @@ grant select,insert,update,delete on public.upgrade_program_items to authenticat
 grant select,insert,update,delete on public.upgrade_reflections to authenticated;
 
 commit;
+
+
+-- Database-level uniqueness for program links.
+create unique index if not exists upgrade_program_items_unique_goal
+  on public.upgrade_program_items(program_id, goal_id)
+  where item_type = 'goal' and goal_id is not null;
+create unique index if not exists upgrade_program_items_unique_habit
+  on public.upgrade_program_items(program_id, habit_id)
+  where item_type = 'habit' and habit_id is not null;
+
+-- These tables are private to authenticated users; do not expose them to anon/PUBLIC.
+revoke all privileges on table
+  public.upgrade_goals,
+  public.upgrade_habits,
+  public.upgrade_habit_logs,
+  public.upgrade_journal_entries,
+  public.upgrade_programs,
+  public.upgrade_milestones,
+  public.upgrade_program_items,
+  public.upgrade_reflections
+from anon, public;
+
+grant select, insert, update, delete on table
+  public.upgrade_goals,
+  public.upgrade_habits,
+  public.upgrade_habit_logs,
+  public.upgrade_journal_entries,
+  public.upgrade_programs,
+  public.upgrade_milestones,
+  public.upgrade_program_items,
+  public.upgrade_reflections
+to authenticated;
