@@ -160,14 +160,7 @@ $('#modalForm').addEventListener('submit',saveModal);
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)nav(b.dataset.page)});
 $('#logout').onclick=async()=>{try{await Hub.signOut()}catch{};location.href='../index.html'};
 $('#mobileProfile').onclick=()=>showToast(user?.email||'Akun');
-async function boot(){
- let connected=false,reason='';
- try{
-  if(!base||!window.Hub)throw new Error('Konfigurasi Personal Journal belum tersedia.');
-  session=await authToken();user=session.user;
-  if(!user?.id)throw new Error('Sesi tidak valid.');
-  await loadAll();connected=true;
- }catch(e){reason=e.message||'Sesi belum tersedia.';demoMode=true;user={id:'preview-user',email:'Mode Pratinjau'};const db=readDemo();writeDemo(db);await loadAll();}
+function showApp(connected){
  $('#userEmail').textContent=connected?(user.email||'Akun'):'Mode Pratinjau';
  $('#avatar').textContent=connected?(user.email||'U').slice(0,1).toUpperCase():'P';
  $('#mobileProfile').textContent=$('#avatar').textContent;
@@ -175,10 +168,43 @@ async function boot(){
  gate.hidden=true;app.hidden=false;
  if(!connected){
   const note=document.createElement('div');note.className='preview-notice';
-  note.innerHTML='<b>Mode pratinjau</b><span>Data contoh tersimpan di browser ini saja. Belum tersambung ke Supabase atau akun Personal Journal.</span>';
+  note.innerHTML='<b>Mode pratinjau lokal</b><span>Data contoh dan perubahan hanya tersimpan di browser ini. Tidak tersinkron ke akun atau perangkat lain.</span>';
   $('.main').prepend(note);
  }
  render();
 }
+async function startPreview(){
+ demoMode=true;user={id:'preview-user',email:'Mode Pratinjau'};
+ const db=readDemo();writeDemo(db);await loadAll();showApp(false);
+}
+async function boot(){
+ if(!base||!window.Hub){
+  $('#gateMsg').textContent='Konfigurasi Personal Journal belum tersedia. Periksa config.js dan hub-core.js.';
+  $('#previewModeBtn').hidden=true;return;
+ }
+ try{
+  session=await Hub.session();
+ }catch(e){
+  $('#gateMsg').textContent='Sesi Personal Journal belum dapat diperiksa. Periksa koneksi internet lalu muat ulang halaman.';
+  $('#previewModeBtn').hidden=true;return;
+ }
+ if(!session){
+  $('#gateMsg').textContent='Belum ada sesi Personal Journal. Masuk melalui aplikasi utama, atau buka pratinjau untuk mencoba tampilan dengan data contoh.';
+  $('#previewModeBtn').hidden=false;return;
+ }
+ user=session.user;
+ if(!user?.id){
+  $('#gateMsg').textContent='Sesi Personal Journal tidak valid. Silakan masuk kembali melalui aplikasi utama.';
+  $('#previewModeBtn').hidden=true;return;
+ }
+ try{
+  await loadAll();
+ }catch(e){
+  $('#gateMsg').textContent='Akun terdeteksi ('+(user.email||'akun aktif')+'), tetapi data upgrade.id belum berhasil dimuat. '+(e.message||'Periksa koneksi database dan pastikan schema upgrade.id sudah dipasang. Tidak ada mode pratinjau yang dibuka otomatis agar data akun tidak tertukar.');
+  $('#previewModeBtn').hidden=true;return;
+ }
+ showApp(true);
+}
+$('#previewModeBtn').addEventListener('click',startPreview);
 boot();
 })();
