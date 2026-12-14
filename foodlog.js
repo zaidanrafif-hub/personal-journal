@@ -8,12 +8,24 @@
     { id: 'dinner', label: 'Makan malam', color: 'var(--dinner)' },
     { id: 'snack', label: 'Camilan', color: 'var(--snack)' },
   ];
+  // Kolom gizi tambahan (selain kalori dan tiga makro) dari Admin, hanya yang tidak 'core'.
+  const NUT = { list: [] };
+  const extraText = n => NUT.list.filter(x => n && n[x.key] != null && n[x.key] !== 0)
+    .map(x => `${x.label} ${n[x.key]}${x.unit ? ' ' + x.unit : ''}`).join(' · ');
+  const sumExtras = items => { const o = {}; (items || []).forEach(i => Object.entries(i.nutrients || {}).forEach(([k, v]) => { o[k] = (o[k] || 0) + (+v || 0); })); return o; };
   // Label dan urutan waktu makan dibaca dari Admin. Kunci tetap empat, sesuai aturan di server.
   async function loadMealConfig() {
     try {
       const c = await Hub.api('/api/food-config');
       const color = { breakfast: 'var(--breakfast)', lunch: 'var(--lunch)', dinner: 'var(--dinner)', snack: 'var(--snack)' };
       const list = (c && Array.isArray(c.meal_types) ? c.meal_types : []).filter(m => color[m.key]);
+      NUT.list = (c && Array.isArray(c.nutrients) ? c.nutrients : []).filter(n => n && n.key && !n.core);
+      try {
+        if (NUT.list.length && !sessionStorage.getItem('pj_backfill')) {
+          sessionStorage.setItem('pj_backfill', '1');
+          Hub.api('/api/food-backfill', { method: 'POST', body: {} }).then(r => { if (r && r.updated) load({ silent: true }); }).catch(() => {});
+        }
+      } catch (e) { /* sessionStorage tidak tersedia: lewati */ }
       if (list.length) MEALS.splice(0, MEALS.length, ...list.map(m => ({ id: m.key, label: m.label, color: color[m.key] })));
     } catch (e) { /* gagal dimuat: daftar bawaan tetap dipakai */ }
   }
@@ -207,6 +219,7 @@
         h('div', {}, h('b', { text: g(t.protein) + ' g' }), h('span', { text: 'Protein' })),
         h('div', {}, h('b', { text: g(t.carbs) + ' g' }), h('span', { text: 'Karbohidrat' })),
         h('div', {}, h('b', { text: g(t.fat) + ' g' }), h('span', { text: 'Lemak' }))),
+      extraText(sumExtras(logs.flatMap(l => l.items))) ? h('p', { class: 'mac-extra', text: extraText(sumExtras(logs.flatMap(l => l.items))) }) : null,
       flagged ? h('p', { class: 'review-note', text: `${flagged} item masih perkiraan kasar. Ketuk item bertanda "perlu dicek" untuk memeriksa.` }) : null);
   }
 
@@ -239,7 +252,7 @@
       h('span', { class: 'nm' }, it.food_name, it.needs_review ? h('span', { class: 'flag', text: 'perlu dicek' }) : null),
       h('span', { class: 'kc' }, kcal(it.calories), ' ', h('small', { text: 'kkal' })),
       h('span', { class: 'pt', text: [it.portion, it.notes].filter(Boolean).join(', ') || 'porsi tidak dicatat' }),
-      h('span', { class: 'mac', text: `Protein ${g(it.protein || 0)} g · Karbo ${g(it.carbs || 0)} g · Lemak ${g(it.fat || 0)} g` }),
+      h('span', { class: 'mac', text: [`Protein ${g(it.protein || 0)} g · Karbo ${g(it.carbs || 0)} g · Lemak ${g(it.fat || 0)} g`, extraText(it.nutrients)].filter(Boolean).join(' · ') }),
     ];
     return readOnly() ? h('div', { class: 'item detail' }, kids)
       : h('button', { class: 'item detail', type: 'button', 'aria-label': `Ubah ${it.food_name}`, onclick: () => editItem(log, it) }, kids);
@@ -249,6 +262,7 @@
     const logs = logsOn(S.selected).filter(l => l.meal_type === m.id), items = logs.flatMap(l => l.items), t = sumItems(items);
     const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), 'Kembali');
     const more = !readOnly() && logs[0] ? h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Aksi untuk ${m.label}`, onclick: () => mealMenu(m, logs[0]) }, icon('more')) : null;
+    const ext = sumExtras(items);
     const photos = h('div', { class: 'mp-photos' });
     logs.forEach(l => { if (l.photo_signed_url) photos.append(h('img', { class: 'meal-photo', src: l.photo_signed_url, alt: `Foto ${m.label.toLowerCase()}`, loading: 'lazy' })); });
     const list = h('div', { class: 'mp-list' });
@@ -258,14 +272,49 @@
       h('div', { class: 'mp-head' }, h('h2', { text: m.label }),
         h('p', { class: 'muted small', text: (readOnly() ? (S.partner.name || 'Partner') + ' · ' : '') + longDate(S.selected) })),
       h('div', { class: 'mp-total' }, h('b', { text: kcal(t.calories) + ' kkal' }),
-        h('span', { text: `Protein ${g(t.protein)} g · Karbo ${g(t.carbs)} g · Lemak ${g(t.fat)} g` })),
+        h('span', { text: [`Protein ${g(t.protein)} g · Karbo ${g(t.carbs)} g · Lemak ${g(t.fat)} g`, extraText(ext)].filter(Boolean).join(' · ') })),
       photos,
       items.length ? list : h('div', { class: 'empty-meal' }, h('span', { text: 'Belum ada catatan untuk ' + m.label.toLowerCase() + '.' })),
       !readOnly() ? h('button', { type: 'button', class: 'btn small mp-add', onclick: () => openAdd({ meal: m.id }) }, icon('plus'), 'Tambah ' + m.label.toLowerCase()) : null);
   }
   // Halaman Evaluasi: ringkasan mingguan dan bulanan, dibuka dari halaman utama.
   // ---------- Rapor kesehatan (dari catatan makan dan form harian) ----------
-  const RP = { type: 'week', prev: false, owner: 'me', data: null, loading: false, err: null };
+  const RP = { type: 'week', prev: false, owner: 'me', data: null, loading: false, err: null, edit: false, tg: null, tgSaving: false, tgErr: null };
+  const TG_LABEL = { veg_portions: 'Sayur & buah (porsi per hari)', sweet_max: 'Gula paling banyak (skor 0–2)', fried_max: 'Gorengan paling banyak (skor 0–2)', protein_kinds: 'Jenis protein (per hari)', sleep_min: 'Tidur minimal (jam)', sleep_max: 'Tidur maksimal (jam)', activity_days: 'Olahraga (hari per minggu)', water_l: 'Air putih (liter per hari)' };
+  async function openTargets() {
+    RP.edit = true; RP.tgErr = null; RP.tg = null; render();
+    try { RP.tg = await Hub.api('/api/rapor-targets'); } catch (e) { RP.tgErr = e.message; }
+    render();
+  }
+  async function saveTargets(inputs) {
+    const body = {};
+    for (const [k, el] of Object.entries(inputs)) {
+      if (el.value === '') { RP.tgErr = 'Isi semua target dulu.'; render(); return; }
+      body[k] = Number(el.value);
+    }
+    RP.tgSaving = true; RP.tgErr = null; render();
+    try {
+      await Hub.api('/api/rapor-targets', { method: 'PUT', body: { targets: body } });
+      RP.tgSaving = false; RP.edit = false; RP.tg = null;
+      setRapor({});
+      toast('Target disimpan');
+    } catch (e) { RP.tgSaving = false; RP.tgErr = e.message; render(); }
+  }
+  function targetBlock() {
+    if (!RP.edit) return h('div', { class: 'rp-target' }, h('button', { type: 'button', class: 'btn small ghost', onclick: openTargets }, 'Atur target saya'));
+    if (!RP.tg) return h('div', { class: 'rp-target' }, h('p', { class: 'muted small', text: RP.tgErr || 'Memuat target…' }));
+    const inputs = {};
+    const grid = h('div', { class: 'rp-tg-grid' }, Object.keys(TG_LABEL).map(k => {
+      const lim = RP.tg.limits[k];
+      inputs[k] = h('input', { class: 'inp', type: 'number', min: String(lim[0]), max: String(lim[1]), step: k === 'water_l' ? '0.1' : '1', inputmode: 'decimal', value: RP.tg.targets[k] });
+      return h('label', { class: 'rp-tg' }, h('span', { text: TG_LABEL[k] }), inputs[k]);
+    }));
+    const save = h('button', { type: 'button', class: 'btn small', disabled: RP.tgSaving || false, onclick: () => saveTargets(inputs) }, RP.tgSaving ? 'Menyimpan…' : 'Simpan target');
+    const cancel = h('button', { type: 'button', class: 'btn small ghost', onclick: () => { RP.edit = false; RP.tgErr = null; render(); } }, 'Batal');
+    return h('div', { class: 'rp-target' }, h('strong', { text: 'Target saya' }), grid,
+      h('div', { class: 'rp-tg-actions' }, save, cancel),
+      RP.tgErr ? h('p', { class: 'muted small rp-tg-err', text: RP.tgErr }) : null);
+  }
   async function loadRapor() {
     RP.loading = true; RP.err = null; render();
     const qs = `period=${RP.type}${RP.prev ? '&prev=1' : ''}${RP.owner === 'partner' ? '&owner=partner' : ''}`;
@@ -298,6 +347,9 @@
         h('span', { class: 'rp-st ' + (c.status ? c.status.toLowerCase() : 'kosong'), text: c.status || 'Belum ada data' })),
       h('div', { class: 'rp-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${c.score ? c.score * 20 : 0}%` })),
       h('p', { class: 'muted small', text: c.note })))));
+    if (r.extra_nutrients && r.extra_nutrients.length) box.append(h('div', { class: 'rp-notes' }, h('strong', { text: 'Gizi tambahan, rata-rata per hari makan' }),
+      r.extra_nutrients.map(x => h('p', { class: 'muted small', text: `${x.label}: ${x.avg}${x.unit ? ' ' + x.unit : ''}` }))));
+    if (RP.owner === 'me') box.append(targetBlock());
     if (r.focus.length) box.append(h('div', { class: 'rp-focus' }, h('strong', { text: 'Fokus periode berikutnya' }),
       r.focus.map(f => h('p', { text: `${f.label}: ${f.tip}` }))));
     if (r.harian && r.harian.length) box.append(h('div', { class: 'rp-notes' }, h('strong', { text: 'Dari form harian' }),
@@ -431,6 +483,8 @@
         cal: h('input', { type: 'number', min: '0', max: '20000', inputmode: 'numeric', placeholder: 'Terisi otomatis' }),
         p: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', placeholder: 'Otomatis' }), c: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', placeholder: 'Otomatis' }), fat: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', placeholder: 'Otomatis' }),
         notes: h('input', { maxlength: '200', placeholder: 'Opsional' }) };
+      const exIn = {};
+      NUT.list.forEach(x => { exIn[x.key] = h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', placeholder: 'Opsional' }); });
       const field = (label, el, hint) => h('label', { class: 'field' }, h('span', { text: label }), el, hint ? h('span', { class: 'hint', text: hint }) : null);
 
       /* Isi gizi otomatis dari tabel makanan Indonesia (tanpa AI) saat nama / porsi diketik. Kolom yang sudah diisi tangan tidak ditimpa. */
@@ -442,6 +496,7 @@
       const applyHit = (hit, name) => {
         lastHit = hit;
         for (const [k, el, key] of slots) if (auto[k]) el.value = hit && hit[key] !== null && hit[key] !== undefined ? String(hit[key]) : '';
+        NUT.list.forEach(x => { if (exIn[x.key] && exIn[x.key].value === '' && hit && hit.nutrients && hit.nutrients[x.key] != null) exIn[x.key].value = String(hit.nutrients[x.key]); });
         f.portion.placeholder = hit && hit.portion_assumed ? hit.portion : '1 piring';
         sugg.textContent = hit
           ? `Perkiraan otomatis dari tabel makanan umum: ${hit.matched}, ±${hit.grams} g.${hit.review ? ' Tebakan kasar, cek lagi ya.' : ''} Ubah kalau berbeda.`
@@ -462,6 +517,7 @@
         h('details', { class: 'more' }, h('summary', { text: 'Waktu makan dan tanggal' }), h('div', { class: 'row2' }, field('Waktu makan', mealAi), field('Tanggal', dateAi))));
       const manPane = h('div', { class: 'stack' }, field('Nama makanan', f.name), h('div', { class: 'row2' }, field('Porsi', f.portion), field('Kalori (kkal)', f.cal)),
         h('div', { class: 'row3' }, field('Protein (g)', f.p), field('Karbo (g)', f.c), field('Lemak (g)', f.fat)), sugg,
+        NUT.list.length ? h('div', { class: 'row2' }, NUT.list.map(x => field(`${x.label}${x.unit ? ' (' + x.unit + ')' : ''}`, exIn[x.key]))) : null,
         h('div', { class: 'row2' }, field('Waktu makan', mealMan), field('Tanggal', dateMan)), field('Catatan', f.notes));
 
       const drawPrev = () => {
@@ -495,6 +551,7 @@
           if (f.portion.value.trim()) item.portion = f.portion.value.trim();
           else if (lastHit && lastHit.portion_assumed && auto.cal) item.portion = lastHit.portion; // porsi lazim yang dipakai menghitung
           put('calories', f.cal); put('protein', f.p); put('carbs', f.c); put('fat', f.fat);
+          NUT.list.forEach(x => { if (exIn[x.key].value !== '') { item.nutrients = item.nutrients || {}; item.nutrients[x.key] = Number(exIn[x.key].value); } });
           if (lastHit && lastHit.review && auto.cal) item.needs_review = true;
           if (f.notes.value.trim()) item.notes = f.notes.value.trim();
           body = { date: dateMan.value || date, items: [item] }; if (mealMan.value) body.meal_type = mealMan.value;
@@ -525,6 +582,8 @@
         p: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', value: num(it.protein) }), c: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', value: num(it.carbs) }), fat: h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', value: num(it.fat) }),
         notes: h('input', { value: it.notes || '', maxlength: '200' }),
       };
+      const exE = {};
+      NUT.list.forEach(x => { exE[x.key] = h('input', { type: 'number', min: '0', step: '0.1', inputmode: 'decimal', value: num(it.nutrients && it.nutrients[x.key]) }); });
       const field = (label, el, hint) => h('label', { class: 'field' }, h('span', { text: label }), el, hint ? h('span', { class: 'hint', text: hint }) : null);
       const save = h('button', { class: 'btn', type: 'submit', text: 'Simpan perubahan' });
       const form = h('form', { class: 'stack', novalidate: true, onsubmit: async e => {
@@ -537,6 +596,11 @@
         numField('calories', f.cal); numField('protein', f.p); numField('carbs', f.c); numField('fat', f.fat);
         if (patch.calories === null) patch.calories = 0;
         const notes = f.notes.value.trim(); if (notes !== (it.notes || '')) patch.notes = notes;
+        if (NUT.list.length) {
+          const nutNew = { ...(it.nutrients || {}) };
+          NUT.list.forEach(x => { delete nutNew[x.key]; const now = exE[x.key].value.trim(); if (now !== '') nutNew[x.key] = Number(now); });
+          if (JSON.stringify(nutNew) !== JSON.stringify(it.nutrients || {})) patch.nutrients = nutNew;
+        }
         if (it.needs_review) patch.needs_review = false;
         if (Object.keys(patch).length === 1) { close(); return; }
         save.disabled = true; save.textContent = 'Menyimpan…';
@@ -545,6 +609,7 @@
       } },
         field('Nama makanan', f.name), field('Porsi', f.portion, 'Ubah porsi saja, kalori dan makro ikut menyesuaikan. Isi kalori sendiri kalau mau menetapkannya manual.'),
         field('Kalori (kkal)', f.cal), h('div', { class: 'row3' }, field('Protein (g)', f.p), field('Karbo (g)', f.c), field('Lemak (g)', f.fat)),
+        NUT.list.length ? h('div', { class: 'row2' }, NUT.list.map(x => field(`${x.label}${x.unit ? ' (' + x.unit + ')' : ''}`, exE[x.key]))) : null,
         field('Catatan', f.notes), it.needs_review ? h('p', { class: 'review-note', text: 'Angka ini masih perkiraan. Menyimpan akan menandainya sudah dicek.' }) : null, err,
         h('div', { class: 'sheet-actions' }, save,
           h('button', { class: 'btn danger', type: 'button', text: 'Hapus item', onclick: async () => {

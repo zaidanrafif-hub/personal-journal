@@ -22,9 +22,14 @@ const Menu = (() => {
     const tiles = MODULES.map(m => h('a', { class: 'mod', href: m.href, 'aria-current': m.id === current ? 'page' : false },
       h('span', { class: 'tile', style: 'background:' + m.color }, icon(m.icon)),
       h('strong', { text: m.name }), h('small', { text: m.desc })));
-    custom.forEach(c => tiles.push(h('a', { class: 'mod', href: '/custom?key=' + encodeURIComponent(c.key), 'aria-current': c.key === current ? 'page' : false },
+    const tileFor = c => h('a', { class: 'mod', href: '/custom?key=' + encodeURIComponent(c.key), 'aria-current': c.key === current ? 'page' : false },
       h('span', { class: 'tile', style: 'background:var(--violet)' }, icon(iconOf(c.icon))),
-      h('strong', { text: c.name }), h('small', { text: c.template === 'checklist' ? 'Checklist harian' : (c.template === 'recap' ? 'Rekap harian dan bulanan' : 'Catatan harian') }))));
+      h('strong', { text: c.name }),
+      h('small', { text: c.key === 'harian' ? 'Tidur, air, mood, BAB, dan catatan' : (c.template === 'checklist' ? 'Checklist harian' : (c.template === 'recap' ? 'Rekap harian dan bulanan' : 'Catatan harian')) }));
+    // Form harian selalu tampil tepat setelah Food Log; modul buatan lain di bawahnya.
+    const harian = custom.find(c => c.key === 'harian');
+    if (harian) tiles.splice(2, 0, tileFor(harian));
+    custom.filter(c => c.key !== 'harian').forEach(c => tiles.push(tileFor(c)));
     if (!custom.length) tiles.push(h('div', { class: 'mod soon', 'aria-hidden': 'true' },
       h('span', { class: 'tile' }, icon('plus')), h('strong', { text: 'Modul lain' }), h('small', { text: 'Muncul di sini saat ditambahkan.' })));
     return h('dialog', { class: 'sheet', 'aria-label': 'Menu modul' },

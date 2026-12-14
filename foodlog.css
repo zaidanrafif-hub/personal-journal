@@ -156,3 +156,13 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 .rapor .sum-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .rapor .sum-tabs button { padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .15); background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
 .rapor .sum-tabs button[aria-pressed="true"] { background: #5B2EE0; border-color: #5B2EE0; color: #fff; }
+
+/* Target rapor (pemilik akun) */
+.rp-target { margin: 12px 0; display: grid; gap: 10px; }
+.rp-tg-grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 520px) { .rp-tg-grid { grid-template-columns: 1fr 1fr; } }
+.rp-tg { display: grid; gap: 4px; font-size: .9rem; }
+.rp-tg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rp-tg-err { color: #b42318; margin: 0; }
+
+.mac-extra { margin: 6px 0 0; font-size: .85rem; color: var(--muted, #6b6b7b); }

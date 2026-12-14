@@ -37,12 +37,16 @@ Admin.register({ id: 'food-log', name: 'Food Log', icon: 'box', group: 'Aplikasi
       const unit = h('input', { class: 'inp', id: 'fnUnit', value: n ? n.unit : 'g', maxlength: 10 });
       const sort = h('input', { class: 'inp', id: 'fnSort', type: 'number', value: n ? n.sort_order : 100 });
       const act = h('input', { type: 'checkbox', id: 'fnActive', checked: n ? n.active : true, disabled: !!(n && n.core) });
+      const tgt = h('input', { class: 'inp', id: 'fnTarget', type: 'number', min: '0', step: 'any', value: n && n.target != null ? n.target : '', placeholder: 'Kosongkan kalau tidak perlu' });
+      const kind = h('select', { class: 'inp', id: 'fnKind' }, h('option', { value: '' }, 'Tanpa target'), h('option', { value: 'min' }, 'Minimal per hari'), h('option', { value: 'max' }, 'Maksimal per hari'));
+      kind.value = n && n.target_kind ? n.target_kind : '';
       UI.dialog(n ? 'Ubah kolom gizi' : 'Kolom gizi baru', h('div', { class: 'stack' },
         UI.field('Kunci (huruf kecil)', key, n ? 'Kunci tidak bisa diubah.' : 'Dipakai sistem, contoh: fiber, sugar, sodium.'),
         UI.field('Nama yang tampil', label), UI.field('Satuan', unit), UI.field('Urutan', sort),
+        UI.field('Target harian', tgt, 'Dipakai untuk menilai rapor. Contoh: serat minimal 25 g per hari.'), UI.field('Arah target', kind),
         h('label', { class: 'row' }, act, n && n.core ? 'Kolom dasar, tidak bisa disembunyikan' : 'Tampil di Food Log')),
         [{ label: 'Batal' }, { label: 'Simpan', kind: 'primary', id: 'fnSave', onclick: async () => {
-          try { await Admin.rpc('admin_upsert_nutrient', { p_key: key.value.trim(), p_label: label.value.trim(), p_unit: unit.value.trim(), p_sort: +sort.value || 100, p_active: act.checked }); UI.toast('Kolom gizi disimpan.'); await loadNutrients(); drawNutrients(); drawFoods(); }
+          try { await Admin.rpc('admin_upsert_nutrient', { p_key: key.value.trim(), p_label: label.value.trim(), p_unit: unit.value.trim(), p_sort: +sort.value || 100, p_active: act.checked, p_target: tgt.value === '' ? null : +tgt.value, p_target_kind: kind.value || null }); UI.toast('Kolom gizi disimpan.'); await loadNutrients(); drawNutrients(); drawFoods(); }
           catch (e) { UI.toast(e.message, 'err'); return false; } } }]);
     }
     async function loadNutrients() { nutrients = await Admin.select('food_nutrients', 'select=*&order=sort_order.asc').catch(() => []); }
@@ -50,6 +54,7 @@ Admin.register({ id: 'food-log', name: 'Food Log', icon: 'box', group: 'Aplikasi
       UI.load(nutBox, async () => nutrients, rows => UI.table([
         { label: 'Kolom', render: r => h('div', null, h('strong', null, r.label), h('div', { class: 'muted small' }, r.key + ' · ' + r.unit)) },
         { label: 'Status', render: r => UI.badge(r.core ? 'Dasar' : (r.active ? 'Tampil' : 'Disembunyikan'), r.active ? 'ok' : '') },
+        { label: 'Target', render: r => r.target != null && r.target_kind ? `${r.target_kind === 'min' ? 'Minimal' : 'Maksimal'} ${r.target} ${r.unit}/hari` : 'Tanpa target' },
         w ? { label: 'Aksi', render: r => h('div', { class: 'toolbar' }, h('button', { class: 'btn sm', 'data-act': 'edit', onclick: () => editNutrient(r) }, 'Ubah')) } : null,
       ].filter(Boolean), rows, { empty: 'Belum ada kolom gizi.' }));
     }
