@@ -60,7 +60,7 @@ async function loadAll(){
   cache={...cache,goals:goals||[],habits:habits||[],logs:logs||[],journals:journals||[],programs:programs||[],programItems:programItems||[]};
 }
 function pageTitle(p){return ({beranda:'Beranda',tujuan:'Tujuan',kebiasaan:'Kebiasaan',kalender:'Kalender',jurnal:'Jurnal pribadi',program:'Program',analisis:'Analisis & evaluasi',komunitas:'Komunitas',partner:'Partner',panduan:'Panduan penggunaan'})[p]||'Beranda'}
-function nav(p){page=p;$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=pageTitle(p);render();if(p==='komunitas')loadCommunityData()}
+function nav(p){page=p;Array.from(document.querySelectorAll('.nav-item')).forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=pageTitle(p);render();if(p==='komunitas')loadCommunityData()}
 function logsFor(date){return cache.logs.filter(x=>x.activity_date===date)}
 function isDone(h,date){return logsFor(date).some(x=>x.habit_id===h.id&&x.completed)}
 function pct(a,b){return b?Math.round(a/b*100):0}
@@ -140,6 +140,7 @@ function renderPartner(){return '<div class="hero"><div><p class="eyebrow">BERTU
 }
 function communityCard(c){return '<button type="button" class="community-choice '+(c.id===selectedCommunityId?'selected':'')+'" data-select-community="'+c.id+'"><b>'+esc(c.name)+'</b><small>'+esc(c.description||'Tanpa deskripsi')+'</small><span class="tag">'+(c.my_role==='owner'?'Pemilik':'Anggota')+'</span></button>'}
 function renderCommunity(){
+ const invitedCode=new URLSearchParams(location.search).get('join')||'';
  const active=cache.communities.find(c=>c.id===selectedCommunityId);
  const list=cache.communities.length?cache.communities.map(communityCard).join(''):empty('Belum tergabung komunitas','Buat komunitas sendiri atau masukkan kode undangan untuk bergabung.');
  const posts=cache.communityPosts.length?cache.communityPosts.map(p=>'<div class="community-post"><div class="community-post-meta"><b>'+(p.author_id===user.id?'Kamu':'Anggota komunitas')+'</b><small>'+new Date(p.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})+'</small></div><p>'+esc(p.content)+'</p></div>').join(''):empty('Belum ada aktivitas','Jadilah yang pertama membagikan kabar di komunitas ini.');
@@ -147,7 +148,7 @@ function renderCommunity(){
  return '<div class="hero"><div><p class="eyebrow">RUANG BERTUMBUH BERSAMA</p><h2>Bangun progres bersama.</h2><p>Buat kelompok, bagikan kode undangan, dan diskusikan perkembangan bersama anggota.</p></div></div>'+
  '<div class="grid community-grid"><article class="card span-4"><div class="card-head"><div><h3>Komunitas saya</h3><p>'+cache.communities.length+' komunitas diikuti</p></div></div><div class="community-choices">'+list+'</div>'+
  '<form class="community-form" data-community-create><h3>Buat komunitas</h3><label>Nama komunitas</label><input name="name" required minlength="3" maxlength="60" placeholder="Contoh: Persiapan UTBK"><label>Deskripsi (opsional)</label><textarea name="description" maxlength="500" rows="2" placeholder="Tujuan kelompok ini"></textarea><button class="btn dark" type="submit">＋ Buat komunitas</button></form>'+
- '<form class="community-form" data-community-join><h3>Gabung komunitas</h3><label>Kode undangan</label><input name="join_code" required maxlength="12" placeholder="Masukkan kode"><button class="btn light" type="submit">Gabung</button></form></article>'+
+ '<form class="community-form" data-community-join><h3>Gabung komunitas</h3><label>Kode undangan</label><input name="join_code" required maxlength="12" value="'+esc(invitedCode)+'" placeholder="Masukkan kode"><button class="btn light" type="submit">Gabung</button></form></article>'+
  '<article class="card span-8">'+(active?'<div class="card-head"><div><p class="eyebrow">KOMUNITAS</p><h3>'+esc(active.name)+'</h3><p>'+esc(active.description||'Tidak ada deskripsi')+'</p></div><span class="tag">'+cache.communityMembers.length+' anggota</span></div>'+
  '<div class="community-invite"><div><b>Kode undangan</b><p>'+esc(active.join_code)+'</p><small>Bagikan kode ini kepada orang yang ingin bergabung.</small></div><button class="btn light" type="button" data-copy-invite="'+esc(active.join_code)+'">Salin tautan undangan</button></div>'+
  '<form class="community-post-form" data-community-post><textarea name="content" maxlength="1500" required rows="3" placeholder="Bagikan kabar atau progres untuk anggota komunitas..."></textarea><button class="btn dark" type="submit">Kirim aktivitas</button></form>'+
