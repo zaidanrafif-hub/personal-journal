@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const base = String((window.PJ_CONFIG || {}).url || '').replace(/\/+$/,'');
 const gate = $('#gate'), app = $('#app'), view = $('#view');
-let session = null, user = null, page = 'beranda', selectedDate = isoToday(), monthCursor = new Date(), cache = {goals:[],habits:[],logs:[],journals:[],programs:[],programItems:[]}, toastTimer;
+let session = null, user = null, page = 'beranda', selectedDate = isoToday(), monthCursor = new Date(), cache = {goals:[],habits:[],logs:[],journals:[],programs:[],programItems:[],communities:[],communityMembers:[],communityPosts:[]}, toastTimer, selectedCommunityId=null;
 const today = new Date();
 function isoToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -17,14 +17,14 @@ async function authToken(){
 }
 let demoMode=false;
 const DEMO_KEY='upgrade_id_preview_data_v1';
-const demoTables=['upgrade_goals','upgrade_habits','upgrade_habit_logs','upgrade_journal_entries','upgrade_programs','upgrade_program_items'];
+const demoTables=['upgrade_goals','upgrade_habits','upgrade_habit_logs','upgrade_journal_entries','upgrade_programs','upgrade_program_items','upgrade_communities','upgrade_community_members','upgrade_community_posts'];
 function demoSeed(){
  const today=isoToday();
  return {
   upgrade_goals:[{id:'demo-goal-1',user_id:'preview-user',title:'Mempersiapkan UTBK',description:'Belajar konsisten dan mengevaluasi hasil latihan.',category:'Pendidikan',progress:35,status:'active',due_date:'2027-04-01',archived:false,created_at:new Date().toISOString()}],
   upgrade_habits:[{id:'demo-habit-1',user_id:'preview-user',name:'Belajar 30 menit',category:'Belajar',frequency:'Harian',target:30,archived:false,created_at:new Date().toISOString()},{id:'demo-habit-2',user_id:'preview-user',name:'Membaca Al-Qur’an',category:'Ibadah',frequency:'Harian',target:null,archived:false,created_at:new Date().toISOString()}],
   upgrade_habit_logs:[],upgrade_journal_entries:[],upgrade_program_items:[],
-  upgrade_programs:[{id:'demo-program-1',user_id:'preview-user',title:'Learning Journey',category:'Pendidikan',description:'Program membangun kebiasaan belajar.',status:'Berjalan',archived:false,created_at:new Date().toISOString()}]
+  upgrade_programs:[{id:'demo-program-1',user_id:'preview-user',title:'Learning Journey',category:'Pendidikan',description:'Program membangun kebiasaan belajar.',status:'Berjalan',archived:false,created_at:new Date().toISOString()}],upgrade_communities:[],upgrade_community_members:[],upgrade_community_posts:[]
  };
 }
 function readDemo(){try{const v=JSON.parse(localStorage.getItem(DEMO_KEY)||'null');if(!v||typeof v!=='object')return demoSeed();for(const k of demoTables)if(!Array.isArray(v[k]))v[k]=[];return v}catch{return demoSeed()}}
@@ -57,10 +57,10 @@ async function loadAll(){
     api('upgrade_programs',{query:'?select=*&archived=eq.false&order=created_at.desc'}),
     api('upgrade_program_items',{query:'?select=*&archived=eq.false&order=sort_order.asc,created_at.asc'})
   ]);
-  cache={goals:goals||[],habits:habits||[],logs:logs||[],journals:journals||[],programs:programs||[],programItems:programItems||[]};
+  cache={...cache,goals:goals||[],habits:habits||[],logs:logs||[],journals:journals||[],programs:programs||[],programItems:programItems||[]};
 }
 function pageTitle(p){return ({beranda:'Beranda',tujuan:'Tujuan',kebiasaan:'Kebiasaan',kalender:'Kalender',jurnal:'Jurnal pribadi',program:'Program',analisis:'Analisis & evaluasi',komunitas:'Komunitas',partner:'Partner',panduan:'Panduan penggunaan'})[p]||'Beranda'}
-function nav(p){page=p;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=pageTitle(p);render()}
+function nav(p){page=p;$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=pageTitle(p);render();if(p==='komunitas')loadCommunityData()}
 function logsFor(date){return cache.logs.filter(x=>x.activity_date===date)}
 function isDone(h,date){return logsFor(date).some(x=>x.habit_id===h.id&&x.completed)}
 function pct(a,b){return b?Math.round(a/b*100):0}
@@ -123,7 +123,38 @@ function renderPrograms(){
  return '<div class="hero"><div><p class="eyebrow">PERJALANAN TERARAH</p><h2>Ubah tujuan menjadi langkah yang bisa dijalankan.</h2><p>Bagi rencana ke dalam tahap, tambahkan tugas, dan hubungkan kebiasaan atau tujuan yang sudah ada. Progres dihitung dari aktivitas yang tercatat.</p></div><button class="btn dark" data-add="program">＋ Program baru</button></div><div class="grid">'+(cards||'<article class="card span-12">'+empty('Belum ada program','Buat program pertama untuk mulai menyusun tahapan dan aktivitasmu.')+'</article>')+'</div>';
 }
 function renderAnalysis(){const week=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const logs=logsFor(iso).filter(x=>x.completed).length;return {label:d.toLocaleDateString('id-ID',{weekday:'short'}),n:logs}});const max=Math.max(1,...week.map(x=>x.n));const total=cache.logs.filter(x=>x.completed).length;return '<div class="hero"><div><p class="eyebrow">DATA, BUKAN PENILAIAN DIRI</p><h2>Evaluasi untuk memahami pola.</h2><p>Angka membantu melihat konsistensi, bukan menentukan nilai dirimu.</p></div><button class="btn dark" data-export>Ekspor cadangan</button></div><div class="grid"><article class="card span-4"><div class="metric-label">Total check-in selesai</div><div class="metric-value">'+total+'</div><div class="metric-foot">Dari riwayat yang tersimpan</div></article><article class="card span-4"><div class="metric-label">Hari aktif</div><div class="metric-value">'+new Set(cache.logs.filter(x=>x.completed).map(x=>x.activity_date)).size+'</div><div class="metric-foot">Tanggal dengan aktivitas selesai</div></article><article class="card span-4"><div class="metric-label">Tujuan aktif</div><div class="metric-value">'+cache.goals.filter(x=>x.status==='active').length+'</div><div class="metric-foot">Tujuan yang sedang berjalan</div></article><article class="card span-12"><div class="card-head"><div><h3>Check-in 7 hari terakhir</h3><p>Jumlah kebiasaan selesai per hari.</p></div></div><div class="bar-list">'+week.map(x=>'<div class="bar-line"><span>'+x.label+'</span><div class="progress"><span style="width:'+pct(x.n,max)+'%"></span></div><b>'+x.n+'</b></div>').join('')+'</div></article></div>'}
-function renderPartner(){return '<div class="hero"><div><p class="eyebrow">BERTUMBUH BERSAMA</p><h2>Kelola koneksi partner-mu.</h2><p>Tempat untuk melihat partner yang terhubung dan perkembangan yang mereka bagikan.</p></div></div><div class="grid"><article class="card span-7"><div class="card-head"><div><h3>Partner saya</h3><p>Daftar teman atau rekan yang sudah terhubung.</p></div><span class="tag">Belum aktif</span></div><div class="empty"><strong>Belum ada partner terhubung</strong>Fitur undangan partner melalui email dan persetujuan akun sedang disiapkan. Belum ada akun yang ditambahkan atau data yang dibagikan.</div></article><article class="card span-5"><div class="card-head"><h3>Bagaimana cara kerjanya?</h3></div><div class="list"><div class="list-row"><span class="tag">1</span><div class="grow"><b>Undang melalui email</b><small>Partner menerima undangan dan memilih untuk bergabung.</small></div></div><div class="list-row"><span class="tag">2</span><div class="grow"><b>Terhubung setelah disetujui</b><small>Tidak ada akun yang dibuat tanpa persetujuan pemilik email.</small></div></div><div class="list-row"><span class="tag">3</span><div class="grow"><b>Atur progres yang dibagikan</b><small>Jurnal pribadi dan data sensitif tetap privat.</small></div></div></div></article></div>'}\n function renderCommunity(){return '<div class="hero"><div><p class="eyebrow">BERTUMBUH BERSAMA</p><h2>Perjalanan pribadi, dukungan komunitas.</h2><p>Komunitas akan menjadi ruang berbagi progres dan tantangan.</p></div></div><div class="grid"><article class="card span-7"><div class="card-head"><div><h3>Komunitas</h3><p>Rancangan akses dan privasi.</p></div><span class="tag">Tahap berikutnya</span></div><p style="font:22px var(--serif)">Bertumbuh bersama tanpa kehilangan ruang pribadi.</p><p style="font-size:12px;color:var(--muted)">Anggota komunitas nantinya dapat melihat progres dan aktivitas yang dibagikan. Isi Jurnal pribadi, kata sandi, dan pengaturan akun tetap privat.</p><div class="notice">Fitur komunitas belum diaktifkan. Kode undangan, tautan gabung, keanggotaan, dan kebijakan akses akan dibuat setelah skema database diuji.</div></article><article class="card span-5"><div class="card-head"><h3>Batas privasi</h3></div><div class="list"><div class="list-row"><span class="tag">Terlihat anggota</span><div class="grow"><b>Progres & tantangan</b><small>Data yang memang dibagikan.</small></div></div><div class="list-row"><span class="tag">Privat</span><div class="grow"><b>Jurnal pribadi</b><small>Tidak pernah otomatis dibagikan.</small></div></div><div class="list-row"><span class="tag">Privat</span><div class="grow"><b>Login & pengaturan akun</b><small>Tidak terlihat oleh anggota.</small></div></div></div></article></div>'}
+function renderPartner(){return '<div class="hero"><div><p class="eyebrow">BERTUMBUH BERSAMA</p><h2>Kelola koneksi partner-mu.</h2><p>Tempat untuk melihat partner yang terhubung dan perkembangan yang mereka bagikan.</p></div></div><div class="grid"><article class="card span-7"><div class="card-head"><div><h3>Partner saya</h3><p>Daftar teman atau rekan yang sudah terhubung.</p></div><span class="tag">Belum aktif</span></div><div class="empty"><strong>Belum ada partner terhubung</strong>Fitur undangan partner melalui email dan persetujuan akun sedang disiapkan. Belum ada akun yang ditambahkan atau data yang dibagikan.</div></article><article class="card span-5"><div class="card-head"><h3>Bagaimana cara kerjanya?</h3></div><div class="list"><div class="list-row"><span class="tag">1</span><div class="grow"><b>Undang melalui email</b><small>Partner menerima undangan dan memilih untuk bergabung.</small></div></div><div class="list-row"><span class="tag">2</span><div class="grow"><b>Terhubung setelah disetujui</b><small>Tidak ada akun yang dibuat tanpa persetujuan pemilik email.</small></div></div><div class="list-row"><span class="tag">3</span><div class="grow"><b>Atur progres yang dibagikan</b><small>Jurnal pribadi dan data sensitif tetap privat.</small></div></div></div></article></div>'}\n async function loadCommunityData(){
+ try{
+  const memberships=await api('upgrade_community_members',{query:'?select=community_id,user_id,role,joined_at&user_id=eq.'+encodeURIComponent(user.id)+'&order=joined_at.desc'});
+  const ids=(memberships||[]).map(x=>x.community_id);
+  let communities=[];if(ids.length)communities=await api('upgrade_communities',{query:'?select=id,owner_id,name,description,join_code,created_at&id=in.('+ids.join(',')+')&order=created_at.desc'});
+  cache.communities=(communities||[]).map(c=>({...c,my_role:memberships.find(m=>m.community_id===c.id)?.role||'member'}));
+  if(!selectedCommunityId||!cache.communities.some(c=>c.id===selectedCommunityId))selectedCommunityId=cache.communities[0]?.id||null;
+  if(selectedCommunityId){const [members,posts]=await Promise.all([
+   api('upgrade_community_members',{query:'?select=user_id,role,joined_at&community_id=eq.'+encodeURIComponent(selectedCommunityId)+'&order=joined_at.asc'}),
+   api('upgrade_community_posts',{query:'?select=id,community_id,author_id,content,created_at&community_id=eq.'+encodeURIComponent(selectedCommunityId)+'&order=created_at.desc&limit=40'})]);
+   cache.communityMembers=members||[];cache.communityPosts=posts||[];
+  }else{cache.communityMembers=[];cache.communityPosts=[]}
+  if(page==='komunitas')render();
+ }catch(e){showToast('Komunitas gagal dimuat: '+e.message)}
+}
+function communityCard(c){return '<button type="button" class="community-choice '+(c.id===selectedCommunityId?'selected':'')+'" data-select-community="'+c.id+'"><b>'+esc(c.name)+'</b><small>'+esc(c.description||'Tanpa deskripsi')+'</small><span class="tag">'+(c.my_role==='owner'?'Pemilik':'Anggota')+'</span></button>'}
+function renderCommunity(){
+ const active=cache.communities.find(c=>c.id===selectedCommunityId);
+ const list=cache.communities.length?cache.communities.map(communityCard).join(''):empty('Belum tergabung komunitas','Buat komunitas sendiri atau masukkan kode undangan untuk bergabung.');
+ const posts=cache.communityPosts.length?cache.communityPosts.map(p=>'<div class="community-post"><div class="community-post-meta"><b>'+(p.author_id===user.id?'Kamu':'Anggota komunitas')+'</b><small>'+new Date(p.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})+'</small></div><p>'+esc(p.content)+'</p></div>').join(''):empty('Belum ada aktivitas','Jadilah yang pertama membagikan kabar di komunitas ini.');
+ const members=cache.communityMembers.length?cache.communityMembers.map(m=>'<div class="community-member"><span class="member-avatar">'+(m.user_id===user.id?'K':'•')+'</span><span>'+(m.user_id===user.id?'Kamu':'Anggota')+'</span><span class="tag">'+(m.role==='owner'?'Pemilik':m.role==='moderator'?'Moderator':'Anggota')+'</span></div>').join(''):empty('Belum ada anggota','');
+ return '<div class="hero"><div><p class="eyebrow">RUANG BERTUMBUH BERSAMA</p><h2>Bangun progres bersama.</h2><p>Buat kelompok, bagikan kode undangan, dan diskusikan perkembangan bersama anggota.</p></div></div>'+
+ '<div class="grid community-grid"><article class="card span-4"><div class="card-head"><div><h3>Komunitas saya</h3><p>'+cache.communities.length+' komunitas diikuti</p></div></div><div class="community-choices">'+list+'</div>'+
+ '<form class="community-form" data-community-create><h3>Buat komunitas</h3><label>Nama komunitas</label><input name="name" required minlength="3" maxlength="60" placeholder="Contoh: Persiapan UTBK"><label>Deskripsi (opsional)</label><textarea name="description" maxlength="500" rows="2" placeholder="Tujuan kelompok ini"></textarea><button class="btn dark" type="submit">＋ Buat komunitas</button></form>'+
+ '<form class="community-form" data-community-join><h3>Gabung komunitas</h3><label>Kode undangan</label><input name="join_code" required maxlength="12" placeholder="Masukkan kode"><button class="btn light" type="submit">Gabung</button></form></article>'+
+ '<article class="card span-8">'+(active?'<div class="card-head"><div><p class="eyebrow">KOMUNITAS</p><h3>'+esc(active.name)+'</h3><p>'+esc(active.description||'Tidak ada deskripsi')+'</p></div><span class="tag">'+cache.communityMembers.length+' anggota</span></div>'+
+ '<div class="community-invite"><div><b>Kode undangan</b><p>'+esc(active.join_code)+'</p><small>Bagikan kode ini kepada orang yang ingin bergabung.</small></div><button class="btn light" type="button" data-copy-invite="'+esc(active.join_code)+'">Salin tautan undangan</button></div>'+
+ '<form class="community-post-form" data-community-post><textarea name="content" maxlength="1500" required rows="3" placeholder="Bagikan kabar atau progres untuk anggota komunitas..."></textarea><button class="btn dark" type="submit">Kirim aktivitas</button></form>'+
+ '<div class="community-section"><h3>Aktivitas komunitas</h3>'+posts+'</div><div class="community-section"><h3>Anggota</h3>'+members+'</div>'
+ :'<div class="community-empty-detail"><h3>Pilih atau buat komunitas</h3><p>Setelah bergabung, ruang diskusi dan daftar anggota akan muncul di sini.</p></div>')+
+ '</article></div><p class="community-privacy">Privasi: komunitas hanya menampilkan nama kelompok, daftar anggota, dan kiriman yang dibuat di komunitas. Jurnal pribadi, keuangan, Food Log, tujuan, dan kebiasaan tidak dibagikan otomatis.</p>';
+}
 
 function renderHelp(){
  const topics=[
@@ -228,6 +259,8 @@ function exportBackup(){
 view.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.go){nav(b.dataset.go);return}
+ if(b.dataset.selectCommunity){selectedCommunityId=b.dataset.selectCommunity;await loadCommunityData();return}
+ if(b.dataset.copyInvite){const url=location.origin+location.pathname+'?join='+encodeURIComponent(b.dataset.copyInvite);try{await navigator.clipboard.writeText(url);showToast('Tautan undangan disalin.')}catch{showToast('Kode undangan: '+b.dataset.copyInvite)}return}
  if(b.hasAttribute('data-export')){exportBackup();return}
  if(b.dataset.add){openModal(b.dataset.add);return}
  if(b.dataset.addProgramItem){openProgramItemModal(b.dataset.addProgramItem);return}
@@ -238,6 +271,15 @@ view.addEventListener('click',async e=>{
  if(b.dataset.date){selectedDate=b.dataset.date;nav('kebiasaan');return}
  if(b.dataset.month){monthCursor.setMonth(monthCursor.getMonth()+Number(b.dataset.month));render();return}
  for(const [key,kind] of [['editGoal','goal'],['editHabit','habit'],['editJournal','journal'],['editProgram','program']])if(b.dataset[key]){editAction(kind,b.dataset[key]);return}
+});
+view.addEventListener('submit',async e=>{
+ const form=e.target;if(!form.matches('[data-community-create],[data-community-join],[data-community-post]'))return;e.preventDefault();const fd=new FormData(form);
+ try{
+  if(form.matches('[data-community-create]')){const name=String(fd.get('name')||'').trim(),description=String(fd.get('description')||'').trim();let result;if(demoMode){const code=crypto.randomUUID().replace(/-/g,'').slice(0,8).toUpperCase();const rows=await api('upgrade_communities',{method:'POST',body:{owner_id:user.id,name,description,join_code:code}});await api('upgrade_community_members',{method:'POST',body:{community_id:rows[0].id,user_id:user.id,role:'owner'}});result=rows[0]}else{const response=await Hub.user('/rest/v1/rpc/upgrade_create_community',{method:'POST',body:{p_name:name,p_description:description}});if(!response.ok)throw new Error(response.json?.message||'Gagal membuat komunitas.');result=response.json}selectedCommunityId=result.id;showToast('Komunitas berhasil dibuat.')}
+  else if(form.matches('[data-community-join]')){const code=String(fd.get('join_code')||'').trim().toUpperCase();if(demoMode){const found=(await api('upgrade_communities',{query:'?select=*&join_code=eq.'+encodeURIComponent(code)}))[0];if(!found)throw new Error('Kode komunitas tidak ditemukan di pratinjau lokal.');await api('upgrade_community_members',{method:'POST',body:{community_id:found.id,user_id:user.id,role:'member'}});selectedCommunityId=found.id}else{const response=await Hub.user('/rest/v1/rpc/upgrade_join_community',{method:'POST',body:{p_join_code:code}});if(!response.ok)throw new Error(response.json?.message||'Gagal bergabung.');selectedCommunityId=response.json.id}showToast('Berhasil bergabung ke komunitas.')}
+  else{const content=String(fd.get('content')||'').trim();if(!content)throw new Error('Tulis aktivitas terlebih dahulu.');await api('upgrade_community_posts',{method:'POST',body:{community_id:selectedCommunityId,author_id:user.id,content}});showToast('Aktivitas berhasil dibagikan.')}
+  form.reset();await loadCommunityData();
+ }catch(err){showToast(err.message||'Terjadi kesalahan.')}
 });
 view.addEventListener('input',e=>{if(e.target.id==='helpSearch'){const q=e.target.value.trim().toLowerCase();let n=0;$('[data-help-item]').forEach(card=>{const match=!q||card.dataset.search.includes(q);card.hidden=!match;if(match)n++});$('#helpCount').textContent=n+' panduan cocok'}});
 view.addEventListener('change',e=>{if(e.target.id==='habitDate'){selectedDate=e.target.value;render()}})
