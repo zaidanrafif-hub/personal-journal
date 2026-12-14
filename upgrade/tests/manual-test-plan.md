@@ -36,3 +36,11 @@
 - [ ] Periksa kebijakan RLS dengan dua akun berbeda.
 - [ ] Preview Vercel lolos pemeriksaan visual dan konsol.
 - [ ] Jangan promosikan preview ke produksi sebelum seluruh tes lulus.
+
+
+## Panduan penggunaan
+- [ ] Menu Panduan penggunaan tampil di navigasi desktop dan mobile.
+- [ ] Pencarian panduan menyaring kartu berdasarkan judul dan isi.
+- [ ] Semua tombol Buka mengarah ke modul yang benar.
+- [ ] Status penyimpanan dan batas fitur dijelaskan dengan benar.
+- [ ] FAQ dapat dibuka dan ditutup.
