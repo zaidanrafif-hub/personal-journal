@@ -45,6 +45,7 @@
 - [ ] Ekspor cadangan JSON; periksa file berisi data akun sendiri saja.
 
 ## Keamanan & rilis
+- [ ] Role authenticated hanya memiliki SELECT/INSERT/UPDATE/DELETE pada tabel upgrade_*; TRUNCATE, TRIGGER, dan REFERENCES harus ditolak.
 - [ ] RLS aktif pada seluruh tabel upgrade_*.
 - [ ] Pengguna tanpa autentikasi tidak dapat membaca tabel.
 - [ ] Periksa kebijakan RLS dengan dua akun berbeda.
