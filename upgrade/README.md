@@ -49,7 +49,7 @@ Browser role `authenticated` dibatasi pada SELECT, INSERT, UPDATE, dan DELETE ya
 
 ## Komunitas v1
 - Tabel terpisah: `upgrade_communities`, `upgrade_community_members`, `upgrade_community_posts`.
-- Pemilik membuat komunitas melalui RPC; anggota bergabung menggunakan kode unik atau tautan yang mengisi kode undangan.
-- Anggota dapat melihat feed kiriman komunitas dan daftar anggota. Hanya anggota terdaftar yang dapat membaca komunitas.
+- Pemilik membuat dan mengubah detail komunitas melalui UI; anggota bergabung menggunakan kode unik atau tautan yang mengisi kode undangan.
+- Anggota dapat melihat feed kiriman komunitas dan daftar anggota. Hanya anggota terdaftar yang dapat membaca komunitas; pemilik dapat mengubah nama dan deskripsi.
 - Kiriman dibuat oleh akun sendiri; tidak ada akses otomatis ke jurnal, keuangan, Food Log, tujuan, atau kebiasaan.
 - Undangan email dan berbagi progres modul pribadi belum aktif.
