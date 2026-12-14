@@ -148,6 +148,41 @@ function renderPartner(){
  '<p class="partner-privacy">Privasi: terhubung sebagai partner belum otomatis membuka jurnal, keuangan, Food Log, tujuan, atau kebiasaan. Pengaturan berbagi progres akan dibuat terpisah.</p>';
 }
 
+async function loadCommunityData(){
+ try{
+  const memberships=await api('upgrade_community_members',{query:'?select=community_id,user_id,role,joined_at&user_id=eq.'+encodeURIComponent(user.id)+'&order=joined_at.desc'});
+  const ids=(memberships||[]).map(x=>x.community_id);
+  let communities=[];if(ids.length)communities=await api('upgrade_communities',{query:'?select=id,owner_id,name,description,join_code,created_at&id=in.('+ids.join(',')+')&order=created_at.desc'});
+  cache.communities=(communities||[]).map(c=>({...c,my_role:memberships.find(m=>m.community_id===c.id)?.role||'member'}));
+  if(!selectedCommunityId||!cache.communities.some(c=>c.id===selectedCommunityId))selectedCommunityId=cache.communities[0]?.id||null;
+  if(selectedCommunityId){const [members,posts]=await Promise.all([
+   api('upgrade_community_members',{query:'?select=user_id,role,joined_at&community_id=eq.'+encodeURIComponent(selectedCommunityId)+'&order=joined_at.asc'}),
+   api('upgrade_community_posts',{query:'?select=id,community_id,author_id,content,created_at&community_id=eq.'+encodeURIComponent(selectedCommunityId)+'&order=created_at.desc&limit=40'})]);
+   cache.communityMembers=members||[];cache.communityPosts=posts||[];
+  }else{cache.communityMembers=[];cache.communityPosts=[]}
+  if(page==='komunitas')render();
+ }catch(e){showToast('Komunitas gagal dimuat: '+e.message)}
+}
+function communityCard(c){return '<button type="button" class="community-choice '+(c.id===selectedCommunityId?'selected':'')+'" data-select-community="'+c.id+'"><b>'+esc(c.name)+'</b><small>'+esc(c.description||'Tanpa deskripsi')+'</small><span class="tag">'+(c.my_role==='owner'?'Pemilik':'Anggota')+'</span></button>'}
+function renderCommunity(){
+ const invitedCode=new URLSearchParams(location.search).get('join')||'';
+ const active=cache.communities.find(c=>c.id===selectedCommunityId);
+ const list=cache.communities.length?cache.communities.map(communityCard).join(''):empty('Belum tergabung komunitas','Buat komunitas sendiri atau masukkan kode undangan untuk bergabung.');
+ const posts=cache.communityPosts.length?cache.communityPosts.map(p=>'<div class="community-post"><div class="community-post-meta"><b>'+(p.author_id===user.id?'Kamu':'Anggota komunitas')+'</b><small>'+new Date(p.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})+'</small></div><p>'+esc(p.content)+'</p></div>').join(''):empty('Belum ada aktivitas','Jadilah yang pertama membagikan kabar di komunitas ini.');
+ const members=cache.communityMembers.length?cache.communityMembers.map(m=>'<div class="community-member"><span class="member-avatar">'+(m.user_id===user.id?'K':'•')+'</span><span>'+(m.user_id===user.id?'Kamu':'Anggota')+'</span><span class="tag">'+(m.role==='owner'?'Pemilik':m.role==='moderator'?'Moderator':'Anggota')+'</span></div>').join(''):empty('Belum ada anggota','');
+ return '<div class="hero"><div><p class="eyebrow">RUANG BERTUMBUH BERSAMA</p><h2>Bangun progres bersama.</h2><p>Buat kelompok, bagikan kode undangan, dan diskusikan perkembangan bersama anggota.</p></div></div>'+
+ '<div class="grid community-grid"><article class="card span-4"><div class="card-head"><div><h3>Komunitas saya</h3><p>'+cache.communities.length+' komunitas diikuti</p></div></div><div class="community-choices">'+list+'</div>'+
+ '<form class="community-form" data-community-create><h3>Buat komunitas</h3><label>Nama komunitas</label><input name="name" required minlength="3" maxlength="60" placeholder="Contoh: Persiapan UTBK"><label>Deskripsi (opsional)</label><textarea name="description" maxlength="500" rows="2" placeholder="Tujuan kelompok ini"></textarea><button class="btn dark" type="submit">＋ Buat komunitas</button></form>'+
+ '<form class="community-form" data-community-join><h3>Gabung komunitas</h3><label>Kode undangan</label><input name="join_code" required maxlength="12" value="'+esc(invitedCode)+'" placeholder="Masukkan kode"><button class="btn light" type="submit">Gabung</button></form></article>'+
+ '<article class="card span-8">'+(active?'<div class="card-head"><div><p class="eyebrow">KOMUNITAS</p><h3>'+esc(active.name)+'</h3><p>'+esc(active.description||'Tidak ada deskripsi')+'</p></div><span class="tag">'+cache.communityMembers.length+' anggota</span></div>'+
+ '<div class="community-invite"><div><b>Kode undangan</b><p>'+esc(active.join_code)+'</p><small>Bagikan kode ini kepada orang yang ingin bergabung.</small></div><button class="btn light" type="button" data-copy-invite="'+esc(active.join_code)+'">Salin tautan undangan</button></div>'+
+ '<form class="community-post-form" data-community-post><textarea name="content" maxlength="1500" required rows="3" placeholder="Bagikan kabar atau progres untuk anggota komunitas..."></textarea><button class="btn dark" type="submit">Kirim aktivitas</button></form>'+
+ (active.my_role==='owner'?'<form class="community-form community-edit-form" data-community-edit><h3>Pengaturan komunitas</h3><label>Nama</label><input name="name" required minlength="3" maxlength="60" value="'+esc(active.name)+'"><label>Deskripsi</label><textarea name="description" maxlength="500" rows="2">'+esc(active.description||'')+'</textarea><button class="btn light" type="submit">Simpan perubahan</button></form>':'')+'<div class="community-section"><h3>Aktivitas komunitas</h3>'+posts+'</div><div class="community-section"><h3>Anggota</h3>'+members+'</div>'
+ :'<div class="community-empty-detail"><h3>Pilih atau buat komunitas</h3><p>Setelah bergabung, ruang diskusi dan daftar anggota akan muncul di sini.</p></div>')+
+ '</article></div><p class="community-privacy">Privasi: komunitas hanya menampilkan nama kelompok, daftar anggota, dan kiriman yang dibuat di komunitas. Jurnal pribadi, keuangan, Food Log, tujuan, dan kebiasaan tidak dibagikan otomatis.</p>';
+}
+
+
 function renderHelp(){
  const topics=[
   {title:'Mulai dari tujuan',text:'Tulis hasil yang ingin dicapai, tentukan tanggal target bila ada, lalu perbarui progres secara berkala.',page:'tujuan',label:'Buka Tujuan'},
