@@ -128,3 +128,31 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 .item.detail .mac { color: var(--ink-3); font-size: .85rem; grid-column: 1 / -1; }
 .mp-photos { display: grid; gap: 8px; }
 .mp-add { justify-self: start; }
+
+/* tab Makan | Harian */
+.fl-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--violet-soft, rgba(91, 46, 224, .08)); margin: 0 0 14px; }
+.fl-tabs a { padding: 8px 16px; border-radius: 999px; color: inherit; text-decoration: none; font-weight: 600; }
+.fl-tabs a[aria-current="page"] { background: var(--violet, #5B2EE0); color: #fff; }
+.fl-tabs a:focus-visible { outline: 2px solid var(--violet, #5B2EE0); outline-offset: 2px; }
+
+/* ---------- rapor kesehatan ---------- */
+.rapor { margin-top: 16px; padding: 16px; border-radius: 16px; background: var(--surface, #fff); }
+.rapor h3 { margin: 0 0 8px; }
+.rp-head p { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rp-score { font-size: 32px; line-height: 1; }
+.rp-list { margin-top: 10px; }
+.rp-row { padding: 10px 0; border-bottom: 1px solid rgba(0, 0, 0, .06); }
+.rp-row p { margin: 4px 0 0; }
+.rp-main { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rp-bar { height: 6px; border-radius: 999px; background: rgba(91, 46, 224, .10); margin-top: 8px; overflow: hidden; }
+.rp-bar span { display: block; height: 100%; background: #5B2EE0; border-radius: 999px; }
+.rp-st { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, .06); }
+.rp-st.bagus { background: #E3F5EC; color: #13794A; }
+.rp-st.cukup { background: #FFF4D6; color: #8A5A00; }
+.rp-st.waspada { background: #FDE5E5; color: #A11A1A; }
+.rp-focus, .rp-notes { margin-top: 14px; }
+.rp-focus p, .rp-notes p { margin: 4px 0; }
+.rp-data { padding-left: 18px; }
+.rapor .sum-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.rapor .sum-tabs button { padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .15); background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.rapor .sum-tabs button[aria-pressed="true"] { background: #5B2EE0; border-color: #5B2EE0; color: #fff; }

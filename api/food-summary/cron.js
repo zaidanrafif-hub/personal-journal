@@ -6,6 +6,7 @@
 const { handler, allow, send } = require('../../lib/http');
 const supa = require('../../lib/supa');
 const S = require('../../lib/summary');
+const { loadPeriod } = require('../../lib/rapor-data');
 
 const MAX_USERS = 200;
 
@@ -71,6 +72,39 @@ async function runPeriod(type, today, report) {
   report.periods.push({ type, start: period.start, end: period.end, users: users.length });
 }
 
+// Rapor tersimpan: pengguna yang punya catatan makan atau form harian pada periode itu.
+async function usersActive(period) {
+  const a = await supa.rest(`/rest/v1/food_logs?select=user_id&date=gte.${period.start}&date=lte.${period.end}&limit=10000`, { service: true });
+  const b = await supa.rest(`/rest/v1/custom_module_entries?select=user_id&entry_date=gte.${period.start}&entry_date=lte.${period.end}&limit=10000`, { service: true });
+  if (!a.ok || !b.ok) throw new Error('gagal membaca data rapor');
+  return [...new Set([...(a.json || []), ...(b.json || [])].map(x => x.user_id))].slice(0, MAX_USERS);
+}
+
+async function raporExists(userId, type, start) {
+  const r = await supa.rest(`/rest/v1/rapor_snapshots?select=id&user_id=eq.${userId}&period_type=eq.${type}&period_start=eq.${start}`, { service: true });
+  return r.ok && (r.json || []).length > 0;
+}
+
+async function runRapor(type, period, report) {
+  const users = await usersActive(period);
+  for (const userId of users) {
+    try {
+      if (await raporExists(userId, type, period.start)) { report.rapor_skipped++; continue; }
+      const data = await loadPeriod({ userId, from: period.start, to: period.end, auth: { service: true } });
+      if (!data.coverage.food_days && !data.coverage.daily_days) { report.rapor_skipped++; continue; }
+      const r = await supa.rest('/rest/v1/rapor_snapshots?on_conflict=user_id,period_type,period_start', {
+        method: 'POST', service: true, prefer: 'resolution=ignore-duplicates,return=minimal',
+        body: [{ user_id: userId, period_type: type, period_start: period.start, period_end: period.end, rapor: data }],
+      });
+      if (!r.ok) throw new Error('gagal menyimpan rapor');
+      report.rapor_created++;
+    } catch (e) {
+      report.rapor_failed++;
+    }
+  }
+  report.rapor_periods.push({ type, start: period.start, end: period.end, users: users.length });
+}
+
 module.exports = handler(async (req, res) => {
   allow(req, ['GET']);
   const a = authorized(req);
@@ -79,9 +113,20 @@ module.exports = handler(async (req, res) => {
   const today = S.jakartaToday();
   const weekday = new Date(today + 'T00:00:00Z').getUTCDay();
   const dayOfMonth = Number(today.slice(8, 10));
-  const report = { today, created: 0, skipped: 0, failed: 0, periods: [] };
+  const report = { today, created: 0, skipped: 0, failed: 0, periods: [], rapor_created: 0, rapor_skipped: 0, rapor_failed: 0, rapor_periods: [] };
 
-  if (weekday === 1) await runPeriod('week', today, report);
-  if (dayOfMonth === 1) await runPeriod('month', today, report);
+  // Rapor harian untuk kemarin: setiap hari.
+  const yesterday = new Date(today + 'T00:00:00Z'); yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const y = yesterday.toISOString().slice(0, 10);
+  await runRapor('day', { start: y, end: y }, report);
+
+  if (weekday === 1) {
+    await runPeriod('week', today, report);
+    await runRapor('week', S.periodFor('week', today), report);
+  }
+  if (dayOfMonth === 1) {
+    await runPeriod('month', today, report);
+    await runRapor('month', S.periodFor('month', today), report);
+  }
   return send(res, 200, report);
 });
