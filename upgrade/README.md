@@ -8,7 +8,7 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 - Kebiasaan: membuat rutinitas dan mencatat check-in per tanggal.
 - Kalender: membuka riwayat aktivitas berdasarkan tanggal.
 - Jurnal pribadi: membuat, mengedit, dan menghapus refleksi privat.
-- Program: membuat, mengubah, dan mengarsipkan program; menghubungkan kebiasaan dan tujuan yang sudah ada melalui `upgrade_program_items`.
+- Program: membuat dan mengelola rencana bertahap; menetapkan satu tujuan utama, membagi rencana ke fase, menambah tugas dengan tenggat dan status selesai, menghubungkan kebiasaan/tujuan yang sudah ada, melihat progres otomatis, serta menulis evaluasi.
 - Analisis & evaluasi: ringkasan check-in dan ekspor JSON.
 - Komunitas: halaman informasi; fitur anggota, undangan, dan berbagi progres belum aktif.
 - Panduan penggunaan: petunjuk modul, alur pemakaian, status fitur, privasi, dan FAQ.
@@ -25,6 +25,13 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 - Hak akses tabel diberikan kepada `authenticated`; akses `anon` dan `PUBLIC` dicabut.
 - Tidak ada perubahan pada tabel Personal Journal atau Food Log.
 - `schema-complete.sql` adalah sumber skema lengkap untuk reproduksi dan audit.
+
+### Cara kerja progres Program
+- Tugas program dihitung selesai ketika status tugas ditandai selesai.
+- Tujuan terhubung memakai persentase progres dari modul Tujuan.
+- Kebiasaan terhubung memakai konsistensi check-in 7 hari terakhir.
+- Item kebiasaan dan tujuan tidak disalin; data sumber tetap berada di modul asal.
+- Evaluasi program adalah catatan privat pemilik akun.
 
 ## Belum aktif
 - Pengingat/notifikasi terjadwal.
