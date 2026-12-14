@@ -1,27 +1,30 @@
 # upgrade.id — Personal Journal workspace
 
-Modul ini berada di folder `upgrade/` dalam repository Personal Journal. Akses login memakai sesi Supabase Auth Personal Journal yang sudah ada; tidak membuat akun atau sistem autentikasi baru.
+upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memakai sesi Supabase Auth yang sama, tetapi seluruh tabel data modul menggunakan awalan `upgrade_` agar terpisah dari data Personal Journal dan Food Log.
 
-## Status awal
+## Modul
+- Beranda: ringkasan tujuan, kebiasaan, dan aktivitas.
+- Tujuan: membuat, mengubah progres, mengarsipkan tujuan.
+- Kebiasaan: membuat rutinitas dan mencatat check-in per tanggal.
+- Kalender: membuka riwayat aktivitas berdasarkan tanggal.
+- Jurnal pribadi: membuat, mengedit, dan menghapus refleksi privat.
+- Program: membuat, mengubah, dan mengarsipkan program dasar.
+- Analisis & evaluasi: ringkasan check-in dan ekspor JSON.
+- Komunitas: halaman informasi; fitur anggota, undangan, dan berbagi progres belum aktif.
+- Panduan penggunaan: petunjuk modul, alur pemakaian, status fitur, privasi, dan FAQ.
 
-- UI workspace editorial berbahasa Indonesia.
-- Beranda, Tujuan, Kebiasaan, Kalender, Jurnal pribadi, Program, Analisis, Komunitas (rancangan privasi).
-- Data tujuan, kebiasaan, log harian, jurnal, dan program disiapkan untuk Supabase.
-- Setiap check-in terikat pada `activity_date`; catatan tanggal lama tetap ada dan dapat diedit.
-- Jurnal memiliki tabel dan kebijakan privat tersendiri.
-- Komunitas belum aktif; tidak ada data yang dibagikan ke anggota lain pada versi ini.
+## Mode data
+- **Terhubung** berarti sesi Personal Journal dan tabel Supabase berhasil dimuat.
+- **Pratinjau lokal** berarti data contoh/perubahan disimpan di localStorage browser ini saja; bukan sinkronisasi akun dan tidak otomatis berpindah perangkat.
 
-## Menjalankan
+## Database
+Schema ada di `schema.sql`, `schema-v2.sql`, dan `schema-complete.sql`. Schema belum dijalankan di Supabase. Tinjau dan uji RLS sebelum aktivasi. Jangan mengubah tabel Personal Journal atau Food Log. Semua tabel baru wajib memakai awalan `upgrade_`.
 
-Buka `/upgrade/` dari deployment preview yang memakai file `config.js` Personal Journal. Pengguna harus sudah login di Personal Journal pada browser yang sama.
+## Belum aktif
+- Relasi operasional program dengan kebiasaan/tujuan.
+- Pengingat/notifikasi terjadwal.
+- Komunitas, kode undangan, tautan gabung, dan pembagian progres.
+- Sinkronisasi lintas perangkat sebelum schema dipasang dan diuji.
 
-## Aktivasi database
-
-Tinjau `schema.sql` terlebih dahulu. Jalankan hanya setelah disetujui pemilik project. SQL hanya membuat tabel berawalan `upgrade_`, mengaktifkan RLS, dan memberi akses kepada role `authenticated` dengan kebijakan pemilik data. Tidak mengubah tabel Personal Journal/Food Log.
-
-## Batasan versi ini
-
-- Schema belum dijalankan di Supabase.
-- Komunitas, undangan, tantangan bersama, dan sharing progres belum diaktifkan.
-- Integrasi navigasi utama dan deployment Vercel belum dilakukan.
-- Perlu pengujian browser dan keamanan sebelum digabungkan ke branch produksi.
+## Pengujian
+Ikuti `tests/manual-test-plan.md`. Status deployment Vercel READY hanya menunjukkan proses build/deploy berhasil, bukan bukti semua alur aplikasi sudah lolos uji.
