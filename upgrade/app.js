@@ -332,6 +332,7 @@ async function boot(){
   $('#previewModeBtn').hidden=true;return;
  }
  showApp(true);
+ if(new URLSearchParams(location.search).has('join'))nav('komunitas');
 }
 $('#previewModeBtn').addEventListener('click',startPreview);
 boot();
