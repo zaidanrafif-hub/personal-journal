@@ -170,3 +170,6 @@ const Hub = (() => {
 
   return { $, h, icon, logoMark, toast, todayStr, parseD, fmtD, addDays, kcal, enabled, login, signup, signOut, session, user, rpc, api, confirmSheet, TZ };
 })();
+
+// Expose shared Personal Journal core to modules loaded by later script tags.
+window.Hub = Hub;
