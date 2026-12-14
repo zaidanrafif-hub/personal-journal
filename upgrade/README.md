@@ -8,7 +8,7 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 - Kebiasaan: membuat rutinitas dan mencatat check-in per tanggal.
 - Kalender: membuka riwayat aktivitas berdasarkan tanggal.
 - Jurnal pribadi: membuat, mengedit, dan menghapus refleksi privat.
-- Program: membuat, mengubah, dan mengarsipkan program dasar.
+- Program: membuat, mengubah, dan mengarsipkan program; menghubungkan kebiasaan dan tujuan yang sudah ada melalui `upgrade_program_items`.
 - Analisis & evaluasi: ringkasan check-in dan ekspor JSON.
 - Komunitas: halaman informasi; fitur anggota, undangan, dan berbagi progres belum aktif.
 - Panduan penggunaan: petunjuk modul, alur pemakaian, status fitur, privasi, dan FAQ.
@@ -21,7 +21,6 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 Schema ada di `schema.sql`, `schema-v2.sql`, dan `schema-complete.sql`. Schema belum dijalankan di Supabase. Tinjau dan uji RLS sebelum aktivasi. Jangan mengubah tabel Personal Journal atau Food Log. Semua tabel baru wajib memakai awalan `upgrade_`.
 
 ## Belum aktif
-- Relasi operasional program dengan kebiasaan/tujuan.
 - Pengingat/notifikasi terjadwal.
 - Komunitas, kode undangan, tautan gabung, dan pembagian progres.
 - Sinkronisasi lintas perangkat sebelum schema dipasang dan diuji.
