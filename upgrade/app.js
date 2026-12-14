@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const base = String((window.PJ_CONFIG || {}).url || '').replace(/\/+$/,'');
 const gate = $('#gate'), app = $('#app'), view = $('#view');
-let session = null, user = null, page = 'beranda', selectedDate = isoToday(), monthCursor = new Date(), cache = {goals:[],habits:[],logs:[],journals:[],programs:[]}, toastTimer;
+let session = null, user = null, page = 'beranda', selectedDate = isoToday(), monthCursor = new Date(), cache = {goals:[],habits:[],logs:[],journals:[],programs:[],programItems:[]}, toastTimer;
 const today = new Date();
 function isoToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -87,7 +87,7 @@ function renderPrograms(){
    const habit=item.habit_id?cache.habits.find(x=>x.id===item.habit_id):null;
    const goal=item.goal_id?cache.goals.find(x=>x.id===item.goal_id):null;
    const label=habit?.name||goal?.title||item.title;
-   const type=habit?'Kebiasaan':goal?'Tujuan':'Item program';
+   const type=item.item_type==='habit'?'Kebiasaan':item.item_type==='goal'?'Tujuan':'Item program';
    const trailing=habit?'<button class="check '+(isDone(habit,isoToday())?'done':'')+'" data-check="'+habit.id+'" data-date="'+isoToday()+'" aria-label="Tandai kebiasaan selesai hari ini">'+(isDone(habit,isoToday())?'✓':'')+'</button>':goal?'<span class="tag">'+Number(goal.progress||0)+'% · '+esc(goal.status||'aktif')+'</span>':'<span class="tag">Tugas</span>';
    return '<div class="list-row program-item-row">'+trailing+'<div class="grow"><b>'+esc(label)+'</b><small>'+type+'</small></div><button class="icon-btn" data-edit-program-item="'+item.id+'" title="Kelola hubungan">⋯</button></div>';
   }).join('');
@@ -121,8 +121,8 @@ function field(label,name,type='text',value='',extra=''){return '<div class="fie
 function openProgramItemModal(programId,id=null){
  const item=cache.programItems.find(x=>x.id===id)||{},program=cache.programs.find(x=>x.id===programId);
  if(!program){showToast('Program tidak ditemukan.');return}
- const habits=cache.habits.map(h=>'<option value="'+h.id+'" '+(item.habit_id===h.id?'selected':'')+'>'+esc(h.name)+'</option>').join('');
- const goals=cache.goals.map(g=>'<option value="'+g.id+'" '+(item.goal_id===g.id?'selected':'')+'>'+esc(g.title)+'</option>').join('');
+ const habits=cache.habits.map(h=>'<option value="'+h.id+'" '+(item.habit_id===h.id?'selected':'')+'>'+esc(h.name)+'</option>').join('')+(item.habit_id&&!cache.habits.some(h=>h.id===item.habit_id)?'<option value="'+item.habit_id+'" selected>'+esc(item.title||'Kebiasaan diarsipkan')+'</option>':'');
+ const goals=cache.goals.map(g=>'<option value="'+g.id+'" '+(item.goal_id===g.id?'selected':'')+'>'+esc(g.title)+'</option>').join('')+(item.goal_id&&!cache.goals.some(g=>g.id===item.goal_id)?'<option value="'+item.goal_id+'" selected>'+esc(item.title||'Tujuan diarsipkan')+'</option>':'');
  const type=item.item_type||'habit';
  $('#modalTitle').textContent=id?'Ubah hubungan program':'Hubungkan ke program';
  $('#modalEyebrow').textContent='ISI PROGRAM · '+esc(program.title).toUpperCase();
@@ -161,6 +161,8 @@ async function saveModal(e){e.preventDefault();const f=e.currentTarget,kind=f.da
   v.goal_id=v.item_type==='goal'?(v.goal_id||null):null;
   if(v.item_type==='habit'&&!v.habit_id)throw new Error('Pilih kebiasaan yang ingin dihubungkan.');
   if(v.item_type==='goal'&&!v.goal_id)throw new Error('Pilih tujuan yang ingin dihubungkan.');
+  const duplicate=cache.programItems.some(x=>x.id!==id&&x.program_id===f.dataset.programId&&((v.item_type==='habit'&&x.habit_id===v.habit_id)||(v.item_type==='goal'&&x.goal_id===v.goal_id)));
+  if(duplicate)throw new Error('Item tersebut sudah terhubung ke program ini.');
   const linked=v.item_type==='habit'?cache.habits.find(x=>x.id===v.habit_id):cache.goals.find(x=>x.id===v.goal_id);
   v.title=(v.title||'').trim()||(linked?.name||linked?.title||'');
   if(!v.title)throw new Error('Nama hubungan wajib diisi.');
