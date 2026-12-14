@@ -30,10 +30,17 @@
 
 ## Program & analisis
 - [ ] Buat, edit, dan arsipkan program.
+- [ ] Tetapkan satu tujuan utama pada program.
+- [ ] Buat beberapa tahap, misalnya Fondasi, Pengembangan, dan Evaluasi.
+- [ ] Tambahkan tugas ke tahap, isi tenggat, lalu tandai selesai/belum selesai.
+- [ ] Pastikan progres program berubah saat tugas diselesaikan atau dibuka kembali.
 - [ ] Hubungkan kebiasaan yang sudah ada ke program.
-- [ ] Hubungkan tujuan yang sudah ada ke program.
+- [ ] Pastikan progres kebiasaan mengikuti jadwal Harian, Hari kerja, atau Mingguan.
+- [ ] Hubungkan tujuan yang sudah ada ke program dan pastikan persentase tujuan terbaca.
 - [ ] Pastikan check-in dari program memperbarui kebiasaan asal, bukan membuat duplikat.
+- [ ] Pastikan tugas, kebiasaan, dan tujuan tampil pada tahap yang tepat.
 - [ ] Lepaskan item dari program; pastikan kebiasaan/tujuan asal tetap ada.
+- [ ] Simpan evaluasi program, muat ulang halaman, dan pastikan catatan tetap ada.
 - [ ] Periksa analisis mingguan setelah check-in dibuat dan diedit.
 - [ ] Ekspor cadangan JSON; periksa file berisi data akun sendiri saja.
 
