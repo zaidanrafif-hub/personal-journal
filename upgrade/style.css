@@ -218,3 +218,36 @@ body{
 .community-empty-detail h3{color:var(--ink)}
 .community-privacy{font-size:10px;color:var(--muted);line-height:1.6;margin-top:12px}
 @media(max-width:760px){.community-grid{display:block}.community-grid>.card{margin-bottom:14px}.community-invite{align-items:flex-start;flex-direction:column}.community-invite .btn{width:100%;justify-content:center}}
+
+
+/* Sidebar menu scrolling + Partner invitations */
+.sidebar{overflow:hidden}
+.sidebar nav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;padding:0 4px 8px 0;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}
+.sidebar nav::-webkit-scrollbar{width:6px}
+.sidebar nav::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+.sidebar nav::-webkit-scrollbar-track{background:transparent}
+.partner-grid{align-items:start}
+.partner-list{display:grid;gap:0}
+.partner-row,.partner-invite-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);min-width:0}
+.partner-row .grow,.partner-invite-row .grow{min-width:0}
+.partner-row b,.partner-invite-row b{display:block;font-size:12px;overflow-wrap:anywhere}
+.partner-row small,.partner-invite-row small{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.partner-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:var(--violet-soft);color:var(--violet);font-weight:700}
+.partner-invite-form{display:grid;gap:9px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.partner-invite-form h3{font-size:15px;margin:0}
+.partner-invite-form p,.partner-invite-form small{font-size:11px;line-height:1.55;color:var(--muted);margin:0}
+.partner-invite-form label{font-size:11px;font-weight:700}
+.partner-invite-form input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
+.partner-invite-form .btn{justify-content:center}
+.partner-invite-row{flex-wrap:wrap}
+.partner-invite-row .btn{font-size:10px;padding:8px 10px}
+.partner-sent-card{margin-top:16px}
+.partner-privacy,.muted-note{font-size:10px;line-height:1.6;color:var(--muted);margin-top:12px}
+.partner-invite-banner{margin-bottom:16px;display:grid;gap:10px}
+.partner-invite-banner p{font-size:12px;color:var(--muted);margin:0}
+@media(max-width:620px){
+ .sidebar{overflow:visible}
+ .sidebar nav{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;align-content:normal;padding:0;scrollbar-width:thin}
+ .partner-invite-row{align-items:flex-start}
+ .partner-invite-row .grow{flex:1 1 100%}
+}
