@@ -72,3 +72,16 @@
 - [ ] Jurnal pribadi, keuangan, Food Log, tujuan, dan kebiasaan tidak ikut terbuka.
 - [ ] Uji kode salah, input kosong, nama terlalu pendek, dan pengguna yang sudah menjadi anggota.
 - [ ] Uji mode pratinjau: data komunitas hanya lokal dan tidak dianggap tersinkron lintas akun/perangkat.
+
+
+## Partner invitations v1
+- [ ] Desktop sidebar can scroll vertically to every navigation item without scrolling the main page; mobile navigation remains horizontally scrollable.
+- [ ] Signed-in account A enters a valid email and submits; an invitation record is created and the email client opens with recipient, subject, and unique invitation URL.
+- [ ] Sender presses Send in their email client; UI makes clear that email delivery is user-confirmed, not automatic.
+- [ ] Account B signs in using the exact invited email and opens the link; Partner page displays the pending invitation.
+- [ ] Account B accepts; both A and B see the other account in Partner list and sender sees accepted status.
+- [ ] Account B declines; sender sees declined status and no partner connection is created.
+- [ ] Wrong email, self-invitation, duplicate pending invitation, expired token, and invalid token are rejected.
+- [ ] Account C cannot accept an invitation addressed to A/B's email.
+- [ ] RLS blocks direct inserts/updates and only authenticated RPCs create/accept invitations.
+- [ ] No journal, finance, Food Log, goal, or habit data is exposed by partner connection.
