@@ -53,3 +53,10 @@ Browser role `authenticated` dibatasi pada SELECT, INSERT, UPDATE, dan DELETE ya
 - Anggota dapat melihat feed kiriman komunitas dan daftar anggota. Hanya anggota terdaftar yang dapat membaca komunitas; pemilik dapat mengubah nama dan deskripsi.
 - Kiriman dibuat oleh akun sendiri; tidak ada akses otomatis ke jurnal, keuangan, Food Log, tujuan, atau kebiasaan.
 - Undangan email dan berbagi progres modul pribadi belum aktif.
+
+
+## Partner v1
+- Menu Partner mendukung undangan berbasis email, daftar partner, undangan masuk/keluar, serta persetujuan/penolakan.
+- Undangan dibuat di database dengan token unik yang berlaku 7 hari; penerima wajib masuk menggunakan email yang diundang.
+- Tombol undang membuat catatan undangan dan membuka aplikasi email perangkat (`mailto`) dengan pesan serta tautan siap kirim. Pengguna tetap menekan tombol Kirim di aplikasi email; pengiriman otomatis memerlukan layanan email/SMTP terkonfigurasi.
+- Koneksi partner tidak otomatis membuka jurnal, keuangan, Food Log, tujuan, atau kebiasaan.
