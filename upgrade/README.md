@@ -10,7 +10,7 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 - Jurnal pribadi: membuat, mengedit, dan menghapus refleksi privat.
 - Program: membuat dan mengelola rencana bertahap; menetapkan satu tujuan utama, membagi rencana ke fase, menambah tugas dengan tenggat dan status selesai, menghubungkan kebiasaan/tujuan yang sudah ada, melihat progres otomatis, serta menulis evaluasi.
 - Analisis & evaluasi: ringkasan check-in dan ekspor JSON.
-- Komunitas: halaman informasi; fitur anggota, undangan, dan berbagi progres belum aktif.
+- Komunitas: buat komunitas, bagikan kode/tautan undangan, bergabung, lihat daftar anggota, dan kirim pembaruan komunitas. Jurnal, keuangan, Food Log, tujuan, dan kebiasaan tidak dibagikan otomatis.
 - Panduan penggunaan: petunjuk modul, alur pemakaian, status fitur, privasi, dan FAQ.
 
 ## Koneksi dan mode data
@@ -35,7 +35,7 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 
 ## Belum aktif
 - Pengingat/notifikasi terjadwal.
-- Komunitas, kode undangan, tautan gabung, dan pembagian progres.
+- Undangan email dan pengaturan hak berbagi progres pribadi (fitur berikutnya).
 - Pengujian sinkronisasi lintas perangkat dan alur akun secara end-to-end.
 
 ## Pengujian
@@ -45,3 +45,11 @@ Ikuti `tests/manual-test-plan.md`. Status deployment Vercel READY hanya menunjuk
 ## Keamanan database
 
 Browser role `authenticated` dibatasi pada SELECT, INSERT, UPDATE, dan DELETE yang tetap disaring oleh RLS. Hak `TRUNCATE`, `TRIGGER`, dan `REFERENCES` dicabut dari seluruh tabel `upgrade_*` karena tidak dibutuhkan aplikasi; khususnya TRUNCATE tidak tunduk pada RLS. Perubahan diterapkan melalui migrasi `upgrade_security_privileges_v1`.
+
+
+## Komunitas v1
+- Tabel terpisah: `upgrade_communities`, `upgrade_community_members`, `upgrade_community_posts`.
+- Pemilik membuat komunitas melalui RPC; anggota bergabung menggunakan kode unik atau tautan yang mengisi kode undangan.
+- Anggota dapat melihat feed kiriman komunitas dan daftar anggota. Hanya anggota terdaftar yang dapat membaca komunitas.
+- Kiriman dibuat oleh akun sendiri; tidak ada akses otomatis ke jurnal, keuangan, Food Log, tujuan, atau kebiasaan.
+- Undangan email dan berbagi progres modul pribadi belum aktif.
