@@ -30,6 +30,10 @@
 
 ## Program & analisis
 - [ ] Buat, edit, dan arsipkan program.
+- [ ] Hubungkan kebiasaan yang sudah ada ke program.
+- [ ] Hubungkan tujuan yang sudah ada ke program.
+- [ ] Pastikan check-in dari program memperbarui kebiasaan asal, bukan membuat duplikat.
+- [ ] Lepaskan item dari program; pastikan kebiasaan/tujuan asal tetap ada.
 - [ ] Periksa analisis mingguan setelah check-in dibuat dan diedit.
 - [ ] Ekspor cadangan JSON; periksa file berisi data akun sendiri saja.
 
