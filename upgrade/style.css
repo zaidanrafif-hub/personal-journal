@@ -88,3 +88,11 @@ details p{margin:9px 0 0;color:var(--muted)}
 .gate-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:8px}
 .gate-card .gate-actions .btn{margin:0}
 .gate-card #gateMsg{overflow-wrap:anywhere}
+
+.program-items{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.program-items .card-head{margin-bottom:9px}
+.program-items .card-head b{font-size:12px}
+.program-item-row{gap:10px}
+.program-item-row .check{width:21px;height:21px}
+.field-hint{font-size:10px;color:var(--muted);margin:-4px 0 10px}
+@media(max-width:620px){.program-items .card-head{align-items:flex-start}.program-items .card-head .btn{white-space:nowrap}}
