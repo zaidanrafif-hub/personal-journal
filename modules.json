@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "keuangan",
+      "name": "Keuangan",
+      "desc": "Dompet, anggaran, target tabungan",
+      "href": "/keuangan",
+      "icon": "wallet",
+      "color": "var(--violet)"
+    },
+    {
+      "id": "foodlog",
+      "name": "Food Log",
+      "desc": "Catat makanan lewat WhatsApp atau di sini",
+      "href": "/foodlog",
+      "icon": "fork",
+      "color": "var(--lunch)"
+    },
+    {
+      "id": "akun",
+      "name": "Akun",
+      "desc": "Profil, pasangan, WhatsApp",
+      "href": "/",
+      "icon": "user",
+      "color": "var(--teal)"
+    }
+  ]
+}

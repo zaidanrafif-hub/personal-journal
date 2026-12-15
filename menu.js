@@ -1,13 +1,29 @@
 'use strict';
-/* Menu modul (tombol berlogo): dipakai di halaman Akun dan Food Log. Tambah modul baru cukup menambah satu baris di MODULES. */
+/* Menu modul (tombol berlogo): dipakai di halaman Akun dan Food Log. Daftar modul ada di modules.json. */
 const Menu = (() => {
   const { h, icon, logoMark } = Hub;
   const T = (k, d, v) => (window.PJT ? PJT.t(k, d, v) : d); // teks dari admin, dibaca saat menu dibuka
-  const MODULES = [
+  // Daftar modul dibaca dari modules.json (lihat docs/MODULE-GUIDE.md). Cadangan bawaan kalau gagal dimuat.
+  const FALLBACK = [
     { id: 'keuangan', name: 'Keuangan', desc: 'Dompet, anggaran, target tabungan', href: '/keuangan', icon: 'wallet', color: 'var(--violet)' },
     { id: 'foodlog', name: 'Food Log', desc: 'Catat makanan lewat WhatsApp atau di sini', href: '/foodlog', icon: 'fork', color: 'var(--lunch)' },
     { id: 'akun', name: 'Akun', desc: 'Profil, pasangan, WhatsApp', href: '/', icon: 'user', color: 'var(--teal)' },
   ];
+  let MODULES = FALLBACK;
+  // Entri yang tidak valid dilewati, supaya satu kesalahan tidak merusak seluruh menu.
+  const validModule = m => m && typeof m.id === 'string' && /^[a-z][a-z0-9_-]{1,40}$/.test(m.id)
+    && typeof m.name === 'string' && m.name.trim() !== '' && m.name.length <= 40
+    && typeof m.href === 'string' && m.href.startsWith('/') && !m.href.startsWith('//') && !/[\s<>"']/.test(m.href)
+    && typeof m.color === 'string' && typeof m.icon === 'string';
+  async function loadModules() {
+    try {
+      const r = await fetch('/modules.json', { cache: 'no-store' });
+      if (!r.ok) return;
+      const j = await r.json();
+      const list = Array.isArray(j.modules) ? j.modules.filter(validModule) : [];
+      if (list.length) MODULES = list;
+    } catch (e) { /* tetap pakai cadangan */ }
+  }
   let dlg = null;
   // Ikon yang tersedia di hub. Ikon lain dari admin diganti ikon sparkle.
   const ICON_OK = ['wallet', 'fork', 'plus', 'close', 'back', 'next', 'more', 'camera', 'trash', 'pencil', 'sparkle', 'chat', 'heart', 'user', 'out'];
@@ -38,7 +54,7 @@ const Menu = (() => {
   }
 
   async function open(current) {
-    const custom = await customModules();
+    const [custom] = await Promise.all([customModules(), loadModules()]);
     if (dlg) dlg.remove();
     dlg = build(current, custom);
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
@@ -50,5 +66,5 @@ const Menu = (() => {
     return h('button', { class: 'logo-btn', type: 'button', 'aria-label': T('menu.buka', 'Buka menu modul'), onclick: () => open(current) }, logoMark());
   }
 
-  return { open, button, MODULES, iconOf };
+  return { open, button, iconOf, get MODULES() { return MODULES; } };
 })();

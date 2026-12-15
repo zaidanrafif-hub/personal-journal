@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Modul contoh · Personal Journal</title>
+<link rel="stylesheet" href="/hub.css">
+</head>
+<body>
+<header class="bar" id="bar"><h1 id="title">Modul contoh</h1></header>
+<main id="view" style="padding:16px"><p class="muted">Memuat…</p></main>
+<script src="/config.js"></script>
+<script src="/hub-core.js"></script>
+<script src="/menu.js"></script>
+<script>
+  (async () => {
+    const s = await Hub.session();
+    if (!s) { location.href = '/'; return; }
+    const { h } = Hub;
+    document.getElementById('bar').replaceChildren(Menu.button('contoh'), h('h1', { id: 'title', text: 'Modul contoh' }));
+    document.getElementById('view').replaceChildren(h('p', { text: 'Ganti isi halaman ini dengan modulmu. Login sudah terbawa dari hub.' }));
+  })();
+</script>
+</body>
+</html>
