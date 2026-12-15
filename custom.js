@@ -5,9 +5,9 @@
   const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const today = Hub.todayStr();
-  const key = new URLSearchParams(location.search).get('key') || '';
+  let key = '';
 
-  const S = { mod: null, all: [], date: today, data: {}, saving: false, dirty: false, status: '', loading: true, error: null, recapType: 'week', recap: null, recapLoading: false };
+  const S = { view: null, title: null, mod: null, all: [], date: today, data: {}, saving: false, dirty: false, status: '', loading: true, error: null, recapType: 'week', recap: null, recapLoading: false };
   let saveTimer = null;
 
   const label = ymd => {
@@ -46,7 +46,7 @@
       S.all = list.ok && Array.isArray(list.json) ? list.json : [];
       S.mod = S.all.find(m => m.key === key) || null;
     } catch (e) { S.mod = null; }
-    if (S.mod) $('#title').textContent = S.mod.name;
+    if (S.mod && S.title) S.title.textContent = S.mod.name;
     else S.error = 'Modul ini tidak ditemukan atau sudah dinonaktifkan.';
   }
 
@@ -145,7 +145,8 @@
   }
 
   function render() {
-    const view = $('#view');
+    const view = S.view;
+    if (!view || !view.isConnected) return;
     view.replaceChildren();
     if (S.error && !S.mod) {
       view.append(h('div', { class: 'cm-info' }, h('p', null, S.error), h('a', { href: '/', class: 'btn small' }, 'Kembali')));
@@ -287,11 +288,23 @@
     });
   }
 
-  (async () => {
-    const s = await Hub.session();
-    if (!s) { location.href = '/'; return; }
-    $('#bar').replaceChildren(Menu.button(key), h('h1', { id: 'title' }, 'Modul'));
+  // Dipakai Food Log (tab Form harian) dan halaman standalone /custom.
+  async function mount(view, modKey, title) {
+    key = modKey; S.view = view; S.title = title || null;
+    S.mod = null; S.error = null; S.loading = true; S.date = today;
     await loadMod();
     await loadEntry();
+  }
+  window.PJCustom = { mount };
+
+  // Halaman standalone: hanya jalan kalau tidak dipasang di Food Log.
+  (async () => {
+    if (window.PJ_EMBED) return;
+    const s = await Hub.session();
+    if (!s) { location.href = '/'; return; }
+    const k = new URLSearchParams(location.search).get('key') || '';
+    if (k === 'harian') { location.replace('/foodlog#harian'); return; }
+    $('#bar').replaceChildren(Menu.button(k), h('h1', { id: 'title' }, 'Modul'));
+    await mount($('#view'), k, $('#title'));
   })();
 })();

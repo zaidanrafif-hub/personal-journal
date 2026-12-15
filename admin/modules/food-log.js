@@ -6,6 +6,7 @@ Admin.register({ id: 'food-log', name: 'Food Log', icon: 'box', group: 'Aplikasi
   async render(el) {
     const { h } = UI, w = Admin.can('food.write');
     const mealBox = h('div'), nutBox = h('div'), foodBox = h('div');
+    const CORE_MEALS = ['breakfast', 'lunch', 'dinner', 'snack'];
     let nutrients = [];
 
     /* ---------- waktu makan ---------- */
@@ -21,12 +22,18 @@ Admin.register({ id: 'food-log', name: 'Food Log', icon: 'box', group: 'Aplikasi
           try { await Admin.rpc('admin_upsert_meal_type', { p_key: key.value.trim(), p_label: label.value.trim(), p_sort: +sort.value || 100, p_active: act.checked }); UI.toast('Waktu makan disimpan.'); drawMeals(); }
           catch (e) { UI.toast(e.message, 'err'); return false; } } }]);
     }
+    async function deleteMeal(r) {
+      const ok = await UI.confirm('Hapus waktu makan?', `"${r.label}" akan dihapus. Hanya bisa kalau belum dipakai catatan apa pun.`, { ok: 'Hapus', danger: true });
+      if (!ok) return;
+      try { await Admin.rpc('admin_delete_meal_type', { p_key: r.key }); UI.toast('Waktu makan dihapus.'); drawMeals(); }
+      catch (e) { UI.toast(e.message, 'err'); }
+    }
     async function drawMeals() {
       await UI.load(mealBox, () => Admin.select('food_meal_types', 'select=*&order=sort_order.asc'), rows => UI.table([
         { label: 'Waktu makan', render: r => h('div', null, h('strong', null, r.label), h('div', { class: 'muted small' }, r.key)) },
         { label: 'Urutan', render: r => r.sort_order },
         { label: 'Status', render: r => UI.badge(r.active ? 'Tampil' : 'Disembunyikan', r.active ? 'ok' : '') },
-        w ? { label: 'Aksi', render: r => h('div', { class: 'toolbar' }, h('button', { class: 'btn sm', 'data-act': 'edit', onclick: () => editMeal(r) }, 'Ubah')) } : null,
+        w ? { label: 'Aksi', render: r => h('div', { class: 'toolbar' }, h('button', { class: 'btn sm', 'data-act': 'edit', onclick: () => editMeal(r) }, 'Ubah'), CORE_MEALS.includes(r.key) ? null : h('button', { class: 'btn sm danger', 'data-act': 'delete', onclick: () => deleteMeal(r) }, 'Hapus')) } : null,
       ].filter(Boolean), rows, { empty: 'Belum ada waktu makan.' }));
     }
 
@@ -135,7 +142,7 @@ Admin.register({ id: 'food-log', name: 'Food Log', icon: 'box', group: 'Aplikasi
 
     el.append(
       UI.card(null, h('h3', { text: 'Waktu makan' }), h('p', { class: 'hint', text: 'Pilihan waktu makan di Food Log. Yang disembunyikan tidak tampil, tapi catatan lama tetap aman.' }),
-        h('div', { class: 'toolbar' }, w ? h('button', { class: 'btn primary', id: 'fmNew', onclick: () => editMeal(null) }, UI.icon('plus', 14), 'Waktu makan baru') : null), mealBox),
+        mealBox),
       UI.card(null, h('h3', { text: 'Kolom gizi' }), h('p', { class: 'hint', text: 'Kalori, protein, karbo, dan lemak selalu ada. Kolom tambahan bisa ditampilkan dan diisi per makanan.' }),
         h('div', { class: 'toolbar' }, w ? h('button', { class: 'btn primary', id: 'fnNew', onclick: () => editNutrient(null) }, UI.icon('plus', 14), 'Kolom baru') : null), nutBox),
       UI.card(null, h('h3', { text: 'Tabel makanan' }), h('p', { class: 'hint', text: 'Dipakai untuk menghitung gizi otomatis. Angka per 100 gram atau 100 ml. Ini perkiraan umum, bukan hasil timbang.' }),

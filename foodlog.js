@@ -369,6 +369,18 @@
       raporCard(),
       sumCard());
   }
+  function harianPage() {
+    const box = h('div', { class: 'cm harian-box' });
+    const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), TX('fl.kembali', 'Kembali'));
+    if (window.PJCustom) PJCustom.mount(box, 'harian', null);
+    return h('section', { class: 'mp harian-page', 'aria-label': TX('fl.form_harian', 'Form harian') },
+      h('div', { class: 'mp-head' }, back, h('h2', { text: TX('fl.form_harian', 'Form harian') })),
+      box);
+  }
+  function harianLink() {
+    return h('button', { type: 'button', class: 'eval-link', onclick: () => { location.hash = '#harian'; } },
+      h('span', { text: TX('fl.form_harian', 'Form harian') }), h('small', { text: TX('fl.form_harian_desc', 'Tidur, air, mood, BAB, dan catatan') }), icon('next'));
+  }
   function evalLink() {
     return h('button', { type: 'button', class: 'eval-link', onclick: () => { location.hash = '#evaluasi'; } },
       h('span', { text: TX('fl.evaluasi', 'Evaluasi') }), h('small', { text: TX('fl.ringkasan_minggu_dan_bulan_ini', 'Ringkasan minggu dan bulan ini') }), icon('next'));
@@ -395,10 +407,11 @@
     const mm = /^#meal\/([a-z_]+)$/.exec(location.hash), mealNow = mm && MEALS.find(x => x.id === mm[1]);
     if (mealNow) { view.append(mealPage(mealNow)); return; }
     if (location.hash === '#evaluasi') { view.append(evalPage()); return; }
+    if (location.hash === '#harian') { view.append(harianPage()); return; }
     view.append(calendar());
     if (S.error) { view.append(h('div', { class: 'empty-day' }, h('h3', { text: TX('fl.catatan_belum_bisa_dimuat', 'Catatan belum bisa dimuat') }), h('p', { class: 'muted', text: S.error }), h('button', { class: 'btn small', type: 'button', text: TX('fl.coba_lagi', 'Coba lagi'), onclick: () => load() }))); return; }
     view.append(hero());
-    view.append(evalLink());
+    view.append(harianLink(), evalLink());
     if (S.loading && !S.logs.length) { view.append(h('p', { class: 'muted center', text: TX('fl.memuat_catatan', 'Memuat catatan…') })); return; }
     const hasAny = logsOn(S.selected).length > 0;
     if (!hasAny && !readOnly()) {
