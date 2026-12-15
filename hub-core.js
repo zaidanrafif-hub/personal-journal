@@ -49,7 +49,7 @@ const Hub = (() => {
   const logoMark = () => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     s.setAttribute('viewBox', '0 0 32 32'); s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = '<rect width="32" height="32" rx="9" fill="#0B8582"/><text x="16" y="22.5" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="17" fill="#F7F1E6">u.</text>';;
+    s.innerHTML = '<rect x="2.75" y="2.75" width="13" height="13" rx="5" fill="#5B2EE0"/><rect x="16.25" y="2.75" width="13" height="13" rx="5" fill="#2FA56E"/><rect x="2.75" y="16.25" width="13" height="13" rx="5" fill="#F2B233"/><rect x="16.25" y="16.25" width="13" height="13" rx="5" fill="#EE6B7B"/><circle cx="7.4" cy="8.2" r="1.25" fill="#F6F3FE"/><circle cx="11.1" cy="8.2" r="1.25" fill="#F6F3FE"/><path d="M6.6 10.9 Q9.25 13.4 11.9 10.9" stroke="#F6F3FE" stroke-width="1.15" fill="none" stroke-linecap="round"/>';
     return s;
   };
 
@@ -123,6 +123,22 @@ const Hub = (() => {
       return { msg: 'Akun dibuat. Buka email konfirmasi, lalu pilih Masuk.' };
     } catch (e) { return { msg: 'Tidak bisa terhubung. Periksa koneksi internet.' }; }
   }
+  async function recover(email) {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { msg: 'Masukkan alamat email yang valid.' };
+    try {
+      const r = await sb('/auth/v1/recover', { method: 'POST', body: { email } });
+      if (!r.ok && r.status === 429) return { msg: 'Terlalu banyak permintaan. Coba lagi beberapa menit lagi.' };
+      return { ok: true };
+    } catch (e) { return { msg: 'Tidak bisa terhubung. Periksa koneksi internet.' }; }
+  }
+  async function setNewPassword(token, pw) {
+    if (pw.length < 6) return { msg: 'Kata sandi kurang dari 6 karakter. Pakai minimal 6 karakter.' };
+    try {
+      const r = await sb('/auth/v1/user', { method: 'PUT', body: { password: pw }, token });
+      if (!r.ok) return { msg: authMsg(r) };
+      return { ok: true };
+    } catch (e) { return { msg: 'Tidak bisa terhubung. Periksa koneksi internet.' }; }
+  }
   async function signOut() {
     const s = getS(); putS(null);
     try { sessionStorage.removeItem('pj_session'); } catch (e) { /* abaikan */ }
@@ -168,5 +184,5 @@ const Hub = (() => {
     });
   }
 
-  return { $, h, icon, logoMark, toast, todayStr, parseD, fmtD, addDays, kcal, enabled, login, signup, signOut, session, user, rpc, api, confirmSheet, TZ };
+  return { $, h, icon, logoMark, toast, todayStr, parseD, fmtD, addDays, kcal, enabled, login, signup, recover, setNewPassword, signOut, session, user, rpc, api, confirmSheet, TZ };
 })();

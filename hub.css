@@ -162,17 +162,19 @@ dialog.sheet[open] { animation: rise .22s ease-out; }
 /* ---------- halaman Akun ---------- */
 .acc { max-width: 560px; margin: 0 auto; padding: 8px 16px 48px; display: grid; gap: 28px; }
 .greet {
-  display: grid; gap: 6px; padding: 24px 22px 22px; border-radius: 24px;
-  background: var(--warm-bg); border: 1px solid var(--warm-line);
+  display: grid; gap: 6px; padding: 26px 24px 24px; border-radius: 28px;
+  background: linear-gradient(160deg, #FFFFFF 0%, var(--warm-bg) 100%);
+  border: 1px solid var(--warm-line);
+  box-shadow: 0 1px 2px rgba(35, 26, 58, .04), 0 12px 32px rgba(91, 46, 224, .08);
 }
-.greet h2 { font-size: 2rem; font-weight: 800; overflow-wrap: anywhere; color: var(--warm-ink); letter-spacing: -.01em; }
-.greet .muted { color: var(--warm-muted); }
-.greet .hintline { color: var(--warm-accent); font-weight: 600; margin-top: 6px; background: none; padding: 0; border: 0; }
-:root { --warm-bg: #F7F1E6; --warm-line: #EADFCB; --warm-ink: #1F2E2C; --warm-muted: #5B6B68; --warm-accent: #0B8582; }
+.greet h2 { font-size: 2.1rem; font-weight: 800; overflow-wrap: anywhere; color: var(--warm-ink); letter-spacing: -.02em; line-height: 1.15; }
+.greet .muted { color: var(--ink-3); }
+:root { --warm-bg: #ECE6FD; --warm-line: #E4DEF4; --warm-ink: #231A3A; --warm-accent: #5B2EE0; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --warm-bg: #1B2423; --warm-line: #2C3B39; --warm-ink: #F1EDE4; --warm-muted: #A9B8B5; --warm-accent: #4FD1CC; }
+  :root:not([data-theme="light"]) { --warm-bg: #2A2050; --warm-line: #33294F; --warm-ink: #F1ECFF; --warm-accent: #BBA4FF; }
 }
-:root[data-theme="dark"] { --warm-bg: #1B2423; --warm-line: #2C3B39; --warm-ink: #F1EDE4; --warm-muted: #A9B8B5; --warm-accent: #4FD1CC; }
+:root[data-theme="dark"] { --warm-bg: #2A2050; --warm-line: #33294F; --warm-ink: #F1ECFF; --warm-accent: #BBA4FF; }
+.greet .hintline { color: var(--warm-accent); font-weight: 700; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--violet-soft); border: 0; }
 .hintline { margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--violet-soft); color: var(--ink-2); font-size: .92rem; }
 .block { display: grid; gap: 12px; padding-top: 22px; border-top: 2px solid var(--line); }
 .block h3 { font-size: 1.2rem; }
@@ -183,3 +185,24 @@ dialog.sheet[open] { animation: rise .22s ease-out; }
 .chip.ok { background: var(--teal-soft); color: var(--teal); }
 .chip.wait { background: var(--warn-bg); color: var(--warn-ink); padding-left: 12px; }
 .code { font-family: var(--display); font-weight: 800; font-size: 2.6rem; letter-spacing: .28em; padding: 14px 8px 14px 20px; border-radius: 18px; background: var(--violet-soft); color: var(--violet-deep); text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ---------- halaman masuk (kartu hangat) ---------- */
+.auth-card {
+  display: grid; gap: 14px; padding: 28px 24px 24px; border-radius: 28px;
+  background: linear-gradient(160deg, #FFFFFF 0%, var(--warm-bg) 100%);
+  border: 1px solid var(--warm-line); box-shadow: 0 1px 2px rgba(35, 26, 58, .04), 0 14px 36px rgba(91, 46, 224, .10);
+}
+.auth-card h1 { color: var(--warm-ink); }
+.auth-card .muted { color: var(--ink-3); }
+.auth-points { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.auth-points li { padding: 7px 12px; border-radius: 999px; background: var(--violet-soft); color: var(--violet-deep); font-weight: 700; font-size: .84rem; }
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 104px; }
+.pw-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--violet); font-weight: 700; font-size: .88rem; cursor: pointer; padding: 8px 6px; }
+.link-btn { justify-self: end; border: 0; background: none; color: var(--violet); font-weight: 700; font-size: .9rem; cursor: pointer; padding: 4px 2px; }
+.ok { color: var(--teal); font-weight: 600; font-size: .92rem; min-height: 1.3em; line-height: 1.4; }
+#resetBox { display: grid; gap: 14px; }
+
+
+.auth-points { margin-bottom: 8px; }
+.auth-card .tabs { margin-top: 4px; }

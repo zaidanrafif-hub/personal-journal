@@ -9,24 +9,68 @@
   /* ---------- masuk ---------- */
   function setupAuth() {
     $('#authLogo').append(Hub.logoMark());
-    $('#authBtn').textContent = PJT.t('masuk.tombol_masuk', 'Masuk');
-    document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
-      mode = b.dataset.mode;
-      document.querySelectorAll('.tab').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-      $('#authBtn').textContent = mode === 'login' ? PJT.t('masuk.tombol_masuk', 'Masuk') : PJT.t('masuk.tombol_daftar', 'Buat akun dan masuk');
-      $('#pw').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
-      $('#authErr').textContent = '';
-    });
-    $('#authForm').addEventListener('submit', async e => {
+    const f = $('#authForm'), pw = $('#pw'), em = $('#email'), err = $('#authErr'), btn = $('#authBtn');
+    const tabs = document.querySelectorAll('.tab');
+    const setErr = (msg, ok = false) => { err.className = ok ? 'ok' : 'err'; err.textContent = msg || ''; };
+    const setMode = m => {
+      mode = m;
+      const tabMode = m === 'register' ? 'register' : 'login';
+      tabs.forEach(x => { const on = m !== 'forgot' && x.dataset.mode === tabMode; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+      $('#authTabs').hidden = m === 'forgot';
+      $('#pwField').hidden = m === 'forgot';
+      $('#forgotBtn').hidden = m !== 'login';
+      $('#backBtn').hidden = m !== 'forgot';
+      pw.required = m !== 'forgot';
+      pw.autocomplete = m === 'register' ? 'new-password' : 'current-password';
+      btn.textContent = m === 'login' ? PJT.t('masuk.tombol_masuk', 'Masuk')
+        : m === 'register' ? PJT.t('masuk.tombol_daftar', 'Buat akun dan masuk') : 'Kirim tautan reset';
+      setPwVisible(false);
+      setErr('');
+    };
+    const setPwVisible = on => { pw.type = on ? 'text' : 'password'; const t = $('#pwToggle'); t.textContent = on ? 'Sembunyikan' : 'Tampilkan'; t.setAttribute('aria-pressed', String(on)); };
+    tabs.forEach(b => b.onclick = () => setMode(b.dataset.mode));
+    $('#forgotBtn').onclick = () => setMode('forgot');
+    $('#backBtn').onclick = () => setMode('login');
+    $('#pwToggle').onclick = () => setPwVisible(pw.type === 'password');
+    $('#newPwToggle').onclick = () => { const x = $('#newPw'); const on = x.type === 'password'; x.type = on ? 'text' : 'password'; $('#newPwToggle').textContent = on ? 'Sembunyikan' : 'Tampilkan'; };
+
+    f.addEventListener('submit', async e => {
       e.preventDefault();
-      const email = $('#email').value.trim().toLowerCase(), pw = $('#pw').value, err = $('#authErr');
-      if (!email || !pw) { err.textContent = 'Isi email dan kata sandi.'; return; }
-      $('#authBtn').disabled = true; err.textContent = '';
-      const r = mode === 'login' ? await Hub.login(email, pw) : await Hub.signup(email, pw);
-      $('#authBtn').disabled = false;
-      if (!r.ok) { err.textContent = r.msg; return; }
-      $('#pw').value = ''; enter(r.session);
+      const email = em.value.trim().toLowerCase(), p = pw.value;
+      if (!email) { setErr('Isi alamat email dulu.'); return; }
+      if (mode === 'forgot') {
+        btn.disabled = true; const r = await Hub.recover(email); btn.disabled = false;
+        if (!r.ok) { setErr(r.msg); return; }
+        setErr('Kalau email itu terdaftar, tautan reset sudah dikirim. Cek kotak masuk dan folder spam.', true);
+        return;
+      }
+      if (!p) { setErr('Isi kata sandi dulu.'); return; }
+      if (mode === 'register' && p.length < 6) { setErr('Kata sandi kurang dari 6 karakter. Pakai minimal 6 karakter.'); return; }
+      btn.disabled = true; setErr('');
+      const r = mode === 'login' ? await Hub.login(email, p) : await Hub.signup(email, p);
+      btn.disabled = false;
+      if (!r.ok) { setErr(r.msg); return; }
+      pw.value = ''; enter(r.session);
     });
+
+    /* Tautan reset dari email: Supabase mengirim token di hash URL dengan type=recovery */
+    const hp = new URLSearchParams(location.hash.slice(1));
+    if (hp.get('type') === 'recovery' && hp.get('access_token')) showReset(hp.get('access_token'));
+    setMode('login');
+  }
+
+  function showReset(token) {
+    $('#authMain').hidden = true; $('#resetBox').hidden = false;
+    $('#resetForm').onsubmit = async e => {
+      e.preventDefault();
+      const np = $('#newPw').value, box = $('#resetErr');
+      const r = await Hub.setNewPassword(token, np);
+      if (!r.ok) { box.className = 'err'; box.textContent = r.msg; return; }
+      history.replaceState(null, '', location.pathname + location.search);
+      $('#resetBox').hidden = true; $('#authMain').hidden = false;
+      const err = $('#authErr'); err.className = 'ok'; err.textContent = 'Kata sandi sudah diganti. Silakan masuk dengan kata sandi baru.';
+      document.querySelector('.tab[data-mode="login"]').click();
+    };
   }
 
   /* ---------- halaman Akun ---------- */
@@ -50,7 +94,7 @@
     } catch (e) { profile = null; }
     const warn = $('#setupWarn');
     if (!profile) {
-      warn.hidden = false; warn.textContent = 'Data akun Food Log belum siap di database. Minta admin menjalankan migrasi 005_foodlog_hub.sql di Supabase, lalu muat ulang halaman ini.';
+      warn.hidden = false; warn.textContent = 'Data akun belum siap di database. Minta admin menyelesaikan pengaturannya, lalu muat ulang halaman ini.';
       $('#profForm').hidden = true; return;
     }
     warn.hidden = true; $('#profForm').hidden = false;
@@ -94,7 +138,7 @@
     $('#partnerEmail').value = ''; toast('Email pasangan disimpan'); loadPartner();
   });
   $('#partnerClear').onclick = async () => {
-    if (!(await Hub.confirmSheet({ title: 'Lepas pasangan?', body: 'Kalian tidak lagi saling melihat catatan makanan. Catatan tidak dihapus.', confirm: 'Lepas', danger: true }))) return;
+    if (!(await Hub.confirmSheet({ title: 'Lepas pasangan?', body: 'Kalian tidak lagi saling melihat catatan. Catatan tidak dihapus.', confirm: 'Lepas', danger: true }))) return;
     const r = await Hub.rpc('set_partner_by_email', { p_email: '' });
     if (!r.ok) { toast('Belum bisa dilepas. Coba lagi.'); return; }
     toast('Pasangan dilepas'); loadPartner();
@@ -108,11 +152,11 @@
     if (profile.wa_number) {
       box.append(
         h('p', {}, h('span', { class: 'chip ok' }, icon('chat'), 'Tertaut'), ' ', h('strong', { text: 'Nomor •••• ' + profile.wa_number.slice(-4) })),
-        h('p', { class: 'muted small-note', text: 'Kirim makanan ke nomor bot lewat chat atau foto. Contoh: "sarapan roti 2 lembar".' }),
+        h('p', { class: 'muted small-note', text: 'Kirim catatan ke nomor bot lewat chat atau foto. Contoh: "catat air 2 gelas".' }),
         h('div', { class: 'sheet-actions' }, h('button', { class: 'btn quiet', type: 'button', text: 'Putuskan', onclick: unlinkWa })));
       return;
     }
-    box.append(h('p', { class: 'muted small-note', text: 'Tautkan nomor WhatsApp supaya makanan bisa dicatat lewat chat atau foto, tanpa membuka aplikasi.' }));
+    box.append(h('p', { class: 'muted small-note', text: 'Tautkan nomor WhatsApp supaya catatan bisa dikirim lewat chat atau foto, tanpa membuka aplikasi.' }));
     if (code) {
       const left = () => Math.max(0, Math.round((new Date(code.expires_at) - Date.now()) / 1000));
       const timer = h('span', { class: 'muted' });
