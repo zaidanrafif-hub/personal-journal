@@ -1,0 +1,63 @@
+# upgrade.id — Personal Journal workspace
+
+upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memakai sesi Supabase Auth yang sama, tetapi seluruh tabel data modul menggunakan awalan `upgrade_` agar terpisah dari data Personal Journal dan Food Log.
+
+## Modul
+- Beranda: ringkasan tujuan, kebiasaan, dan aktivitas.
+- Tujuan: membuat, mengubah progres, mengarsipkan tujuan.
+- Kebiasaan: membuat rutinitas dan mencatat check-in per tanggal.
+- Kalender: membuka riwayat aktivitas berdasarkan tanggal.
+- Jurnal pribadi: membuat, mengedit, dan menghapus refleksi privat.
+- Program: membuat dan mengelola rencana bertahap; menetapkan satu tujuan utama, membagi rencana ke fase, menambah tugas dengan tenggat dan status selesai, menghubungkan kebiasaan/tujuan yang sudah ada, melihat progres otomatis, serta menulis evaluasi.
+- Analisis & evaluasi: ringkasan check-in dan ekspor JSON.
+- Komunitas: buat komunitas, bagikan kode/tautan undangan, bergabung, lihat daftar anggota, dan kirim pembaruan komunitas. Jurnal, keuangan, Food Log, tujuan, dan kebiasaan tidak dibagikan otomatis.
+- Panduan penggunaan: petunjuk modul, alur pemakaian, status fitur, privasi, dan FAQ.
+
+## Koneksi dan mode data
+- **Terhubung** memakai sesi Supabase Auth Personal Journal dan tabel Supabase.
+- **Pratinjau lokal** menyimpan data contoh/perubahan di localStorage browser ini saja; bukan sinkronisasi akun dan tidak otomatis berpindah perangkat.
+- Konfigurasi aplikasi pada `config.js` sudah mengarah ke project Supabase `database journal` dan menggunakan publishable key. Jangan pernah menaruh secret/service-role key di browser.
+
+## Database
+- Skema upgrade.id sudah dipasang pada project Supabase `database journal`.
+- Delapan tabel baru memakai awalan `upgrade_`; RLS aktif pada semuanya.
+- Kebijakan membatasi akses baris ke pemilik data melalui `auth.uid() = user_id`.
+- Hak akses tabel diberikan kepada `authenticated`; akses `anon` dan `PUBLIC` dicabut.
+- Tidak ada perubahan pada tabel Personal Journal atau Food Log.
+- `schema-complete.sql` adalah sumber skema lengkap untuk reproduksi dan audit.
+
+### Cara kerja progres Program
+- Tugas program dihitung selesai ketika status tugas ditandai selesai.
+- Tujuan terhubung memakai persentase progres dari modul Tujuan.
+- Kebiasaan terhubung memakai konsistensi check-in 7 hari terakhir.
+- Item kebiasaan dan tujuan tidak disalin; data sumber tetap berada di modul asal.
+- Evaluasi program adalah catatan privat pemilik akun.
+
+## Belum aktif
+- Pengingat/notifikasi terjadwal.
+- Partner v1: undangan berbasis email melalui aplikasi email perangkat (`mailto`), persetujuan/penolakan, dan daftar koneksi sudah tersedia. Pengiriman email otomatis dan pengaturan berbagi progres pribadi belum aktif.
+- Pengingat/notifikasi terjadwal belum aktif.
+- Pengujian sinkronisasi lintas perangkat dan alur akun secara end-to-end.
+
+## Pengujian
+Ikuti `tests/manual-test-plan.md`. Status deployment Vercel READY hanya menunjukkan proses build/deploy berhasil, bukan bukti semua alur aplikasi sudah lolos uji.
+
+
+## Keamanan database
+
+Browser role `authenticated` dibatasi pada SELECT, INSERT, UPDATE, dan DELETE yang tetap disaring oleh RLS. Hak `TRUNCATE`, `TRIGGER`, dan `REFERENCES` dicabut dari seluruh tabel `upgrade_*` karena tidak dibutuhkan aplikasi; khususnya TRUNCATE tidak tunduk pada RLS. Perubahan diterapkan melalui migrasi `upgrade_security_privileges_v1`.
+
+
+## Komunitas v1
+- Tabel terpisah: `upgrade_communities`, `upgrade_community_members`, `upgrade_community_posts`.
+- Pemilik membuat dan mengubah detail komunitas melalui UI; anggota bergabung menggunakan kode unik atau tautan yang mengisi kode undangan.
+- Anggota dapat melihat feed kiriman komunitas dan daftar anggota. Hanya anggota terdaftar yang dapat membaca komunitas; pemilik dapat mengubah nama dan deskripsi.
+- Kiriman dibuat oleh akun sendiri; tidak ada akses otomatis ke jurnal, keuangan, Food Log, tujuan, atau kebiasaan.
+- Undangan email dan berbagi progres modul pribadi belum aktif.
+
+
+## Partner v1
+- Menu Partner mendukung undangan berbasis email, daftar partner, undangan masuk/keluar, serta persetujuan/penolakan.
+- Undangan dibuat di database dengan token unik yang berlaku 7 hari; penerima wajib masuk menggunakan email yang diundang.
+- Tombol undang membuat catatan undangan dan membuka aplikasi email perangkat (`mailto`) dengan pesan serta tautan siap kirim. Pengguna tetap menekan tombol Kirim di aplikasi email; pengiriman otomatis memerlukan layanan email/SMTP terkonfigurasi.
+- Koneksi partner tidak otomatis membuka jurnal, keuangan, Food Log, tujuan, atau kebiasaan.

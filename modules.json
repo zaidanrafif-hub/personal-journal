@@ -24,6 +24,14 @@
       "href": "/",
       "icon": "user",
       "color": "var(--teal)"
+    },
+    {
+      "id": "upgrade",
+      "name": "upgrade.id",
+      "desc": "Tujuan, kebiasaan, jurnal, program, komunitas",
+      "href": "/upgrade/",
+      "icon": "sparkle",
+      "color": "var(--teal)"
     }
   ]
 }

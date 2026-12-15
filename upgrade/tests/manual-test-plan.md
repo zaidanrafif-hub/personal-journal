@@ -1,0 +1,87 @@
+# upgrade.id — daftar uji manual
+
+## Identitas & sesi
+- [ ] Tanpa sesi, halaman menampilkan pilihan kembali ke Personal Journal atau pratinjau lokal.
+- [ ] Pratinjau hanya dibuka setelah tombol pratinjau dipilih.
+- [ ] Jika sesi ada tetapi tabel upgrade_* belum tersedia, aplikasi menampilkan pesan error database dan TIDAK membuka data demo.
+- [ ] Masuk ke Personal Journal, buka /upgrade/ tanpa login ulang.
+- [ ] Muat ulang /upgrade/; sesi tetap terbaca.
+- [ ] Keluar dari upgrade.id; sesi Personal Journal ikut keluar.
+- [ ] Akun kedua tidak dapat membaca atau mengubah data akun pertama.
+
+## Tujuan
+- [ ] Buat tujuan, ubah progres, ubah detail, arsipkan.
+- [ ] Tujuan berstatus selesai saat progres 100%.
+- [ ] Tujuan yang diarsipkan tidak menghapus aktivitas historis.
+
+## Kebiasaan & riwayat
+- [ ] Buat kebiasaan.
+- [ ] Tandai selesai untuk tanggal hari ini.
+- [ ] Ubah tanggal ke hari sebelumnya; tandai aktivitas berbeda.
+- [ ] Kembali ke tanggal lama; ubah status check-in.
+- [ ] Pastikan hanya satu log per kebiasaan per tanggal.
+- [ ] Arsipkan kebiasaan; pastikan log lama tetap ada.
+
+## Jurnal
+- [ ] Simpan catatan untuk satu tanggal.
+- [ ] Edit catatan lama.
+- [ ] Simpan lagi untuk tanggal yang sama; tidak membuat duplikat.
+- [ ] Pastikan jurnal tidak pernah tampil di area komunitas.
+
+## Program & analisis
+- [ ] Buat, edit, dan arsipkan program.
+- [ ] Tetapkan satu tujuan utama pada program.
+- [ ] Buat beberapa tahap, misalnya Fondasi, Pengembangan, dan Evaluasi.
+- [ ] Tambahkan tugas ke tahap, isi tenggat, lalu tandai selesai/belum selesai.
+- [ ] Pastikan progres program berubah saat tugas diselesaikan atau dibuka kembali.
+- [ ] Hubungkan kebiasaan yang sudah ada ke program.
+- [ ] Pastikan progres kebiasaan mengikuti jadwal Harian, Hari kerja, atau Mingguan.
+- [ ] Hubungkan tujuan yang sudah ada ke program dan pastikan persentase tujuan terbaca.
+- [ ] Pastikan check-in dari program memperbarui kebiasaan asal, bukan membuat duplikat.
+- [ ] Pastikan tugas, kebiasaan, dan tujuan tampil pada tahap yang tepat.
+- [ ] Lepaskan item dari program; pastikan kebiasaan/tujuan asal tetap ada.
+- [ ] Simpan evaluasi program, muat ulang halaman, dan pastikan catatan tetap ada.
+- [ ] Periksa analisis mingguan setelah check-in dibuat dan diedit.
+- [ ] Ekspor cadangan JSON; periksa file berisi data akun sendiri saja.
+
+## Keamanan & rilis
+- [ ] Role authenticated hanya memiliki SELECT/INSERT/UPDATE/DELETE pada tabel upgrade_*; TRUNCATE, TRIGGER, dan REFERENCES harus ditolak.
+- [ ] RLS aktif pada seluruh tabel upgrade_*.
+- [ ] Pengguna tanpa autentikasi tidak dapat membaca tabel.
+- [ ] Periksa kebijakan RLS dengan dua akun berbeda.
+- [ ] Preview Vercel lolos pemeriksaan visual dan konsol.
+- [ ] Jangan promosikan preview ke produksi sebelum seluruh tes lulus.
+
+
+## Panduan penggunaan
+- [ ] Menu Panduan penggunaan tampil di navigasi desktop dan mobile.
+- [ ] Pencarian panduan menyaring kartu berdasarkan judul dan isi.
+- [ ] Semua tombol Buka mengarah ke modul yang benar.
+- [ ] Status penyimpanan dan batas fitur dijelaskan dengan benar.
+- [ ] FAQ dapat dibuka dan ditutup.
+
+
+## Komunitas v1
+- [ ] Akun A membuat komunitas dengan nama dan deskripsi; komunitas muncul di daftar.
+- [ ] Kode undangan unik tampil dan tombol salin menghasilkan tautan dengan kode yang terisi.
+- [ ] Akun B masuk melalui tautan/kode, mengirim permintaan gabung, dan komunitas muncul di daftar B.
+- [ ] Akun A dan B melihat anggota yang sama serta kiriman komunitas.
+- [ ] Kiriman dari A tampil pada akun B setelah muat ulang; kiriman B tampil pada akun A.
+- [ ] Akun C yang bukan anggota tidak dapat membaca komunitas, anggota, atau kiriman melalui Data API.
+- [ ] Akun bukan pemilik tidak dapat mengubah detail komunitas.
+- [ ] Jurnal pribadi, keuangan, Food Log, tujuan, dan kebiasaan tidak ikut terbuka.
+- [ ] Uji kode salah, input kosong, nama terlalu pendek, dan pengguna yang sudah menjadi anggota.
+- [ ] Uji mode pratinjau: data komunitas hanya lokal dan tidak dianggap tersinkron lintas akun/perangkat.
+
+
+## Partner invitations v1
+- [ ] Desktop sidebar can scroll vertically to every navigation item without scrolling the main page; mobile navigation remains horizontally scrollable.
+- [ ] Signed-in account A enters a valid email and submits; an invitation record is created and the email client opens with recipient, subject, and unique invitation URL.
+- [ ] Sender presses Send in their email client; UI makes clear that email delivery is user-confirmed, not automatic.
+- [ ] Account B signs in using the exact invited email and opens the link; Partner page displays the pending invitation.
+- [ ] Account B accepts; both A and B see the other account in Partner list and sender sees accepted status.
+- [ ] Account B declines; sender sees declined status and no partner connection is created.
+- [ ] Wrong email, self-invitation, duplicate pending invitation, expired token, and invalid token are rejected.
+- [ ] Account C cannot accept an invitation addressed to A/B's email.
+- [ ] RLS blocks direct inserts/updates and only authenticated RPCs create/accept invitations.
+- [ ] No journal, finance, Food Log, goal, or habit data is exposed by partner connection.
