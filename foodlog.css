@@ -166,3 +166,19 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 .rp-tg-err { color: #b42318; margin: 0; }
 
 .mac-extra { margin: 6px 0 0; font-size: .85rem; color: var(--muted, #6b6b7b); }
+
+/* Tab Rapor: dua kolom, satu kolom di HP */
+.rapor-page .rp-page-ctl { display: grid; gap: 8px; margin: 8px 0 4px; }
+.rapor-page .sum-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.rapor-page .sum-tabs button { padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .15); background: transparent; color: inherit; font: inherit; font-size: .9rem; cursor: pointer; }
+.rapor-page .sum-tabs button[aria-pressed="true"] { background: #5B2EE0; border-color: #5B2EE0; color: #fff; }
+.rapor-duo { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 12px; }
+.rapor-duo .rapor { margin-top: 0; }
+@media (min-width: 760px) { .rapor-duo { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+/* Panel AI di form Harian */
+.cm-ai { display: grid; gap: 8px; margin: 10px 0 14px; padding: 14px; border-radius: 16px; background: var(--surface, #fff); }
+.cm-ai p { margin: 0; }
+.cm-ai-text { width: 100%; box-sizing: border-box; resize: vertical; }
+.cm-draft { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(91, 46, 224, .08); }
+.cm-draft-btns { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -77,6 +77,7 @@
   }
 
   function scheduleSave() {
+    if (S.draft && S.draftDate === S.date) { S.dirty = true; S.status = 'Draf belum disimpan'; updateStatus(); return; }
     S.dirty = true; S.status = 'Belum tersimpan'; updateStatus();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, 600);
@@ -165,6 +166,7 @@
     if (S.error) view.append(h('p', { class: 'muted small' }, S.error));
     const fields = visibleFields();
     if (!(S.mod.fields || []).length) { view.append(h('div', { class: 'cm-info' }, 'Modul ini belum punya kolom. Minta admin menambahkannya.')); return; }
+    if (key === 'harian') view.append(parseBox());
     view.append(h('div', { class: 'cm-list' }, fields.map(fieldRow)));
     view.append(h('button', { type: 'button', class: 'btn small cm-arrange', onclick: () => { S.arranging = true; render(); } }, 'Atur kolom saya'));
     view.append(h('p', { class: 'cm-status muted small', id: 'cmStatus', 'aria-live': 'polite' }, S.status));
@@ -172,6 +174,38 @@
   }
 
   /* ---------- atur kolom milik sendiri: tampil/sembunyi dan urutan ---------- */
+  /* ---------- susun draf form harian dari catatan bebas (AI) ---------- */
+  function parseBox() {
+    const ta = h('textarea', { class: 'inp cm-ai-text', rows: '3', maxlength: '2000', 'aria-label': 'Catatan bebas hari ini',
+      placeholder: 'Contoh: pagi rebusan telur 1, arem-arem; siang nasi uduk ayam tempe; tidur malam 00.20-04.00; lari 2 km; air 2 gelas' });
+    const err = h('p', { class: 'muted small rp-tg-err', 'aria-live': 'polite' });
+    const btn = h('button', { type: 'button', class: 'btn small' }, 'Susun dengan AI');
+    btn.onclick = async () => {
+      if (!ta.value.trim()) { err.textContent = 'Tulis catatan dulu.'; return; }
+      btn.disabled = true; btn.textContent = 'Menyusun…'; err.textContent = '';
+      try {
+        const r = await Hub.api('/api/custom-entries?kind=parse', { method: 'POST', body: { text: ta.value } });
+        S.before = { ...S.data }; S.data = { ...S.data, ...(r.data || {}) };
+        S.draft = true; S.draftDate = S.date; S.dirty = false;
+        S.status = 'Draf dari AI. Periksa dulu, lalu tekan Simpan.';
+        render();
+      } catch (e) {
+        err.textContent = e.message; btn.disabled = false; btn.textContent = 'Susun dengan AI';
+      }
+    };
+    const box = h('section', { class: 'cm-ai' },
+      h('p', { class: 'muted small' }, 'Tulis bebas. AI mengisi form di bawah sebagai draf. Tidak ada yang tersimpan sebelum kamu tekan Simpan.'),
+      ta, btn, err);
+    if (S.draft && S.draftDate === S.date) {
+      const save_ = h('button', { type: 'button', class: 'btn small' }, 'Simpan');
+      save_.onclick = () => { S.draft = false; S.before = null; save(); render(); };
+      const undo = h('button', { type: 'button', class: 'btn small ghost' }, 'Buang draf');
+      undo.onclick = () => { S.data = S.before || S.data; S.draft = false; S.before = null; S.status = ''; render(); };
+      box.append(h('div', { class: 'cm-draft' }, h('strong', null, 'Draf dari AI belum tersimpan'), h('div', { class: 'cm-draft-btns' }, save_, undo)));
+    }
+    return box;
+  }
+
   function renderArrange(view) {
     const all = S.mod.fields || [];
     const byKey = new Map(all.map(f => [f.key, f]));

@@ -337,7 +337,13 @@
       return box;
     }
     if (RP.err) { box.append(h('p', { class: 'muted small', text: RP.err })); return box; }
-    const r = Object.assign({ components: [], extra_nutrients: [], focus: [], harian: [], data_notes: [], notes: { catatan: [] }, overall: null, status: null, period: null, coverage: null }, RP.data || {});
+    raporFill(box, RP.data, RP.owner);
+    return box;
+  }
+
+  // Isi rapor (dipakai kartu di Evaluasi dan kolom di tab Rapor)
+  function raporFill(box, data, owner) {
+    const r = Object.assign({ components: [], extra_nutrients: [], focus: [], harian: [], data_notes: [], notes: { catatan: [] }, overall: null, status: null, period: null, coverage: null }, data || {});
     if (r.saved) box.append(h('p', { class: 'muted small', text: TX('fl.rapor_ini_tersimpan_otomatis_saat_periodenya_sel', 'Rapor ini tersimpan otomatis saat periodenya selesai.') }));
     box.append(h('div', { class: 'rp-head' },
       h('p', null, h('strong', { class: 'rp-score', text: r.overall == null ? '–' : String(r.overall) }), h('small', { class: 'muted', text: ' dari 5' }),
@@ -350,7 +356,7 @@
       h('p', { class: 'muted small', text: c.note })))));
     if (r.extra_nutrients && r.extra_nutrients.length) box.append(h('div', { class: 'rp-notes' }, h('strong', { text: TX('fl.gizi_tambahan_rata_rata_per_hari_makan', 'Gizi tambahan, rata-rata per hari makan') }),
       r.extra_nutrients.map(x => h('p', { class: 'muted small', text: `${x.label}: ${x.avg}${x.unit ? ' ' + x.unit : ''}` }))));
-    if (RP.owner === 'me') box.append(targetBlock());
+    if (owner === 'me') box.append(targetBlock());
     if (r.focus.length) box.append(h('div', { class: 'rp-focus' }, h('strong', { text: TX('fl.fokus_periode_berikutnya', 'Fokus periode berikutnya') }),
       r.focus.map(f => h('p', { text: `${f.label}: ${f.tip}` }))));
     if (r.harian && r.harian.length) box.append(h('div', { class: 'rp-notes' }, h('strong', { text: TX('fl.dari_form_harian', 'Dari form harian') }),
@@ -359,6 +365,51 @@
       r.notes.catatan.map(n => h('p', { class: 'muted small', text: `${n.date}: ${n.text}` }))));
     if (r.data_notes.length) box.append(h('ul', { class: 'muted small rp-data' }, r.data_notes.map(t => h('li', { text: t }))));
     return box;
+  }
+
+  // ---------- Tab Rapor: dua kolom (saya dan partner), seperti contoh rapor ----------
+  const RPP = { type: 'week', prev: false, me: null, partner: null, err: null, partnerErr: null, loading: false, tok: 0 };
+  async function loadRaporPair() {
+    const tok = ++RPP.tok;
+    const q = `period=${RPP.type}${RPP.prev ? '&prev=1' : ''}`;
+    RPP.loading = true; RPP.me = null; RPP.partner = null; RPP.err = null; RPP.partnerErr = null; render();
+    const linked = S.partner.status === 'linked';
+    await Promise.all([
+      Hub.api(`/api/rapor?${q}`).then(d => { RPP.me = d; }, e => { RPP.err = e.message; }),
+      linked ? Hub.api(`/api/rapor?${q}&owner=partner`).then(d => { RPP.partner = d; }, e => { RPP.partnerErr = e.message; }) : null
+    ]);
+    if (tok !== RPP.tok) return;
+    RPP.loading = false; render();
+  }
+  function rpSeg(items, cur, onpick, label) {
+    return h('div', { class: 'sum-tabs', role: 'group', 'aria-label': label },
+      items.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(cur === v), onclick: () => { if (cur !== v) onpick(v); } }, t)));
+  }
+  function rpColumn(name, owner, data, err) {
+    const box = h('section', { class: 'rapor' }, h('h3', { text: name }));
+    if (err) { box.append(h('p', { class: 'muted small', text: err })); return box; }
+    if (!data) { box.append(h('p', { class: 'muted small', text: TX('fl.menyusun_rapor', 'Menyusun rapor…') })); return box; }
+    raporFill(box, data, owner);
+    return box;
+  }
+  function raporPage() {
+    const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), TX('fl.kembali', 'Kembali'));
+    const linkedNow = S.partner.status === 'linked';
+    if (!RPP.loading && ((!RPP.me && !RPP.err) || (linkedNow && !RPP.partner && !RPP.partnerErr))) queueMicrotask(loadRaporPair);
+    const ctl = h('div', { class: 'rp-page-ctl' },
+      rpSeg([['day', TX('fl.harian', 'Harian')], ['week', TX('fl.mingguan', 'Mingguan')], ['month', TX('fl.bulanan', 'Bulanan')]], RPP.type,
+        v => { RPP.type = v; loadRaporPair(); }, TX('fl.jenis_rapor', 'Jenis rapor')),
+      rpSeg([[false, TX('fl.berjalan', 'Berjalan')], [true, TX('fl.yang_lalu', 'Yang lalu')]], RPP.prev,
+        v => { RPP.prev = v; loadRaporPair(); }, TX('fl.periode', 'Periode')));
+    const cols = h('div', { class: 'rapor-duo' }, rpColumn(TX('fl.saya', 'Saya'), 'me', RPP.me, RPP.err));
+    if (S.partner.status === 'linked') cols.append(rpColumn(S.partner.name || TX('fl.partner', 'Partner'), 'partner', RPP.partner, RPP.partnerErr));
+    else cols.append(h('section', { class: 'rapor' }, h('h3', { text: TX('fl.partner', 'Partner') }),
+      h('p', { class: 'muted small', text: TX('fl.rapor_partner_belum', 'Partner belum terhubung. Hubungkan lewat halaman Akun untuk melihat rapornya di sini.') })));
+    return h('section', { class: 'mp rapor-page', 'aria-label': TX('fl.rapor_kesehatan', 'Rapor kesehatan') },
+      h('div', { class: 'mp-top' }, back),
+      h('div', { class: 'mp-head' }, h('h2', { text: TX('fl.rapor_kesehatan', 'Rapor kesehatan') }),
+        h('p', { class: 'muted small', text: TX('fl.rapor_dua_kolom', 'Rapor kalian berdampingan, dihitung dari catatan makan dan form harian.') })),
+      ctl, cols);
   }
 
   function evalPage() {
@@ -392,9 +443,10 @@
     view.replaceChildren();
     view.append(h('nav', { class: 'fl-tabs', 'aria-label': TX('fl.bagian', 'Bagian') },
       h('a', { href: '/foodlog', 'aria-current': 'page', text: TX('fl.makan', 'Makan') }),
-      h('a', { href: '/custom?key=harian', text: TX('fl.harian', 'Harian') })));
+      h('a', { href: '/custom?key=harian', text: TX('fl.harian', 'Harian') }),
+      h('a', location.hash === '#rapor' ? { href: '/foodlog#rapor', 'aria-current': 'page', text: TX('fl.rapor', 'Rapor') } : { href: '/foodlog#rapor', text: TX('fl.rapor', 'Rapor') })));
     const fab = $('#fab');
-    fab.hidden = readOnly();
+    fab.hidden = readOnly() || ['#rapor', '#evaluasi', '#harian'].includes(location.hash);
     if (!fab.dataset.ready) { fab.append(icon('plus'), TX('fl.catat_makanan', 'Catat makanan')); fab.onclick = () => openAdd(); fab.dataset.ready = '1'; }
 
     if (readOnly() && S.partner.status !== 'linked') {
@@ -408,6 +460,7 @@
     if (mealNow) { view.append(mealPage(mealNow)); return; }
     if (location.hash === '#evaluasi') { view.append(evalPage()); return; }
     if (location.hash === '#harian') { view.append(harianPage()); return; }
+    if (location.hash === '#rapor') { view.append(raporPage()); return; }
     view.append(calendar());
     if (S.error) { view.append(h('div', { class: 'empty-day' }, h('h3', { text: TX('fl.catatan_belum_bisa_dimuat', 'Catatan belum bisa dimuat') }), h('p', { class: 'muted', text: S.error }), h('button', { class: 'btn small', type: 'button', text: TX('fl.coba_lagi', 'Coba lagi'), onclick: () => load() }))); return; }
     view.append(hero());

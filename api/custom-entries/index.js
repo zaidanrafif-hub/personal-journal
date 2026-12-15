@@ -2,11 +2,13 @@
 /* GET  /api/custom-entries?module_id=<uuid>&date=YYYY-MM-DD   isian sendiri untuk satu hari
    GET  /api/custom-entries?from=YYYY-MM-DD&to=YYYY-MM-DD        isian sendiri semua modul dalam rentang (untuk rekap)
    POST /api/custom-entries   { module_id, date, data }         simpan isian (divalidasi di database, migrasi 007)
+   POST /api/custom-entries?kind=parse   { text }               draf form harian dari catatan bebas (AI, belum disimpan)
    Dibaca dan ditulis dengan token pengguna, jadi aturan akses di database tetap berlaku. */
 const { handler, allow, bodyOf, queryOf, send, authenticate } = require('../../lib/http');
 const supa = require('../../lib/supa');
 const { ApiError } = require('../../lib/errors');
 const { assertDate } = require('../../lib/validate');
+const { draftDaily } = require('../../lib/daily-parse');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,6 +35,12 @@ module.exports = handler(async (req, res) => {
       { token: ctx.token });
     if (!r.ok) throw new ApiError(502, 'Isian belum bisa dimuat.');
     return send(res, 200, { date: q.date, data: (r.json && r.json[0] && r.json[0].data) || {} });
+  }
+
+  // POST ?kind=parse: susun draf form harian dari catatan bebas. Tidak menyimpan apa pun.
+  if (queryOf(req).kind === 'parse') {
+    const pb = bodyOf(req);
+    return send(res, 200, { data: await draftDaily(pb.text) });
   }
 
   const b = bodyOf(req);
