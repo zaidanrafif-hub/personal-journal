@@ -10,7 +10,7 @@ function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 function niceDate(v){return new Date(v+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
 function showToast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
 async function authToken(){
-  if(!window.Hub) throw new Error('Modul autentikasi Personal Journal belum dimuat.');
+  if(typeof Hub==='undefined') throw new Error('Modul autentikasi Personal Journal belum dimuat.');
   session=await Hub.session();
   if(!session) throw new Error('Sesi Personal Journal tidak ditemukan. Masuk kembali melalui aplikasi utama.');
   return session;
@@ -349,7 +349,7 @@ async function startPreview(){
  const db=readDemo();writeDemo(db);await loadAll();showApp(false);
 }
 async function boot(){
- if(!base||!window.Hub){
+ if(!base||typeof Hub==='undefined'){
   $('#gateMsg').textContent='Konfigurasi Personal Journal belum tersedia. Periksa config.js dan hub-core.js.';
   $('#previewModeBtn').hidden=true;return;
  }
