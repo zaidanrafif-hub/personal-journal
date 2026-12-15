@@ -49,7 +49,7 @@ const Hub = (() => {
   const logoMark = () => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     s.setAttribute('viewBox', '0 0 32 32'); s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = '<rect x="3" y="3" width="12.5" height="12.5" rx="4.5" fill="#5B2EE0"/><rect x="16.5" y="3" width="12.5" height="12.5" rx="4.5" fill="#2FA56E"/><rect x="3" y="16.5" width="12.5" height="12.5" rx="4.5" fill="#F2B233"/><rect x="16.5" y="16.5" width="12.5" height="12.5" rx="4.5" fill="#EE6B7B"/>';
+    s.innerHTML = '<rect width="32" height="32" rx="9" fill="#0B8582"/><text x="16" y="22.5" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="17" fill="#F7F1E6">u.</text>';;
     return s;
   };
 
