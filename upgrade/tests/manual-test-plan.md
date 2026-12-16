@@ -112,3 +112,21 @@
 - [ ] Email valid seperti nama@example.com dan nama+tag@example.co.id lolos validasi RPC.
 - [ ] Email tanpa domain/TLD, spasi, atau format rusak ditolak dengan pesan yang jelas.
 - [ ] Undangan hanya bisa diterima oleh akun dengan email yang sama dengan invitee_email.
+
+
+## Penghapusan data dari form edit
+- [ ] Form edit kebiasaan menampilkan Arsipkan dan Hapus permanen.
+- [ ] Hapus kebiasaan menghapus riwayat check-in dan item program terkait sesuai relasi database.
+- [ ] Hapus tujuan menghapus milestone dan item program terkait.
+- [ ] Hapus program menghapus tahapan/item di dalam program, tanpa menghapus kebiasaan atau tujuan asal.
+- [ ] Hapus item program tidak menghapus kebiasaan atau tujuan asal.
+- [ ] Penghapusan jurnal tetap meminta konfirmasi.
+- [ ] Penghapusan data pengguna lain ditolak oleh RLS.
+
+## Dashboard dan analisis Tahap 2–3
+- [ ] Dashboard menampilkan ringkasan check-in tujuh hari.
+- [ ] Kalender dapat berpindah bulan/tahun dan membuka tanggal historis.
+- [ ] Analisis membandingkan tujuh hari terakhir dengan tujuh hari sebelumnya.
+- [ ] Ringkasan bulanan menampilkan target terjadwal dan realisasi.
+- [ ] Evaluasi otomatis hanya menyimpulkan hal yang didukung data.
+- [ ] Data historis setelah edit/hapus tercermin setelah pemuatan ulang.
