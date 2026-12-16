@@ -130,3 +130,10 @@
 - [ ] Ringkasan bulanan menampilkan target terjadwal dan realisasi.
 - [ ] Evaluasi otomatis hanya menyimpulkan hal yang didukung data.
 - [ ] Data historis setelah edit/hapus tercermin setelah pemuatan ulang.
+
+
+## Habit Tracker dan Kalender
+- [ ] Setiap kebiasaan menampilkan ringkasan 7 hari sesuai jadwalnya.
+- [ ] Hari di luar jadwal tidak dihitung sebagai target.
+- [ ] Kalender menampilkan total check-in, hari aktif, dan jurnal pada bulan terpilih.
+- [ ] Tanggal yang dipilih terlihat jelas dan catatan sesuai tanggal tersebut.
