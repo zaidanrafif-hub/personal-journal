@@ -762,6 +762,11 @@
         NUT.list.length ? h('div', { class: 'row2' }, NUT.list.map(x => field(`${x.label}${x.unit ? ' (' + x.unit + ')' : ''}`, exE[x.key]))) : null,
         field(TX('fl.catatan', 'Catatan'), f.notes), it.needs_review ? h('p', { class: 'review-note', text: TX('fl.angka_ini_masih_perkiraan_menyimpan_akan_menanda', 'Angka ini masih perkiraan. Menyimpan akan menandainya sudah dicek.') }) : null, err,
         h('div', { class: 'sheet-actions' }, save,
+          h('button', { class: 'btn ghost', type: 'button', text: TX('fl.hitung_ulang_ai', 'Hitung ulang dengan AI'), onclick: async () => {
+            if (!(await Hub.confirmSheet({ title: TX('fl.hitung_ulang_judul', 'Hitung ulang {nama}?', { nama: it.food_name }), body: TX('fl.hitung_ulang_isi', 'AI membuat perkiraan baru untuk kalori dan makro. Angka lama diganti, dan item ditandai perlu dicek.') }))) return;
+            try { await Hub.api('/api/food-log/' + log.id, { method: 'PUT', body: { items: [{ id: it.id, reestimate: true }] } }); toast(TX('fl.hitung_ulang_selesai', 'Perkiraan baru tersimpan')); close(); await load({ silent: true }); }
+            catch (ex) { toast(ex.message); }
+          } }),
           h('button', { class: 'btn danger', type: 'button', text: TX('fl.hapus_item', 'Hapus item'), onclick: async () => {
             close();
             if (!(await Hub.confirmSheet({ title: TX('fl.hapus_nama', 'Hapus {nama}?', { nama: it.food_name }), body: log.items.length === 1 ? TX('fl.ini_item_terakhir_jadi_catatan_waktu_makannya_ik', 'Ini item terakhir, jadi catatan waktu makannya ikut dihapus.') : TX('fl.item_lain_di_waktu_makan_ini_tidak_berubah', 'Item lain di waktu makan ini tidak berubah.'), confirm: TX('fl.hapus_item', 'Hapus item'), danger: true }))) return;
