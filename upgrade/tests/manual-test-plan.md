@@ -156,3 +156,24 @@
 - [ ] Catatan dan check-in tetap menggunakan tanggal Masehi sebagai penyimpanan utama.
 
 - [ ] Putus koneksi menghapus izin berbagi kedua arah; jika akun tersambung lagi, izin harus diaktifkan ulang secara eksplisit.
+
+
+## Template Ibadah
+- [ ] Klik Tambahkan paket membuka pratinjau isi tanpa menulis data terlebih dahulu.
+- [ ] Item yang sudah ada ditandai dan tidak bisa ditambahkan duplikat.
+- [ ] Item dapat dipilih/dibatalkan satu per satu; Simpan tanpa pilihan menampilkan validasi.
+- [ ] Setelah persetujuan, hanya item terpilih yang tersimpan.
+
+## Program bersama Partner
+- [ ] Dua akun yang terhubung melihat program bersama yang sama.
+- [ ] Kedua akun dapat menambah tugas dan melihat progres yang sama.
+- [ ] Kedua akun dapat menandai tugas selesai/belum selesai.
+- [ ] Putus koneksi menghentikan akses ke program dan tugas bersama.
+- [ ] Akun yang tidak terlibat tidak dapat membaca/mengubah program bersama.
+
+## Pengingat
+- [ ] Buat pengingat dengan waktu valid dan pastikan tersimpan setelah refresh.
+- [ ] Aktif/nonaktif mengubah status tanpa menghapus data.
+- [ ] Hapus pengingat menghilangkan item.
+- [ ] Izin browser dapat diminta melalui tombol; notifikasi muncul saat waktu tiba dan aplikasi terbuka.
+- [ ] Pengingat tidak mengklaim berfungsi ketika browser ditutup.
