@@ -196,7 +196,7 @@ function renderIbadah(){
   const created=String(h.created_at||'').slice(0,10);
   if(created&&date<created)return false;
   if(h.frequency==='Hari kerja'){const day=new Date(date+'T12:00:00').getDay();if(day===0||day===6)return false}
-  return h.frequency!=='Mingguan';
+  return true;
  });
  const totalChecks=ibadahHabits.reduce((sum,h)=>sum+(h.frequency==='Mingguan'?(activeDatesFor(h).length?1:0):activeDatesFor(h).length),0);
  const completedChecks=ibadahHabits.reduce((sum,h)=>sum+(h.frequency==='Mingguan'?(last7.some(date=>isDone(h,date))?1:0):last7.filter(date=>isDone(h,date)).length),0);
