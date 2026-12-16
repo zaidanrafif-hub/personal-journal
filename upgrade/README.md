@@ -6,6 +6,7 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 - Beranda: ringkasan tujuan, kebiasaan, dan aktivitas.
 - Tujuan: membuat, mengubah progres, mengarsipkan tujuan.
 - Kebiasaan: membuat rutinitas dan mencatat check-in per tanggal.
+- Ibadah Journey: mengelola kebiasaan ibadah sebelum, selama, dan setelah Ramadan menggunakan tabel kebiasaan, program, dan riwayat tanggal yang sama. Fase membantu mengelompokkan program; tidak membuat database atau riwayat terpisah.
 - Kalender: membuka riwayat aktivitas berdasarkan tanggal.
 - Jurnal pribadi: membuat, mengedit, dan menghapus refleksi privat.
 - Program: membuat dan mengelola rencana bertahap; menetapkan satu tujuan utama, membagi rencana ke fase, menambah tugas dengan tenggat dan status selesai, menghubungkan kebiasaan/tujuan yang sudah ada, melihat progres otomatis, serta menulis evaluasi.
