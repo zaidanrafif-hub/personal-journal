@@ -192,8 +192,14 @@ function renderIbadah(){
  });
  const done=ibadahHabits.filter(h=>isDone(h,selectedDate)).length;
  const last7=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
- const totalChecks=ibadahHabits.length*7;
- const completedChecks=ibadahHabits.reduce((sum,h)=>sum+last7.filter(date=>isDone(h,date)).length,0);
+ const activeDatesFor=h=>last7.filter(date=>{
+  const created=String(h.created_at||'').slice(0,10);
+  if(created&&date<created)return false;
+  if(h.frequency==='Hari kerja'){const day=new Date(date+'T12:00:00').getDay();if(day===0||day===6)return false}
+  return h.frequency!=='Mingguan';
+ });
+ const totalChecks=ibadahHabits.reduce((sum,h)=>sum+(h.frequency==='Mingguan'?(activeDatesFor(h).length?1:0):activeDatesFor(h).length),0);
+ const completedChecks=ibadahHabits.reduce((sum,h)=>sum+(h.frequency==='Mingguan'?(last7.some(date=>isDone(h,date))?1:0):last7.filter(date=>isDone(h,date)).length),0);
  const weeklyRate=pct(completedChecks,totalChecks);
  const ibadahPrograms=cache.programs.filter(p=>String(p.category||'').toLocaleLowerCase('id-ID').includes('ibadah')||/ramadan|ramadhan/i.test(p.title||''));
  const phases=[
