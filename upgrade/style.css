@@ -264,3 +264,12 @@ body{
 .ibadah-phase .btn{margin-top:8px}
 .ibadah-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 @media(max-width:900px){.ibadah-phase-grid{grid-template-columns:1fr}}
+
+
+/* Delete action and analytics refinements */
+.btn.danger{background:#fff1f0;color:#a52b24;border:1px solid #f0c7c3}
+.btn.danger:hover{background:#ffe4e1}
+.analysis-compare{display:flex;flex-wrap:wrap;gap:12px;margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
+.analysis-compare span{font-size:10px;color:var(--muted)}
+.analysis-compare b{display:block;color:var(--ink);font-size:15px;margin-top:3px}
+.analysis-reflection{font:500 18px/1.5 var(--serif);margin:8px 0}
