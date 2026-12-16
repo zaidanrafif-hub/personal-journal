@@ -96,3 +96,13 @@
 - [ ] Program ibadah tetap memakai tabel program yang sama; tidak membuat salinan atau menghapus kebiasaan.
 - [ ] Data Ibadah Journey tidak membuka data Keuangan atau Food Log.
 - [ ] Tampilan menu di layar kecil dapat digeser secara horizontal dan seluruh menu tetap bisa dijangkau.
+
+
+## Partner management
+- [ ] Undangan terkirim menampilkan status dan masa berlaku; undangan yang melewati expires_at ditampilkan sebagai kedaluwarsa, bukan menunggu.
+- [ ] Pengirim dapat membatalkan undangan pending; undangan tidak lagi dapat diterima setelah dibatalkan.
+- [ ] Penerima dapat melihat undangan masuk dan menerima atau menolak hanya dengan akun email yang dituju.
+- [ ] Pengirim dan penerima melihat koneksi setelah undangan diterima.
+- [ ] Kedua pihak dapat memutus koneksi; tindakan meminta konfirmasi dan tidak menghapus data pribadi.
+- [ ] Salin tautan dan buka aplikasi email dijelaskan sebagai tindakan manual; jangan mengklaim email otomatis terkirim.
+- [ ] Pastikan akses partner tidak membuka data Keuangan, Food Log, jurnal, atau kebiasaan tanpa persetujuan berbagi yang terpisah.
