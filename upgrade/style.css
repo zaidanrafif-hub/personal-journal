@@ -273,3 +273,21 @@ body{
 .analysis-compare span{font-size:10px;color:var(--muted)}
 .analysis-compare b{display:block;color:var(--ink);font-size:15px;margin-top:3px}
 .analysis-reflection{font:500 18px/1.5 var(--serif);margin:8px 0}
+
+
+/* Habit weekly tracking and calendar summaries */
+.habit-detail{padding:12px 0;border-bottom:1px solid var(--line)}
+.habit-detail>.list-row{padding:0;border:0}
+.habit-week{margin:8px 0 0 39px}
+.habit-week .goal-top{margin-bottom:7px}
+.habit-week-days{display:flex;gap:7px;flex-wrap:wrap}
+.habit-week-days span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font-size:9px;color:var(--muted)}
+.habit-week-days span.done{background:var(--violet);border-color:var(--violet);color:#fff}
+.habit-week-days span.scheduled{background:var(--paper)}
+.habit-week-days span.unscheduled{opacity:.35;border-style:dashed}
+.habit-summary{display:flex;align-items:baseline;gap:7px;padding:10px 0;border-bottom:1px solid var(--line)}
+.habit-summary b{font-size:17px}.habit-summary span{font-size:10px;color:var(--muted)}
+.habit-detail-list{display:grid}
+.calendar-summary{margin-bottom:12px}
+.calendar .cal-day.selected{outline:2px solid var(--violet);outline-offset:-3px;border-radius:9px}
+.calendar-legend{font-size:10px;color:var(--muted);margin:12px 0 0}
