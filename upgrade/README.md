@@ -62,3 +62,10 @@ Browser role `authenticated` dibatasi pada SELECT, INSERT, UPDATE, dan DELETE ya
 - Undangan dibuat di database dengan token unik yang berlaku 7 hari; penerima wajib masuk menggunakan email yang diundang.
 - Tombol undang membuat catatan undangan dan membuka aplikasi email perangkat (`mailto`) dengan pesan serta tautan siap kirim. Pengguna tetap menekan tombol Kirim di aplikasi email; pengiriman otomatis memerlukan layanan email/SMTP terkonfigurasi.
 - Koneksi partner tidak otomatis membuka jurnal, keuangan, Food Log, tujuan, atau kebiasaan.
+
+
+## Catatan audit Partner (17 Desember 2026)
+- Audit menemukan pola regex validasi email pada fungsi `upgrade_create_partner_invitation` terlalu banyak escape sehingga alamat email valid gagal lolos uji SQL.
+- Perbaikan disiapkan sebagai migrasi aditif `supabase/migrations/019_upgrade_partner_email_validation.sql` dan diselaraskan pada SQL instalasi `upgrade/partner-invitations-v1.sql` serta `upgrade/schema-complete.sql`.
+- Migrasi belum diterapkan ke Supabase produksi. Jangan menganggap perbaikan aktif sebelum migrasi dijalankan dan RPC diuji dengan akun terautentikasi.
+- Pengiriman undangan masih menggunakan aplikasi email pengguna (`mailto`); belum ada pengiriman email otomatis.
