@@ -106,3 +106,9 @@
 - [ ] Kedua pihak dapat memutus koneksi; tindakan meminta konfirmasi dan tidak menghapus data pribadi.
 - [ ] Salin tautan dan buka aplikasi email dijelaskan sebagai tindakan manual; jangan mengklaim email otomatis terkirim.
 - [ ] Pastikan akses partner tidak membuka data Keuangan, Food Log, jurnal, atau kebiasaan tanpa persetujuan berbagi yang terpisah.
+
+
+## Validasi email undangan Partner
+- [ ] Email valid seperti nama@example.com dan nama+tag@example.co.id lolos validasi RPC.
+- [ ] Email tanpa domain/TLD, spasi, atau format rusak ditolak dengan pesan yang jelas.
+- [ ] Undangan hanya bisa diterima oleh akun dengan email yang sama dengan invitee_email.
