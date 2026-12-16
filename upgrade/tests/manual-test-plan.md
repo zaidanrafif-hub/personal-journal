@@ -137,3 +137,20 @@
 - [ ] Hari di luar jadwal tidak dihitung sebagai target.
 - [ ] Kalender menampilkan total check-in, hari aktif, dan jurnal pada bulan terpilih.
 - [ ] Tanggal yang dipilih terlihat jelas dan catatan sesuai tanggal tersebut.
+
+
+## Partner berbagi progres dengan persetujuan
+- [ ] Koneksi partner tidak otomatis membagikan data.
+- [ ] Pemilik akun dapat memilih berbagi kebiasaan/check-in, tujuan, dan program secara terpisah.
+- [ ] Partner hanya dapat membaca kategori yang diizinkan.
+- [ ] Mencabut izin menghentikan akses baca partner.
+- [ ] Jurnal, keuangan, dan Food Log tidak pernah ikut terbagi.
+- [ ] Data partner tidak ikut masuk ke dashboard, kalender, dan analisis pribadi pemilik akun.
+- [ ] Uji dengan dua akun nyata: izin A ke B dan izin B ke A bersifat independen.
+
+## Template ibadah dan kalender Hijriah
+- [ ] Paket template menambah kebiasaan secara massal tanpa duplikasi.
+- [ ] Kebiasaan template bisa diedit dan dihapus.
+- [ ] Template tilawah tidak menetapkan target halaman.
+- [ ] Kalender menampilkan tanggal Masehi dan Hijriah dengan label estimasi Umm al-Qura.
+- [ ] Catatan dan check-in tetap menggunakan tanggal Masehi sebagai penyimpanan utama.
