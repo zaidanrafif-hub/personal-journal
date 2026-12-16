@@ -84,7 +84,7 @@
 - [ ] Wrong email, self-invitation, duplicate pending invitation, expired token, and invalid token are rejected.
 - [ ] Account C cannot accept an invitation addressed to A/B's email.
 - [ ] RLS blocks direct inserts/updates and only authenticated RPCs create/accept invitations.
-- [ ] No journal, finance, Food Log, goal, or habit data is exposed by partner connection.
+- [ ] Jurnal, keuangan, dan Food Log tidak pernah terbuka melalui koneksi partner; tujuan, kebiasaan, dan program hanya terbaca jika pemilik mengaktifkan izin kategori terkait.
 
 
 ## Ibadah Journey
