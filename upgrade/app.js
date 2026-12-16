@@ -137,14 +137,15 @@ function renderAnalysis(){
  const monthDates=Array.from({length:monthEnd.getDate()},(_,i)=>{const d=new Date(monthStart);d.setDate(i+1);return dayIso(d)});
  const monthDone=monthDates.reduce((n,d)=>n+doneOn(d),0);
  const monthActive=monthDates.filter(d=>doneOn(d)>0).length;
- const monthTarget=cache.habits.reduce((n,h)=>n+monthDates.filter(d=>{
-  if(d>todayIso)return false;
-  const created=String(h.created_at||'').slice(0,10);if(created&&d<created)return false;
-  const weekday=new Date(d+'T12:00:00').getDay();
-  if(h.frequency==='Hari kerja'&&(weekday===0||weekday===6))return false;
-  if(h.frequency==='Mingguan')return weekday===1;
-  return true;
- }).length,0);
+ const monthTarget=cache.habits.reduce((n,h)=>{
+  const created=String(h.created_at||'').slice(0,10);
+  const eligible=monthDates.filter(d=>d<=todayIso&&(!created||d>=created));
+  if(h.frequency==='Mingguan'){
+   const weeks=new Set(eligible.map(d=>{const date=new Date(d+'T12:00:00');date.setDate(date.getDate()-((date.getDay()+6)%7));return dayIso(date)}));
+   return n+weeks.size;
+  }
+  return n+eligible.filter(d=>{const weekday=new Date(d+'T12:00:00').getDay();return h.frequency!=='Hari kerja'||(weekday!==0&&weekday!==6)}).length;
+ },0);
  const completedHabitDays=cache.logs.filter(x=>x.completed&&x.activity_date>=monthDates[0]&&x.activity_date<=todayIso).length;
  const monthProgress=pct(completedHabitDays,monthTarget);
  const max=Math.max(1,...weekDates.map(doneOn));
