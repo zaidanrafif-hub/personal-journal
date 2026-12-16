@@ -84,9 +84,11 @@ function habitWeekSummary(h){
  for(let i=6;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);const iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const created=String(h.created_at||'').slice(0,10);const weekday=d.getDay();const active=(!created||iso>=created);const scheduled=active&&(h.frequency!=='Hari kerja'||(weekday!==0&&weekday!==6));days.push({iso,scheduled,done:isDone(h,iso)})}
  if(h.frequency==='Mingguan'){
   const weeks=new Map();
-  for(const day of days){if(!day.scheduled)continue;const d=new Date(day.iso+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');weeks.set(key,(weeks.get(key)||false)||day.done)}
-  const done=[...weeks.values()].filter(Boolean).length;
-  return {days,eligible:weeks.size,done,rate:pct(done,weeks.size)};
+  for(const day of days){if(!day.scheduled)continue;const d=new Date(day.iso+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const entry=weeks.get(key)||{done:false,first:day.iso};entry.done=entry.done||day.done;weeks.set(key,entry)}
+  const markers=new Set([...weeks.values()].map(x=>x.first));
+  const mapped=days.map(day=>{const week=new Date(day.iso+'T12:00:00');week.setDate(week.getDate()-((week.getDay()+6)%7));const key=[week.getFullYear(),String(week.getMonth()+1).padStart(2,'0'),String(week.getDate()).padStart(2,'0')].join('-');const entry=weeks.get(key);return {...day,scheduled:markers.has(day.iso),done:markers.has(day.iso)&&!!entry?.done}});
+  const done=[...weeks.values()].filter(x=>x.done).length;
+  return {days:mapped,eligible:weeks.size,done,rate:pct(done,weeks.size)};
  }
  const eligible=days.filter(x=>x.scheduled),done=eligible.filter(x=>x.done).length;
  return {days,eligible:eligible.length,done,rate:pct(done,eligible.length)};
@@ -225,14 +227,17 @@ async function loadPartnerData(){
   await Promise.all((partnerData.partners||[]).map(async p=>{
    const incoming=partnerData.shares.find(x=>x.owner_id===p.user_id&&x.partner_id===user.id);
    if(!incoming)return;
-   const progress={habits:[],logs:[],goals:[],programs:[]};
+   const progress={habits:[],logs:[],goals:[],programs:[],items:[]};
    const requests=[];
    if(incoming.share_habits){
     requests.push(Hub.user('/rest/v1/upgrade_habits?select=id,name,frequency,category&user_id=eq.'+p.user_id+'&archived=eq.false&order=created_at.asc').then(r=>{if(!r.ok)throw new Error(r.json?.message||'Gagal membaca kebiasaan partner.');progress.habits=r.json||[]}));
     requests.push(Hub.user('/rest/v1/upgrade_habit_logs?select=habit_id,activity_date,completed&user_id=eq.'+p.user_id+'&activity_date=gte.'+sinceIso).then(r=>{if(!r.ok)throw new Error(r.json?.message||'Gagal membaca check-in partner.');progress.logs=r.json||[]}));
    }
    if(incoming.share_goals)requests.push(Hub.user('/rest/v1/upgrade_goals?select=id,title,progress,status,due_date&user_id=eq.'+p.user_id+'&archived=eq.false').then(r=>{if(!r.ok)throw new Error(r.json?.message||'Gagal membaca tujuan partner.');progress.goals=r.json||[]}));
-   if(incoming.share_programs)requests.push(Hub.user('/rest/v1/upgrade_programs?select=id,title,status&user_id=eq.'+p.user_id+'&archived=eq.false').then(r=>{if(!r.ok)throw new Error(r.json?.message||'Gagal membaca program partner.');progress.programs=r.json||[]}));
+   if(incoming.share_programs){
+    requests.push(Hub.user('/rest/v1/upgrade_programs?select=id,title,status&user_id=eq.'+p.user_id+'&archived=eq.false').then(r=>{if(!r.ok)throw new Error(r.json?.message||'Gagal membaca program partner.');progress.programs=r.json||[]}));
+    requests.push(Hub.user('/rest/v1/upgrade_program_items?select=id,program_id,title,item_type,is_completed&user_id=eq.'+p.user_id+'&archived=eq.false').then(r=>{if(!r.ok)throw new Error(r.json?.message||'Gagal membaca tahapan program partner.');progress.items=r.json||[]}));
+   }
    await Promise.all(requests);partnerData.progress[p.user_id]=progress;
   }));
   if(page==='partner')render();
@@ -250,7 +255,7 @@ function renderPartner(){
   const hasShare=!!(their.share_habits||their.share_goals||their.share_programs);
   const habitRows=(progress.habits||[]).map(h=>{const done=(progress.logs||[]).filter(l=>l.habit_id===h.id&&l.completed).length;return '<div class="partner-progress-line"><span>'+esc(h.name)+'</span><b>'+done+' check-in / 7 hari</b></div>'}).join('');
   const goalRows=(progress.goals||[]).map(g=>'<div class="partner-progress-line"><span>'+esc(g.title)+'</span><b>'+Math.max(0,Math.min(100,Number(g.progress||0)))+'%</b></div>').join('');
-  const programRows=(progress.programs||[]).map(g=>'<div class="partner-progress-line"><span>'+esc(g.title)+'</span><b>'+esc(g.status||'Berjalan')+'</b></div>').join('');
+  const programRows=(progress.programs||[]).map(g=>{const items=(progress.items||[]).filter(x=>x.program_id===g.id),done=items.filter(x=>x.item_type==='task'&&x.is_completed).length,total=items.filter(x=>x.item_type==='task').length;return '<div class="partner-progress-line"><span>'+esc(g.title)+'</span><b>'+(total?done+'/'+total+' tugas':'Program aktif')+'</b></div>'}).join('');
   const shareSummary=hasShare?'<div class="partner-progress"><div class="partner-progress-head"><b>Progres yang dibagikan</b><span class="tag">Izin aktif</span></div><div class="partner-progress-stats">'+(their.share_habits?'<span><b>'+(progress.habits||[]).length+'</b> kebiasaan</span>':'')+(their.share_goals?'<span><b>'+(progress.goals||[]).length+'</b> tujuan</span>':'')+(their.share_programs?'<span><b>'+(progress.programs||[]).length+'</b> program</span>':'')+'</div>'+(habitRows||'')+(goalRows||'')+(programRows||'')+'</div>':'<div class="partner-progress muted-note">Partner belum membagikan progres. Mereka dapat mengaktifkan izin dari akunnya sendiri.</div>';
   return '<article class="partner-card"><div class="partner-row"><span class="partner-avatar">'+esc((p.email||'?').slice(0,1).toUpperCase())+'</span><div class="grow"><b>'+esc(p.email||'Partner')+'</b><small>Terhubung sejak '+new Date(p.connected_at).toLocaleDateString('id-ID',{dateStyle:'medium'})+'</small></div><button class="btn light" type="button" data-partner-remove="'+esc(p.user_id)+'" data-partner-email="'+esc(p.email||'partner')+'">Putuskan</button></div>'+shareSummary+
   '<form class="partner-share-form" data-partner-share="'+esc(p.user_id)+'"><b>Atur data yang kamu bagikan</b><label><input type="checkbox" name="share_habits" '+(own.share_habits?'checked':'')+'> Kebiasaan dan riwayat check-in</label><label><input type="checkbox" name="share_goals" '+(own.share_goals?'checked':'')+'> Tujuan dan progres</label><label><input type="checkbox" name="share_programs" '+(own.share_programs?'checked':'')+'> Program dan tugas</label><div class="partner-share-foot"><small>Semua izin mati secara default. Kamu bisa mencabutnya kapan saja.</small><button class="btn dark" type="submit">Simpan izin berbagi</button></div></form></article>';
