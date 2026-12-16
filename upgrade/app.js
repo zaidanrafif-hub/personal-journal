@@ -59,7 +59,7 @@ async function loadAll(){
   ]);
   cache={...cache,goals:goals||[],habits:habits||[],logs:logs||[],journals:journals||[],programs:programs||[],programItems:programItems||[]};
 }
-function pageTitle(p){return ({beranda:'Beranda',tujuan:'Tujuan',kebiasaan:'Kebiasaan',kalender:'Kalender',jurnal:'Jurnal pribadi',program:'Program',analisis:'Analisis & evaluasi',komunitas:'Komunitas',partner:'Partner',panduan:'Panduan penggunaan'})[p]||'Beranda'}
+function pageTitle(p){return ({beranda:'Beranda',tujuan:'Tujuan',kebiasaan:'Kebiasaan',ibadah:'Ibadah',kalender:'Kalender',jurnal:'Jurnal pribadi',program:'Program',analisis:'Analisis & evaluasi',komunitas:'Komunitas',partner:'Partner',panduan:'Panduan penggunaan'})[p]||'Beranda'}
 function nav(p){page=p;Array.from(document.querySelectorAll('.nav-item')).forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=pageTitle(p);render();if(p==='komunitas')loadCommunityData();if(p==='partner')loadPartnerData()}
 function logsFor(date){return cache.logs.filter(x=>x.activity_date===date)}
 function isDone(h,date){return logsFor(date).some(x=>x.habit_id===h.id&&x.completed)}
@@ -183,10 +183,36 @@ function renderCommunity(){
 }
 
 
+
+function renderIbadah(){
+ const ibadahHabits=cache.habits.filter(h=>{
+  const category=String(h.category||'').toLocaleLowerCase('id-ID');
+  const name=String(h.name||'').toLocaleLowerCase('id-ID');
+  return category.includes('ibadah')||/(salat|sholat|tilawah|alqur|al-qur|puasa|tahajud|sedekah|tarawih|witir|masjid|dzikir|zikir)/i.test(name);
+ });
+ const done=ibadahHabits.filter(h=>isDone(h,selectedDate)).length;
+ const last7=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
+ const totalChecks=ibadahHabits.length*7;
+ const completedChecks=ibadahHabits.reduce((sum,h)=>sum+last7.filter(date=>isDone(h,date)).length,0);
+ const weeklyRate=pct(completedChecks,totalChecks);
+ const ibadahPrograms=cache.programs.filter(p=>String(p.category||'').toLocaleLowerCase('id-ID').includes('ibadah')||/ramadan|ramadhan/i.test(p.title||''));
+ const phases=[
+  {title:'Sebelum Ramadan',kicker:'Persiapan',desc:'Bangun kebiasaan secara bertahap sebelum Ramadan tiba.',examples:'Mulai menjaga salat, membiasakan tilawah, mencoba puasa sunnah, dan menyiapkan target.'},
+  {title:'Selama Ramadan',kicker:'Penguatan',desc:'Catat ibadah Ramadan tanpa membuat riwayat terpisah.',examples:'Puasa, salat wajib, tarawih, witir, tilawah, sedekah, dan refleksi harian.'},
+  {title:'Setelah Ramadan',kicker:'Keberlanjutan',desc:'Pilih kebiasaan baik yang ingin tetap dijaga setelah Ramadan.',examples:'Puasa Syawal, tilawah rutin, salat berjamaah, sedekah, dan evaluasi konsistensi.'}
+ ];
+ return '<div class="hero"><div><p class="eyebrow">IBADAH JOURNEY · SEPANJANG TAHUN</p><h2>Jaga kebiasaan baik, dari persiapan hingga setelah Ramadan.</h2><p>Satu riwayat ibadah untuk semua fase. Catatan harian tetap tersimpan dan bisa dibuka kembali.</p></div><button class="btn dark" data-add="habit">＋ Kebiasaan ibadah</button></div>'+
+ '<div class="grid ibadah-metrics"><article class="card span-4"><div class="metric-label">Ibadah tercatat hari ini</div><div class="metric-value">'+done+'/'+ibadahHabits.length+'</div><div class="metric-foot">Pada '+niceDate(selectedDate)+'</div></article><article class="card span-4"><div class="metric-label">Konsistensi 7 hari</div><div class="metric-value">'+weeklyRate+'%</div><div class="metric-foot">'+completedChecks+' dari '+totalChecks+' check-in yang tersedia</div></article><article class="card span-4"><div class="metric-label">Program ibadah</div><div class="metric-value">'+ibadahPrograms.length+'</div><div class="metric-foot">Program persiapan, Ramadan, atau lanjutan</div></article>'+
+ '<article class="card span-12"><div class="card-head"><div><h3>Perjalanan ibadah</h3><p>Tiga fase, satu perjalanan dan satu riwayat aktivitas.</p></div><span class="tag">Terintegrasi</span></div><div class="ibadah-phase-grid">'+phases.map((phase,i)=>'<section class="ibadah-phase"><p class="eyebrow">FASE 0'+(i+1)+' · '+phase.kicker.toUpperCase()+'</p><h3>'+phase.title+'</h3><p>'+phase.desc+'</p><small>'+phase.examples+'</small><button class="btn light" type="button" data-ibadah-program="'+phase.title+'">＋ Buat program fase ini</button></section>').join('')+'</div><p class="muted-note">Fase di atas membantu mengelompokkan program. Aktivitas harian tetap menggunakan kebiasaan dan kalender yang sama, sehingga riwayat sebelum, selama, dan setelah Ramadan tidak terputus.</p></article>'+
+ '<article class="card span-7"><div class="card-head"><div><h3>Checklist ibadah</h3><p>Centang setelah aktivitas dilakukan. Riwayat tanggal lama tetap bisa diedit.</p></div><input id="ibadahDate" type="date" value="'+selectedDate+'" aria-label="Pilih tanggal ibadah" style="border:1px solid var(--line);border-radius:7px;padding:7px"></div><div class="list">'+(ibadahHabits.length?ibadahHabits.map(h=>habitMarkup(h,selectedDate)).join(''):empty('Belum ada kebiasaan ibadah','Tambahkan kebiasaan dengan kategori “Ibadah” atau nama aktivitas ibadah.'))+'</div><div class="ibadah-actions"><button class="btn dark" data-add="habit">＋ Tambah kebiasaan</button><button class="btn light" data-go="kalender">Buka kalender</button></div></article>'+
+ '<article class="card span-5"><div class="card-head"><div><h3>Program ibadahmu</h3><p>Susun target berdasarkan fase dan rentang tanggal.</p></div><button class="btn light" data-add="program">＋ Program</button></div>'+(ibadahPrograms.length?ibadahPrograms.map(p=>'<div class="goal-row"><div class="goal-top"><div><b>'+esc(p.title)+'</b><br><small>'+(p.start_date?niceDate(p.start_date):'')+(p.end_date?' – '+niceDate(p.end_date):'')+'</small></div><small>'+programProgress(p)+'%</small></div><div class="progress"><span style="width:'+programProgress(p)+'%"></span></div></div>').join(''):empty('Belum ada program ibadah','Buat program persiapan Ramadan, program selama Ramadan, atau program menjaga kebiasaan setelahnya.'))+'</article></div>';
+}
+
 function renderHelp(){
  const topics=[
   {title:'Mulai dari tujuan',text:'Tulis hasil yang ingin dicapai, tentukan tanggal target bila ada, lalu perbarui progres secara berkala.',page:'tujuan',label:'Buka Tujuan'},
   {title:'Bangun kebiasaan',text:'Tambahkan rutinitas, pilih jadwal dan satuan target. Centang aktivitas pada tanggal yang benar.',page:'kebiasaan',label:'Buka Kebiasaan'},
+  {title:'Catat perjalanan ibadah',text:'Kelola kebiasaan ibadah sebelum, selama, dan setelah Ramadan dalam satu riwayat yang berkelanjutan.',page:'ibadah',label:'Buka Ibadah'},
   {title:'Buat program',text:'Tentukan satu tujuan utama, bagi rencana menjadi tahap, tambahkan tugas beserta tenggat, lalu hubungkan kebiasaan yang sudah ada. Progres tugas, tujuan, dan konsistensi kebiasaan dihitung dari catatan yang tersimpan.',page:'program',label:'Buka Program'},
   {title:'Catat refleksi',text:'Jurnal menyimpan suasana hati dan tulisan pribadi berdasarkan tanggal. Jurnal tidak dibagikan ke komunitas.',page:'jurnal',label:'Buka Jurnal'},
   {title:'Lihat riwayat',text:'Pilih tanggal di kalender untuk membuka aktivitas pada hari tersebut. Riwayat yang sudah tercatat tetap tersimpan.',page:'kalender',label:'Buka Kalender'},
@@ -202,7 +228,7 @@ function renderHelp(){
 }
 
 function render(){
- const renderers={beranda:renderHome,tujuan:renderGoals,kebiasaan:renderHabits,kalender:renderCalendar,jurnal:renderJournal,program:renderPrograms,analisis:renderAnalysis,komunitas:renderCommunity,partner:renderPartner,panduan:renderHelp};
+ const renderers={beranda:renderHome,tujuan:renderGoals,kebiasaan:renderHabits,ibadah:renderIbadah,kalender:renderCalendar,jurnal:renderJournal,program:renderPrograms,analisis:renderAnalysis,komunitas:renderCommunity,partner:renderPartner,panduan:renderHelp};
  try{
   const renderer=renderers[page];
   if(typeof renderer!=='function')throw new Error('Halaman "'+page+'" belum memiliki renderer.');
@@ -233,9 +259,9 @@ function openProgramItemModal(programId,id=null){
 function openModal(kind,id=null){
  let item=null, title='', body='';
  if(kind==='goal'){item=cache.goals.find(x=>x.id===id)||{};title=id?'Ubah tujuan':'Tujuan baru';body=field('Nama tujuan','title','text',item.title,'required maxlength="100"')+field('Kategori','category','text',item.category||'Pribadi')+field('Tanggal target','due_date','date',item.due_date||'')+field('Progres (%)','progress','number',item.progress||0,'min="0" max="100"')+'<div class="field"><label>Deskripsi</label><textarea name="description">'+esc(item.description||'')+'</textarea></div>'}
- if(kind==='habit'){item=cache.habits.find(x=>x.id===id)||{};title=id?'Ubah kebiasaan':'Kebiasaan baru';body=field('Nama kebiasaan','name','text',item.name,'required maxlength="100"')+field('Kategori','category','text',item.category||'Pribadi')+'<div class="field"><label>Jadwal</label><select name="frequency"><option '+((item.frequency||'Harian')==='Harian'?'selected':'')+'>Harian</option><option '+(item.frequency==='Hari kerja'?'selected':'')+'>Hari kerja</option><option '+(item.frequency==='Mingguan'?'selected':'')+'>Mingguan</option></select></div>'+field('Target (opsional)','target','number',item.target||'','min="1"')+field('Satuan','unit','text',item.unit||'kali')}
+ if(kind==='habit'){item=cache.habits.find(x=>x.id===id)||{};title=id?'Ubah kebiasaan':'Kebiasaan baru';body=field('Nama kebiasaan','name','text',item.name,'required maxlength="100"')+field('Kategori','category','text',item.category||(page==='ibadah'?'Ibadah':'Pribadi'))+'<div class="field"><label>Jadwal</label><select name="frequency"><option '+((item.frequency||'Harian')==='Harian'?'selected':'')+'>Harian</option><option '+(item.frequency==='Hari kerja'?'selected':'')+'>Hari kerja</option><option '+(item.frequency==='Mingguan'?'selected':'')+'>Mingguan</option></select></div>'+field('Target (opsional)','target','number',item.target||'','min="1"')+field('Satuan','unit','text',item.unit||'kali')}
  if(kind==='journal'){item=cache.journals.find(x=>x.id===id)||{};title=id?'Ubah jurnal':'Tulis jurnal';body=field('Tanggal','entry_date','date',item.entry_date||selectedDate,'required')+'<div class="field"><label>Suasana hati</label><select name="mood"><option>Senang</option><option>Tenang</option><option>Biasa</option><option>Lelah</option><option>Berat</option></select></div><div class="field"><label>Catatan</label><textarea name="content" required maxlength="8000" placeholder="Apa yang kamu pikirkan hari ini?">'+esc(item.content||'')+'</textarea></div>'}
- if(kind==='program'){item=cache.programs.find(x=>x.id===id)||{};title=id?'Ubah program':'Program baru';const goalOptions=cache.goals.map(g=>'<option value="'+g.id+'" '+(item.main_goal_id===g.id?'selected':'')+'>'+esc(g.title)+'</option>').join('');body=field('Nama program','title','text',item.title,'required maxlength="100"')+field('Kategori','category','text',item.category||'Pengembangan diri')+'<div class="field"><label>Tujuan utama (opsional)</label><select name="main_goal_id"><option value="">Pilih tujuan utama</option>'+goalOptions+'</select></div>'+field('Tanggal mulai','start_date','date',item.start_date||isoToday())+field('Tanggal selesai','end_date','date',item.end_date||'')+'<div class="field"><label>Deskripsi</label><textarea name="description">'+esc(item.description||'')+'</textarea></div><div class="field"><label>Evaluasi / hasil yang ingin dicapai</label><textarea name="evaluation" maxlength="3000" placeholder="Apa indikator keberhasilan program ini?">'+esc(item.evaluation||'')+'</textarea></div>'}
+ if(kind==='program'){item=cache.programs.find(x=>x.id===id)||{};title=id?'Ubah program':'Program baru';const goalOptions=cache.goals.map(g=>'<option value="'+g.id+'" '+(item.main_goal_id===g.id?'selected':'')+'>'+esc(g.title)+'</option>').join('');body=field('Nama program','title','text',item.title,'required maxlength="100"')+field('Kategori','category','text',item.category||(page==='ibadah'?'Ibadah':'Pengembangan diri'))+'<div class="field"><label>Tujuan utama (opsional)</label><select name="main_goal_id"><option value="">Pilih tujuan utama</option>'+goalOptions+'</select></div>'+field('Tanggal mulai','start_date','date',item.start_date||isoToday())+field('Tanggal selesai','end_date','date',item.end_date||'')+'<div class="field"><label>Deskripsi</label><textarea name="description">'+esc(item.description||'')+'</textarea></div><div class="field"><label>Evaluasi / hasil yang ingin dicapai</label><textarea name="evaluation" maxlength="3000" placeholder="Apa indikator keberhasilan program ini?">'+esc(item.evaluation||'')+'</textarea></div>'}
  $('#modalTitle').textContent=title;$('#modalEyebrow').textContent=kind.toUpperCase();$('#modalBody').innerHTML=body;const form=$('#modalForm');form.dataset.kind=kind;form.dataset.id=id||'';
  const actions=form.querySelector('.modal-actions');actions.querySelector('[data-item-action]')?.remove();
  if(id){const action=document.createElement('button');action.type='button';action.className='btn light';action.dataset.itemAction='1';action.textContent=kind==='journal'?'Hapus catatan':'Arsipkan';action.addEventListener('click',()=>kind==='journal'?deleteJournal(id):archiveItem(kind,id));actions.prepend(action)}
@@ -297,6 +323,7 @@ function exportBackup(){
 view.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.go){nav(b.dataset.go);return}
+ if(b.dataset.ibadahProgram){openModal('program');const titleField=$('#modalBody [name=title]');const categoryField=$('#modalBody [name=category]');if(titleField)titleField.value=b.dataset.ibadahProgram;if(categoryField)categoryField.value='Ibadah';return}
  if(b.dataset.selectCommunity){selectedCommunityId=b.dataset.selectCommunity;await loadCommunityData();return}
  if(b.dataset.partnerAccept){await handlePartnerDecision('upgrade_accept_partner_invitation',b.dataset.partnerAccept);return}
  if(b.dataset.partnerDecline){await handlePartnerDecision('upgrade_decline_partner_invitation',b.dataset.partnerDecline);return}
@@ -326,7 +353,7 @@ view.addEventListener('submit',async e=>{
  }catch(err){showToast(err.message||'Terjadi kesalahan.')}
 });
 view.addEventListener('input',e=>{if(e.target.id==='helpSearch'){const q=e.target.value.trim().toLowerCase();let n=0;$('[data-help-item]').forEach(card=>{const match=!q||card.dataset.search.includes(q);card.hidden=!match;if(match)n++});$('#helpCount').textContent=n+' panduan cocok'}});
-view.addEventListener('change',e=>{if(e.target.id==='habitDate'){selectedDate=e.target.value;render()}})
+view.addEventListener('change',e=>{if(e.target.id==='habitDate'||e.target.id==='ibadahDate'){selectedDate=e.target.value;render()}})
 $('#modalForm').addEventListener('submit',saveModal);
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)nav(b.dataset.page)});
 $('#logout').onclick=async()=>{try{await Hub.signOut()}catch{};location.href='../index.html'};
