@@ -68,7 +68,7 @@ const analysisHandler = handler(async (req, res) => {
   if (rapor.owner === 'me') {
     const type = ['day', 'week', 'month'].includes(q.period) ? q.period : 'week';
     const p = periodOf(type, q.prev === '1');
-    extra = { conditions: await C.loadConditions(ctx), cycle: await C.cycleNotes(ctx, p.start, p.end) };
+    extra = { conditions: await C.loadConditions(ctx), cycle: await C.cycleNotes(ctx, p.start, p.end), harian: await C.dailyTexts(ctx, p.start, p.end) };
   }
   return send(res, 200, await draftAnalysis(rapor, extra));
 });

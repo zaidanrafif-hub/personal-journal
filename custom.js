@@ -186,7 +186,7 @@
       try {
         const r = await Hub.api('/api/custom-entries?kind=parse', { method: 'POST', body: { text: ta.value } });
         S.before = { ...S.data }; S.data = { ...S.data, ...(r.data || {}) };
-        S.draft = true; S.draftDate = S.date; S.dirty = false;
+        S.draft = true; S.draftDate = S.date; S.dirty = false; S.draftMakan = Array.isArray(r.makan) ? r.makan : [];
         S.status = 'Draf dari AI. Periksa dulu, lalu tekan Simpan.';
         render();
       } catch (e) {
@@ -200,8 +200,21 @@
       const save_ = h('button', { type: 'button', class: 'btn small' }, 'Simpan');
       save_.onclick = () => { S.draft = false; S.before = null; save(); render(); };
       const undo = h('button', { type: 'button', class: 'btn small ghost' }, 'Buang draf');
-      undo.onclick = () => { S.data = S.before || S.data; S.draft = false; S.before = null; S.status = ''; render(); };
+      undo.onclick = () => { S.data = S.before || S.data; S.draft = false; S.before = null; S.draftMakan = []; S.status = ''; render(); };
       box.append(h('div', { class: 'cm-draft' }, h('strong', null, 'Draf dari AI belum tersimpan'), h('div', { class: 'cm-draft-btns' }, save_, undo)));
+    }
+    const makanNow = S.draftMakan || [];
+    if (makanNow.length && S.draftDate === S.date) {
+      const catatMakan = h('button', { type: 'button', class: 'btn small ghost' }, 'Catat makanan ini ke tab Makan');
+      catatMakan.onclick = async () => {
+        catatMakan.disabled = true; catatMakan.textContent = 'Mencatat…';
+        try {
+          await Hub.api('/api/food-log', { method: 'POST', body: { text: makanNow.join(', '), date: S.date } });
+          S.draftMakan = []; toast('Makanan dicatat ke tab Makan.'); render();
+        } catch (e) { toast(e.message); catatMakan.disabled = false; catatMakan.textContent = 'Catat makanan ini ke tab Makan'; }
+      };
+      box.append(h('div', { class: 'cm-draft' }, h('strong', null, 'Makanan yang terbaca (dicatat di tab Makan, bukan di form ini)'),
+        h('p', { class: 'muted small' }, makanNow.join(' · ')), h('div', { class: 'cm-draft-btns' }, catatMakan)));
     }
     return box;
   }

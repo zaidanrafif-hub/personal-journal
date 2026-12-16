@@ -1,30 +1,36 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { sanitize, schema, FIELDS } = require('../lib/daily-parse');
+const { sanitize, sanitizeMakan, schema, FIELDS } = require('../lib/daily-parse');
 
-test('sanitize: hanya kunci form harian, nilai dibatasi', () => {
+test('sanitize: hanya kolom form harian, nilai dibatasi', () => {
   const out = sanitize({
     tidur_malam: ' 00.20-04.00 ', air: 2.4, energi: 9, gula: '1', gorengan: 3,
-    olahraga: 'lari 2 km', hacker: 'x', pagi: '', catatan: null,
+    olahraga: 'lari 2 km', hacker: 'x', minuman: '', catatan: null, pagi: 'nasi uduk',
   });
   assert.deepEqual(out, { tidur_malam: '00.20-04.00', air: 2, gula: '1', olahraga: 'lari 2 km' });
 });
 
 test('sanitize: air dan energi di luar batas dibuang, teks dipotong', () => {
-  const out = sanitize({ air: 25, energi: 0, siang: 'a'.repeat(900) });
+  const out = sanitize({ air: 25, energi: 0, catatan: 'a'.repeat(900) });
   assert.equal(out.air, undefined);
   assert.equal(out.energi, undefined);
-  assert.equal(out.siang.length, 500);
+  assert.equal(out.catatan.length, 500);
 });
 
-test('sanitize: masukan bukan objek menghasilkan draf kosong', () => {
-  assert.deepEqual(sanitize(null), {});
-  assert.deepEqual(sanitize('teks'), {});
+test('makan: daftar makanan dan minuman, maksimal 12 item, kosong dibuang', () => {
+  const list = sanitizeMakan({ makan: ['nasi uduk', '', 'es teh', 5, ...Array.from({ length: 20 }, (_, i) => 'x' + i)] });
+  assert.equal(list[0], 'nasi uduk');
+  assert.equal(list[1], 'es teh');
+  assert.equal(list.length, 12);
+  assert.deepEqual(sanitizeMakan(null), []);
 });
 
-test('skema mencakup semua kunci form harian', () => {
+test('skema: form harian tanpa kolom makan, plus daftar makan', () => {
   const props = Object.keys(schema().properties).sort();
-  assert.deepEqual(props, Object.keys(FIELDS).sort());
-  assert.equal(props.length, 15);
+  assert.deepEqual(props, [...Object.keys(FIELDS), 'makan'].sort());
+  assert.equal(FIELDS.pagi, undefined);
+  assert.equal(FIELDS.siang, undefined);
+  assert.equal(FIELDS.sore_malam, undefined);
+  assert.equal(FIELDS.lainnya, undefined);
 });

@@ -31,3 +31,20 @@ test('analisis: catatan kondisi hanya untuk nama yang diberikan', () => {
   const out = sanitize({ analysis: 'ok', conditions: [{ name: 'Diabetes', note: 'Perlu dibicarakan dengan dokter.' }, { name: 'Lain', note: 'x' }] }, ['Diabetes']);
   assert.deepEqual(out.conditions, [{ name: 'Diabetes', note: 'Perlu dibicarakan dengan dokter.' }]);
 });
+
+test('minuman: "air putih 2 L, es teh 3 botol" -> air 2 L, minuman lain 3 botol', () => {
+  const { drinkMentions } = require('../lib/rapor-data');
+  assert.equal(waterFromText(['air putih 2 L, es teh 3 botol']), 2);
+  assert.equal(waterFromText(['air putih 2 gelas', 'minum air 1 liter']), 1.5);
+  const d = drinkMentions(['air putih 2 L, es teh 3 botol', 'jus mangga']);
+  assert.equal(d.count, 4);
+  assert.ok(d.items.some(x => /es teh/.test(x)));
+  assert.equal(toDaily('2026-12-01', { air: 0, minuman: 'air putih 2 L, es teh 3 botol' }).water_l, 2);
+});
+
+test('analisis: isian harian dan minuman tercatat ikut dikirim (tanpa catatan pasangan)', () => {
+  const { input } = require('../lib/rapor-analysis');
+  const r = input({ period: {}, coverage: {}, components: [] }, { harian: [{ date: '2026-12-01', minuman: 'es teh 3 botol' }] });
+  assert.equal(r.isian_harian.length, 1);
+  assert.equal(r.minuman_tercatat.jumlah, 3);
+});

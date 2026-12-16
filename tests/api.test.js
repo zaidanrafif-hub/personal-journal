@@ -262,7 +262,9 @@ test('API+AI: Gemini sibuk (429) dicoba ulang sekali; gagal terus => 502 ramah; 
     delete process.env.GEMINI_API_KEY;
     const off = await post(be, me, { text: 'bakso 1 mangkuk', date: TODAY });
     assert.equal(off.status, 201);
-    assert.equal(off.json.log.items.find(i => i.food_name === 'Bakso').calories, 345);
+    // Hari yang sama sudah punya bakso dari catatan AI di atas: ambil item yang paling baru dibuat.
+    const baruDibuat = off.json.log.items.filter(i => i.food_name === 'Bakso').sort((x, y) => String(x.created_at).localeCompare(String(y.created_at))).at(-1);
+    assert.equal(baruDibuat.calories, 345);
     const offFoto = await post(be, me, { image: { mimeType: 'image/jpeg', data: JPG.toString('base64') }, date: TODAY });
     assert.equal(offFoto.status, 503);
     assert.match(offFoto.json.error, /AI belum aktif/);
