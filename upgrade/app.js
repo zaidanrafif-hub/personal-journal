@@ -399,7 +399,7 @@ function openProgramItemModal(programId,id=null){
  const syncItemFields=()=>{const selected=$('#modalBody [name=item_type]')?.value||'habit';const habitField=$('#modalBody [name=habit_id]')?.closest('.field');const goalField=$('#modalBody [name=goal_id]')?.closest('.field');const statusField=$('#modalBody [name=is_completed]')?.closest('.field');if(habitField)habitField.hidden=selected!=='habit';if(goalField)goalField.hidden=selected!=='goal';if(statusField)statusField.hidden=selected!=='task';};
  $('#modalBody [name=item_type]')?.addEventListener('change',syncItemFields);syncItemFields();
  const form=$('#modalForm');form.dataset.kind='programItem';form.dataset.id=id||'';form.dataset.programId=programId;
- const actions=form.querySelector('.modal-actions');actions.querySelector('[data-item-action]')?.remove();
+ const actions=form.querySelector('.modal-actions');actions.querySelector('[data-item-action]')?.remove();form.querySelector('.modal-danger-zone')?.remove();
  if(id){
   const action=document.createElement('button');action.type='button';action.className='btn light';action.dataset.itemAction='1';action.textContent='Lepaskan dari program';action.addEventListener('click',()=>archiveItem('programItem',id));actions.prepend(action);
   mountDeleteZone('programItem',id);
@@ -413,7 +413,7 @@ function openModal(kind,id=null){
  if(kind==='journal'){item=cache.journals.find(x=>x.id===id)||{};title=id?'Ubah jurnal':'Tulis jurnal';body=field('Tanggal','entry_date','date',item.entry_date||selectedDate,'required')+'<div class="field"><label>Suasana hati</label><select name="mood"><option>Senang</option><option>Tenang</option><option>Biasa</option><option>Lelah</option><option>Berat</option></select></div><div class="field"><label>Catatan</label><textarea name="content" required maxlength="8000" placeholder="Apa yang kamu pikirkan hari ini?">'+esc(item.content||'')+'</textarea></div>'}
  if(kind==='program'){item=cache.programs.find(x=>x.id===id)||{};title=id?'Ubah program':'Program baru';const goalOptions=cache.goals.map(g=>'<option value="'+g.id+'" '+(item.main_goal_id===g.id?'selected':'')+'>'+esc(g.title)+'</option>').join('');body=field('Nama program','title','text',item.title,'required maxlength="100"')+field('Kategori','category','text',item.category||(page==='ibadah'?'Ibadah':'Pengembangan diri'))+'<div class="field"><label>Tujuan utama (opsional)</label><select name="main_goal_id"><option value="">Pilih tujuan utama</option>'+goalOptions+'</select></div>'+field('Tanggal mulai','start_date','date',item.start_date||isoToday())+field('Tanggal selesai','end_date','date',item.end_date||'')+'<div class="field"><label>Deskripsi</label><textarea name="description">'+esc(item.description||'')+'</textarea></div><div class="field"><label>Evaluasi / hasil yang ingin dicapai</label><textarea name="evaluation" maxlength="3000" placeholder="Apa indikator keberhasilan program ini?">'+esc(item.evaluation||'')+'</textarea></div>'}
  $('#modalTitle').textContent=title;$('#modalEyebrow').textContent=kind.toUpperCase();$('#modalBody').innerHTML=body;const form=$('#modalForm');form.dataset.kind=kind;form.dataset.id=id||'';
- const actions=form.querySelector('.modal-actions');actions.querySelector('[data-item-action]')?.remove();
+ const actions=form.querySelector('.modal-actions');actions.querySelector('[data-item-action]')?.remove();form.querySelector('.modal-danger-zone')?.remove();
  if(id){
   if(kind!=='journal'){
    const action=document.createElement('button');action.type='button';action.className='btn light';action.dataset.itemAction='1';action.textContent='Arsipkan';action.addEventListener('click',()=>archiveItem(kind,id));actions.prepend(action);
@@ -509,7 +509,7 @@ view.addEventListener('click',async e=>{
  if(b.dataset.completeItem){await toggleProgramTask(b.dataset.completeItem);return}
  if(b.dataset.editProgramItem){const item=cache.programItems.find(x=>x.id===b.dataset.editProgramItem);if(item)openProgramItemModal(item.program_id,item.id);return}
  if(b.dataset.check){await toggleHabit(b.dataset.check,b.dataset.date);return}
- if(b.dataset.date){selectedDate=b.dataset.date;nav('kebiasaan');return}
+ if(b.dataset.date){selectedDate=b.dataset.date;if(page==='kalender'){monthCursor=new Date(selectedDate+'T12:00:00');render()}else if(page==='ibadah'){render()}else{nav('kebiasaan')}return}
  if(b.dataset.month){monthCursor.setMonth(monthCursor.getMonth()+Number(b.dataset.month));render();return}
  for(const [key,kind] of [['editGoal','goal'],['editHabit','habit'],['editJournal','journal'],['editProgram','program']])if(b.dataset[key]){editAction(kind,b.dataset[key]);return}
 });
