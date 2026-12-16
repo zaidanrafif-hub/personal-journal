@@ -343,3 +343,31 @@ body{
 .partner-share-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:3px}
 .partner-share-foot small{font-size:9px;color:var(--muted);line-height:1.5}
 @media(max-width:560px){.partner-share-foot{align-items:stretch;flex-direction:column}.partner-share-foot .btn{width:100%;justify-content:center}}
+
+/* Template preview, partner shared programs, and reminders */
+.template-preview-list,.shared-program-tasks,.reminder-list{display:grid;gap:8px}
+.template-preview-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.template-preview-item input,.shared-task-row input{width:17px;height:17px;accent-color:var(--accent)}
+.template-preview-item span,.shared-task-row label{display:grid;gap:3px}
+.template-preview-item small,.reminder-row small{color:var(--muted);font-size:12px}
+.template-preview-item.already-added{opacity:.55;background:var(--surface)}
+.shared-programs-section{margin:16px 0}
+.shared-program-card{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;display:grid;gap:10px}
+.shared-program-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.shared-program-head h3{margin:2px 0 5px}.shared-program-head p{margin:0;color:var(--muted)}
+.shared-program-progress{height:7px;background:var(--surface);border-radius:99px;overflow:hidden}
+.shared-program-progress span{display:block;height:100%;background:var(--accent);border-radius:99px}
+.shared-program-card>small{color:var(--muted)}
+.shared-task-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.shared-task-row label{display:flex;align-items:center;gap:8px;flex:1}
+.shared-task-row .is-complete{text-decoration:line-through;color:var(--muted)}
+.shared-task-form,.shared-program-create,.reminder-create-form{display:grid;gap:10px;margin-top:12px}
+.shared-task-form{grid-template-columns:minmax(0,1fr) auto auto}
+.reminder-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.reminder-time{font:600 22px var(--serif);min-width:65px}
+.reminder-row .grow{display:grid;gap:3px}
+.reminder-summary{margin-bottom:14px}
+.switch{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer}
+.switch input{accent-color:var(--accent);width:18px;height:18px}
+.reminder-permission{font-size:17px!important}
+@media(max-width:700px){.shared-task-form{grid-template-columns:1fr}.shared-program-head{display:block}.reminder-row{gap:8px}.reminder-time{min-width:54px}}
