@@ -43,7 +43,7 @@ declare v_email text; v_id uuid; v_token uuid; v_sender_email text;
 begin
  if auth.uid() is null then raise exception 'Silakan masuk terlebih dahulu.'; end if;
  v_email:=lower(btrim(coalesce(p_email,'')));
- if v_email !~* '^[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}$' then raise exception 'Masukkan alamat email yang valid.'; end if;
+ if v_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then raise exception 'Masukkan alamat email yang valid.'; end if;
  v_sender_email:=lower(coalesce((select auth.jwt()->>'email'),''));
  if v_email=v_sender_email then raise exception 'Kamu tidak bisa mengundang email sendiri.'; end if;
  if exists(select 1 from public.upgrade_partners p join auth.users u on u.id=case when p.inviter_id=auth.uid() then p.partner_id else p.inviter_id end where (p.inviter_id=auth.uid() or p.partner_id=auth.uid()) and lower(u.email)=v_email) then raise exception 'Email ini sudah terhubung sebagai partner.'; end if;
