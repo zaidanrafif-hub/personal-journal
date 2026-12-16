@@ -90,3 +90,11 @@ Dashboard menampilkan ringkasan check-in tujuh hari. Halaman analisis membanding
 - Partner hanya dapat membaca kategori yang diizinkan selama koneksi aktif. RLS pada tabel sumber memeriksa izin sekaligus koneksi yang masih ada; pemutusan koneksi menghentikan akses baca.
 - Jurnal pribadi, Keuangan, dan Food Log tidak termasuk cakupan berbagi.
 - Data partner dimuat terpisah dari cache pribadi agar tidak mencemari dashboard, kalender, dan analisis akun sendiri.
+
+
+## Program bersama dan pengingat
+- Partner yang sudah terhubung dapat membuat program bersama, menambah tugas, menandai penyelesaian, dan melihat persentase progres yang sama.
+- Program bersama dan itemnya hanya dapat diakses dua akun yang terlibat selama koneksi Partner aktif. Pemutusan koneksi menghentikan akses.
+- Pengingat harian dapat dibuat, diaktifkan, dinonaktifkan, dan dihapus. Data pengingat disimpan di Supabase per akun.
+- Notifikasi browser berjalan ketika upgrade.id terbuka. Pengingat tidak dijamin muncul jika browser/tab ditutup; notifikasi latar belakang memerlukan push service dan service worker yang belum disiapkan.
+- Template Ibadah sekarang membuka pratinjau isi paket terlebih dahulu. Pengguna dapat memilih item sebelum menambahkannya.
