@@ -7,7 +7,7 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 - Tujuan: membuat, mengubah progres, mengarsipkan tujuan.
 - Kebiasaan: membuat rutinitas dan mencatat check-in per tanggal.
 - Ibadah Journey: mengelola kebiasaan ibadah sebelum, selama, dan setelah Ramadan menggunakan tabel kebiasaan, program, dan riwayat tanggal yang sama. Fase membantu mengelompokkan program; tidak membuat database atau riwayat terpisah.
-- Kalender: membuka riwayat aktivitas berdasarkan tanggal.
+- Kalender: membuka riwayat aktivitas berdasarkan tanggal, menampilkan tanggal Masehi dan Hijriah (estimasi Umm al-Qura). Tanggal penyimpanan tetap Masehi; awal bulan Hijriah Indonesia dapat berbeda mengikuti rukyat/sidang isbat.
 - Jurnal pribadi: membuat, mengedit, dan menghapus refleksi privat.
 - Program: membuat dan mengelola rencana bertahap; menetapkan satu tujuan utama, membagi rencana ke fase, menambah tugas dengan tenggat dan status selesai, menghubungkan kebiasaan/tujuan yang sudah ada, melihat progres otomatis, serta menulis evaluasi.
 - Analisis & evaluasi: ringkasan check-in dan ekspor JSON.
@@ -36,7 +36,7 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 
 ## Belum aktif
 - Pengingat/notifikasi terjadwal.
-- Partner v1: undangan berbasis email melalui aplikasi email perangkat (`mailto`), persetujuan/penolakan, daftar koneksi, pembatalan undangan, dan pemutusan koneksi tersedia. Pengiriman email otomatis dan pengaturan berbagi progres pribadi belum aktif.
+- Partner: undangan email melalui aplikasi email perangkat (`mailto`), persetujuan/penolakan, daftar koneksi, pembatalan undangan, pemutusan koneksi, serta berbagi progres dengan persetujuan per kategori tersedia. Pengiriman email otomatis belum aktif.
 - Pengingat/notifikasi terjadwal belum aktif.
 - Pengujian sinkronisasi lintas perangkat dan alur akun secara end-to-end.
 
@@ -76,3 +76,17 @@ Form edit untuk kebiasaan, tujuan, program, item program, dan jurnal menyediakan
 
 ## Dashboard dan analisis
 Dashboard menampilkan ringkasan check-in tujuh hari. Halaman analisis membandingkan tujuh hari terakhir dengan periode sebelumnya, menampilkan ringkasan bulanan, target check-in terjadwal, realisasi, dan evaluasi otomatis berbasis data.
+
+
+## Template Ibadah dan Kalender Hijriah
+- Halaman Ibadah menyediakan paket template Ibadah dasar, Sunnah, Ramadan, dan Setelah Ramadan.
+- Penambahan paket melewati pemeriksaan nama untuk mencegah duplikasi. Item tetap berupa kebiasaan biasa yang dapat diedit, diarsipkan, atau dihapus.
+- Tilawah tidak memiliki target halaman bawaan. Template adalah alat bantu pencatatan, bukan penetapan hukum ibadah.
+- Kalender menampilkan tanggal Masehi dan tanggal Hijriah berdasarkan kalender Umm al-Qura browser. Tanggal Hijriah bersifat estimasi dan bukan pengganti keputusan resmi rukyat/sidang isbat Indonesia.
+
+## Berbagi progres Partner
+- Migrasi `020_upgrade_partner_progress_sharing` membuat tabel izin berbagi terpisah dengan pilihan kebiasaan/check-in, tujuan, dan program.
+- Semua izin berbagi default `false`. Setiap pemilik akun mengatur apa yang dibagikan kepada masing-masing partner.
+- Partner hanya dapat membaca kategori yang diizinkan selama koneksi aktif. RLS pada tabel sumber memeriksa izin sekaligus koneksi yang masih ada; pemutusan koneksi menghentikan akses baca.
+- Jurnal pribadi, Keuangan, dan Food Log tidak termasuk cakupan berbagi.
+- Data partner dimuat terpisah dari cache pribadi agar tidak mencemari dashboard, kalender, dan analisis akun sendiri.
