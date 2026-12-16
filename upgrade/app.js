@@ -80,7 +80,13 @@ return '<div class="hero"><div><p class="eyebrow">HARI INI · '+niceDate(isoToda
 function renderGoals(){return '<div class="hero"><div><p class="eyebrow">ARAH & PRIORITAS</p><h2>Tentukan arah, lalu pecah menjadi langkah.</h2><p>Tujuan yang jelas membuat progres lebih mudah dievaluasi.</p></div><button class="btn dark" data-add="goal">＋ Tujuan baru</button></div><div class="grid"><article class="card span-12"><div class="card-head"><div><h3>Semua tujuan</h3><p>Perbarui progres atau arsipkan tujuan yang selesai.</p></div><span class="tag">'+cache.goals.length+' tujuan</span></div>'+(cache.goals.length?cache.goals.map(g=>'<div class="goal-row"><div class="goal-top"><div><b>'+esc(g.title)+'</b><br><small>'+esc(g.description||g.category||'')+'</small></div><div><small>'+Number(g.progress||0)+'%</small> <button class="icon-btn" data-edit-goal="'+g.id+'">⋯</button></div></div><div class="progress"><span style="width:'+Math.min(100,Number(g.progress||0))+'%"></span></div><div class="goal-top" style="margin-top:7px"><small>'+esc(g.category||'Pribadi')+' · '+(g.due_date?'Batas '+niceDate(g.due_date):'Tanpa batas waktu')+'</small><small>'+esc(g.status||'active')+'</small></div></div>').join(''):empty('Belum ada tujuan','Klik “Tujuan baru” untuk menuliskan target pertamamu.'))+'</article></div>'}
 function habitWeekSummary(h){
  const today=new Date(),days=[];
- for(let i=6;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);const iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const created=String(h.created_at||'').slice(0,10);const weekday=d.getDay();const scheduled=(!created||iso>=created)&&(h.frequency!=='Hari kerja'||(weekday!==0&&weekday!==6));days.push({iso,scheduled,done:isDone(h,iso)})}
+ for(let i=6;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);const iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const created=String(h.created_at||'').slice(0,10);const weekday=d.getDay();const active=(!created||iso>=created);const scheduled=active&&(h.frequency!=='Hari kerja'||(weekday!==0&&weekday!==6));days.push({iso,scheduled,done:isDone(h,iso)})}
+ if(h.frequency==='Mingguan'){
+  const weeks=new Map();
+  for(const day of days){if(!day.scheduled)continue;const d=new Date(day.iso+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');weeks.set(key,(weeks.get(key)||false)||day.done)}
+  const done=[...weeks.values()].filter(Boolean).length;
+  return {days,eligible:weeks.size,done,rate:pct(done,weeks.size)};
+ }
  const eligible=days.filter(x=>x.scheduled),done=eligible.filter(x=>x.done).length;
  return {days,eligible:eligible.length,done,rate:pct(done,eligible.length)};
 }
