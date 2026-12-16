@@ -49,13 +49,14 @@ async function api(table,{method='GET',query='',body,prefer='return=representati
  return response.json;
 }
 async function loadAll(){
+  const own='&user_id=eq.'+encodeURIComponent(user.id);
   const [goals,habits,logs,journals,programs,programItems]=await Promise.all([
-    api('upgrade_goals',{query:'?select=*&archived=eq.false&order=created_at.desc'}),
-    api('upgrade_habits',{query:'?select=*&archived=eq.false&order=created_at.desc'}),
-    api('upgrade_habit_logs',{query:'?select=*&order=activity_date.desc'}),
-    api('upgrade_journal_entries',{query:'?select=id,entry_date,mood,content,updated_at&order=entry_date.desc&limit=100'}),
-    api('upgrade_programs',{query:'?select=*&archived=eq.false&order=created_at.desc'}),
-    api('upgrade_program_items',{query:'?select=*&archived=eq.false&order=sort_order.asc,created_at.asc'})
+    api('upgrade_goals',{query:'?select=*&archived=eq.false'+own+'&order=created_at.desc'}),
+    api('upgrade_habits',{query:'?select=*&archived=eq.false'+own+'&order=created_at.desc'}),
+    api('upgrade_habit_logs',{query:'?select=*&user_id=eq.'+encodeURIComponent(user.id)+'&order=activity_date.desc'}),
+    api('upgrade_journal_entries',{query:'?select=id,entry_date,mood,content,updated_at&user_id=eq.'+encodeURIComponent(user.id)+'&order=entry_date.desc&limit=100'}),
+    api('upgrade_programs',{query:'?select=*&archived=eq.false'+own+'&order=created_at.desc'}),
+    api('upgrade_program_items',{query:'?select=*&archived=eq.false'+own+'&order=sort_order.asc,created_at.asc'})
   ]);
   cache={...cache,goals:goals||[],habits:habits||[],logs:logs||[],journals:journals||[],programs:programs||[],programItems:programItems||[]};
 }
@@ -96,24 +97,27 @@ function renderHabits(){
  const cards=summaries.map(({habit:h,stats})=>'<article class="habit-detail"><div class="list-row">'+habitMarkup(h,selectedDate)+'</div><div class="habit-week"><div class="goal-top"><small>7 hari terakhir</small><b>'+stats.done+'/'+stats.eligible+' · '+stats.rate+'%</b></div><div class="habit-week-days">'+stats.days.map(d=>'<span class="'+(d.done?'done':d.scheduled?'scheduled':'unscheduled')+'" title="'+niceDate(d.iso)+'">'+new Date(d.iso+'T12:00:00').toLocaleDateString('id-ID',{weekday:'narrow'})+'</span>').join('')+'</div></div></article>').join('');
  return '<div class="hero"><div><p class="eyebrow">RUTINITAS HARIAN</p><h2>Bangun sistem yang mendukung tujuanmu.</h2><p>Setiap tanggal memiliki catatan sendiri. Riwayat lama tetap bisa dibuka dan diedit.</p></div><button class="btn dark" data-add="habit">＋ Kebiasaan baru</button></div><div class="grid"><article class="card span-8"><div class="card-head"><div><h3>Daftar kebiasaan</h3><p>Catatan untuk '+niceDate(selectedDate)+'.</p></div><input id="habitDate" type="date" value="'+selectedDate+'" style="border:1px solid var(--line);border-radius:7px;padding:7px"></div><div class="habit-summary"><b>'+completed+' dari '+scheduled+'</b><span>check-in terjadwal tercatat dalam 7 hari terakhir</span></div><div class="habit-detail-list">'+(cards||empty('Belum ada kebiasaan','Tambahkan kebiasaan pertamamu.'))+'</div></article><article class="card span-4"><div class="card-head"><h3>Prinsip pencatatan</h3></div><p style="font:18px var(--serif)">Satu hari, satu catatan.</p><p style="font-size:11px;color:var(--muted)">Mengubah tanggal tidak menghapus aktivitas sebelumnya. Kamu bisa kembali ke tanggal mana pun dan memperbaiki catatannya. Analisis akan dihitung ulang dari log yang tersimpan.</p><p style="font-size:11px;color:var(--muted)">Lingkaran terisi menandakan selesai; lingkaran kosong menandakan jadwal yang belum dicatat.</p></article></div>'
 }
+function hijriParts(iso,style='short'){
+ const date=new Date(iso+'T12:00:00');
+ try{
+  const formatter=new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura',{day:'numeric',month:style,year:'numeric'});
+  const parts=formatter.formatToParts(date);
+  return {day:parts.find(x=>x.type==='day')?.value||'',month:parts.find(x=>x.type==='month')?.value||'',year:parts.find(x=>x.type==='year')?.value||'',full:formatter.format(date)};
+ }catch(e){return {day:'',month:'',year:'',full:'Tanggal Hijriah tidak tersedia di browser ini.'}}
+}
 function renderCalendar(){
  const y=monthCursor.getFullYear(),m=monthCursor.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();
  let cells='';
  for(let i=0;i<42;i++){
-  let d,mm=m,yy=y,other=false;
-  if(i<start){d=prev-start+i+1;mm=m-1;other=true}
-  else if(i>=start+days){d=i-start-days+1;mm=m+1;other=true}
-  else d=i-start+1;
-  const date=new Date(yy,mm,d),iso=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
-  const logCount=logsFor(iso).filter(x=>x.completed).length,has=logCount>0||cache.journals.some(x=>x.entry_date===iso);
-  cells+='<button class="cal-day '+(other?'muted ':'')+(iso===isoToday()?'today ':'')+(iso===selectedDate?'selected ':'')+'" data-date="'+iso+'" aria-label="'+niceDate(iso)+', '+logCount+' aktivitas selesai">'+d+(has?'<br><span class="dot"></span>':'')+'</button>';
+  let d,mm=m,other=false;
+  if(i<start){d=prev-start+i+1;mm=m-1;other=true}else if(i>=start+days){d=i-start-days+1;mm=m+1;other=true}else d=i-start+1;
+  const date=new Date(y,mm,d),iso=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  const hijri=hijriParts(iso),logCount=logsFor(iso).filter(x=>x.completed).length,has=logCount>0||cache.journals.some(x=>x.entry_date===iso);
+  cells+='<button class="cal-day '+(other?'muted ':'')+(iso===isoToday()?'today ':'')+(iso===selectedDate?'selected ':'')+'" data-date="'+iso+'" aria-label="'+niceDate(iso)+', '+hijri.full+', '+logCount+' aktivitas selesai"><span class="cal-gregorian">'+d+'</span><small class="cal-hijri">'+esc(hijri.day)+'</small>'+(has?'<span class="dot"></span>':'')+'</button>';
  }
- const prefix=y+'-'+String(m+1).padStart(2,'0');
- const monthLogs=cache.logs.filter(x=>x.completed&&String(x.activity_date).startsWith(prefix));
- const activeDays=new Set(monthLogs.map(x=>x.activity_date)).size;
- const monthJournals=cache.journals.filter(x=>String(x.entry_date).startsWith(prefix)).length;
- const selectedLogs=logsFor(selectedDate).filter(x=>x.completed);
- return '<div class="hero"><div><p class="eyebrow">RIWAYAT & WAKTU</p><h2>Lihat perjalananmu, hari demi hari.</h2><p>Pilih tanggal untuk membuka dan mengedit catatan aktivitas.</p></div></div><div class="grid calendar-summary"><article class="card span-4"><div class="metric-label">Check-in bulan ini</div><div class="metric-value">'+monthLogs.length+'</div></article><article class="card span-4"><div class="metric-label">Hari aktif</div><div class="metric-value">'+activeDays+'</div></article><article class="card span-4"><div class="metric-label">Jurnal tercatat</div><div class="metric-value">'+monthJournals+'</div></article></div><article class="card"><div class="card-head"><div class="month-nav"><button data-month="-1" aria-label="Bulan sebelumnya">‹</button><h3>'+new Date(y,m,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'</h3><button data-month="1" aria-label="Bulan berikutnya">›</button></div><span class="tag">Pilih tanggal</span></div><div class="cal-head">'+['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="calendar">'+cells+'</div><p class="calendar-legend">Titik menandakan ada check-in atau jurnal. Tanggal berbingkai menunjukkan pilihanmu.</p></article><article class="card" style="margin-top:15px"><div class="card-head"><div><h3>Catatan '+niceDate(selectedDate)+'</h3><p>'+selectedLogs.length+' kebiasaan selesai pada tanggal ini.</p></div><button class="btn light" data-go="kebiasaan">Edit aktivitas</button></div><div class="list">'+(cache.habits.length?cache.habits.map(h=>habitMarkup(h,selectedDate)).join(''):empty('Belum ada rutinitas','Tambahkan kebiasaan untuk mulai mencatat.'))+'</div></article>';
+ const prefix=y+'-'+String(m+1).padStart(2,'0'),monthLogs=cache.logs.filter(x=>x.completed&&String(x.activity_date).startsWith(prefix)),activeDays=new Set(monthLogs.map(x=>x.activity_date)).size,monthJournals=cache.journals.filter(x=>String(x.entry_date).startsWith(prefix)).length,selectedLogs=logsFor(selectedDate).filter(x=>x.completed),selectedHijri=hijriParts(selectedDate,'long');
+ const currentHijri=hijriParts(isoToday(),'long');
+ return '<div class="hero"><div><p class="eyebrow">RIWAYAT & WAKTU</p><h2>Lihat perjalananmu, hari demi hari.</h2><p>Pilih tanggal untuk membuka dan mengedit catatan aktivitas.</p></div></div><div class="calendar-dual-date"><div><small>TANGGAL MASEHI</small><b>'+niceDate(selectedDate)+'</b></div><div><small>TANGGAL HIJRIAH</small><b>'+esc(selectedHijri.full)+'</b></div></div><div class="muted-note">Hari ini: '+niceDate(isoToday())+' · '+esc(currentHijri.full)+'. Tanggal Hijriah menggunakan kalender Umm al-Qura sebagai estimasi; penetapan awal bulan di Indonesia dapat berbeda mengikuti keputusan rukyat/sidang isbat.</div><div class="grid calendar-summary"><article class="card span-4"><div class="metric-label">Check-in bulan ini</div><div class="metric-value">'+monthLogs.length+'</div></article><article class="card span-4"><div class="metric-label">Hari aktif</div><div class="metric-value">'+activeDays+'</div></article><article class="card span-4"><div class="metric-label">Jurnal tercatat</div><div class="metric-value">'+monthJournals+'</div></article></div><article class="card"><div class="card-head"><div class="month-nav"><button data-month="-1" aria-label="Bulan sebelumnya">‹</button><h3>'+new Date(y,m,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'</h3><button data-month="1" aria-label="Bulan berikutnya">›</button></div><span class="tag">Masehi + Hijriah</span></div><div class="cal-head">'+['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="calendar calendar-dual">'+cells+'</div><p class="calendar-legend">Angka besar: tanggal Masehi · angka kecil: tanggal Hijriah. Titik menandakan ada check-in atau jurnal.</p></article><article class="card" style="margin-top:15px"><div class="card-head"><div><h3>Catatan '+niceDate(selectedDate)+'</h3><p>'+selectedLogs.length+' kebiasaan selesai pada tanggal ini.</p></div><button class="btn light" data-go="kebiasaan">Edit aktivitas</button></div><div class="list">'+(cache.habits.length?cache.habits.map(h=>habitMarkup(h,selectedDate)).join(''):empty('Belum ada rutinitas','Tambahkan kebiasaan untuk mulai mencatat.'))+'</div></article>';
 }
 function renderJournal(){return '<div class="hero"><div><p class="eyebrow">RUANG PRIBADI</p><h2>Tuliskan hal yang ingin kamu ingat.</h2><p>Jurnal ini hanya dapat dilihat oleh pemilik akun.</p></div><button class="btn dark" data-add="journal">＋ Tulis jurnal</button></div><div class="grid"><article class="card span-12"><div class="card-head"><div><h3>Catatan pribadimu</h3><p>Refleksi tidak dibagikan ke komunitas.</p></div><span class="tag">Privat</span></div>'+(cache.journals.length?cache.journals.map(j=>'<div class="journal-entry"><time>'+niceDate(j.entry_date)+' · '+esc(j.mood||'Refleksi')+'</time><button class="icon-btn" style="float:right" data-edit-journal="'+j.id+'">⋯</button><p>'+esc(j.content)+'</p></div>').join(''):empty('Belum ada tulisan','Mulai dengan refleksi singkat hari ini.'))+'</article></div>'}
 function itemProgress(item){
@@ -207,44 +211,61 @@ function renderAnalysis(){
 function openPartnerEmail(email,token){const inviteUrl=location.origin+location.pathname+'?partner_invite='+encodeURIComponent(token);const subject='Undangan menjadi partner di Personal Journal';const body='Halo! Aku mengundangmu menjadi partner di Personal Journal.\n\nBuka tautan ini, masuk menggunakan email yang menerima undangan, lalu tekan Terima undangan:\n'+inviteUrl+'\n\nJika kamu tidak mengenal undangan ini, abaikan pesan ini.';location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}
 async function handlePartnerDecision(fn,token){try{if(demoMode)throw new Error('Fitur ini membutuhkan akun Personal Journal yang terhubung.');const response=await Hub.user('/rest/v1/rpc/'+fn,{method:'POST',body:{p_token:token}});if(!response.ok)throw new Error(response.json?.message||'Undangan gagal diproses.');const url=new URL(location.href);url.searchParams.delete('partner_invite');history.replaceState({},'',url);showToast(fn.includes('accept')?'Partner berhasil terhubung.':'Undangan ditolak.');await loadPartnerData()}catch(e){showToast(e.message||'Terjadi kesalahan saat memproses undangan.')}}
 async function loadPartnerData(){
- if(demoMode){partnerData={partners:[],sent:[],received:[]};if(page==='partner')render();return}
- try{const response=await Hub.user('/rest/v1/rpc/upgrade_list_partner_data',{method:'POST',body:{}});if(!response.ok)throw new Error(response.json?.message||'Gagal memuat data partner.');partnerData=response.json||{partners:[],sent:[],received:[]};if(page==='partner')render()}
- catch(e){showToast('Partner gagal dimuat: '+e.message)}
+ if(demoMode){partnerData={partners:[],sent:[],received:[],shares:[],progress:{}};if(page==='partner')render();return}
+ try{
+  const response=await Hub.user('/rest/v1/rpc/upgrade_list_partner_data',{method:'POST',body:{}});
+  if(!response.ok)throw new Error(response.json?.message||'Gagal memuat data partner.');
+  partnerData=response.json||{partners:[],sent:[],received:[]};
+  partnerData.shares=[];partnerData.progress={};
+  const shareResponse=await Hub.user('/rest/v1/upgrade_partner_shares?select=*&or=(owner_id.eq.'+user.id+',partner_id.eq.'+user.id+')');
+  if(!shareResponse.ok)throw new Error(shareResponse.json?.message||'Gagal memuat izin berbagi partner.');
+  partnerData.shares=shareResponse.json||[];
+  const since=new Date();since.setDate(since.getDate()-6);
+  const sinceIso=[since.getFullYear(),String(since.getMonth()+1).padStart(2,'0'),String(since.getDate()).padStart(2,'0')].join('-');
+  await Promise.all((partnerData.partners||[]).map(async p=>{
+   const incoming=partnerData.shares.find(x=>x.owner_id===p.user_id&&x.partner_id===user.id);
+   if(!incoming)return;
+   const progress={habits:[],logs:[],goals:[],programs:[]};
+   const requests=[];
+   if(incoming.share_habits){
+    requests.push(Hub.user('/rest/v1/upgrade_habits?select=id,name,frequency,category&user_id=eq.'+p.user_id+'&archived=eq.false&order=created_at.asc').then(r=>{if(!r.ok)throw new Error(r.json?.message||'Gagal membaca kebiasaan partner.');progress.habits=r.json||[]}));
+    requests.push(Hub.user('/rest/v1/upgrade_habit_logs?select=habit_id,activity_date,completed&user_id=eq.'+p.user_id+'&activity_date=gte.'+sinceIso).then(r=>{if(!r.ok)throw new Error(r.json?.message||'Gagal membaca check-in partner.');progress.logs=r.json||[]}));
+   }
+   if(incoming.share_goals)requests.push(Hub.user('/rest/v1/upgrade_goals?select=id,title,progress,status,due_date&user_id=eq.'+p.user_id+'&archived=eq.false').then(r=>{if(!r.ok)throw new Error(r.json?.message||'Gagal membaca tujuan partner.');progress.goals=r.json||[]}));
+   if(incoming.share_programs)requests.push(Hub.user('/rest/v1/upgrade_programs?select=id,title,status&user_id=eq.'+p.user_id+'&archived=eq.false').then(r=>{if(!r.ok)throw new Error(r.json?.message||'Gagal membaca program partner.');progress.programs=r.json||[]}));
+   await Promise.all(requests);partnerData.progress[p.user_id]=progress;
+  }));
+  if(page==='partner')render();
+ }catch(e){showToast('Partner gagal dimuat: '+e.message)}
 }
 function partnerStatus(s,expiresAt){if(s==='pending'&&expiresAt&&new Date(expiresAt).getTime()<Date.now())return 'expired';return ({pending:'Menunggu jawaban',accepted:'Diterima',declined:'Ditolak',cancelled:'Dibatalkan',expired:'Kedaluwarsa'})[s]||s}
 function renderPartner(){
  const inviteToken=new URLSearchParams(location.search).get('partner_invite')||'';
  const incoming=partnerData.received.filter(x=>partnerStatus(x.status,x.expires_at)==='pending');
  const sent=partnerData.sent.filter(x=>partnerStatus(x.status,x.expires_at)==='pending');
- const partnerRows=partnerData.partners.length?partnerData.partners.map(p=>'<div class="partner-row"><span class="partner-avatar">'+esc((p.email||'?').slice(0,1).toUpperCase())+'</span><div class="grow"><b>'+esc(p.email||'Partner')+'</b><small>Terhubung sejak '+new Date(p.connected_at).toLocaleDateString('id-ID',{dateStyle:'medium'})+'</small></div><button class="btn light" type="button" data-partner-remove="'+esc(p.user_id)+'" data-partner-email="'+esc(p.email||'partner')+'">Putuskan</button></div>').join(''):'<div class="empty"><strong>Belum ada partner terhubung</strong>Undang rekan melalui email untuk mulai menghubungkan akun.</div>';
+ const partnerRows=partnerData.partners.length?partnerData.partners.map(p=>{
+  const own=partnerData.shares.find(x=>x.owner_id===user.id&&x.partner_id===p.user_id)||{};
+  const their=partnerData.shares.find(x=>x.owner_id===p.user_id&&x.partner_id===user.id)||{};
+  const progress=partnerData.progress[p.user_id]||{};
+  const hasShare=!!(their.share_habits||their.share_goals||their.share_programs);
+  const habitRows=(progress.habits||[]).map(h=>{const done=(progress.logs||[]).filter(l=>l.habit_id===h.id&&l.completed).length;return '<div class="partner-progress-line"><span>'+esc(h.name)+'</span><b>'+done+' check-in / 7 hari</b></div>'}).join('');
+  const goalRows=(progress.goals||[]).map(g=>'<div class="partner-progress-line"><span>'+esc(g.title)+'</span><b>'+Math.max(0,Math.min(100,Number(g.progress||0)))+'%</b></div>').join('');
+  const programRows=(progress.programs||[]).map(g=>'<div class="partner-progress-line"><span>'+esc(g.title)+'</span><b>'+esc(g.status||'Berjalan')+'</b></div>').join('');
+  const shareSummary=hasShare?'<div class="partner-progress"><div class="partner-progress-head"><b>Progres yang dibagikan</b><span class="tag">Izin aktif</span></div><div class="partner-progress-stats">'+(their.share_habits?'<span><b>'+(progress.habits||[]).length+'</b> kebiasaan</span>':'')+(their.share_goals?'<span><b>'+(progress.goals||[]).length+'</b> tujuan</span>':'')+(their.share_programs?'<span><b>'+(progress.programs||[]).length+'</b> program</span>':'')+'</div>'+(habitRows||'')+(goalRows||'')+(programRows||'')+'</div>':'<div class="partner-progress muted-note">Partner belum membagikan progres. Mereka dapat mengaktifkan izin dari akunnya sendiri.</div>';
+  return '<article class="partner-card"><div class="partner-row"><span class="partner-avatar">'+esc((p.email||'?').slice(0,1).toUpperCase())+'</span><div class="grow"><b>'+esc(p.email||'Partner')+'</b><small>Terhubung sejak '+new Date(p.connected_at).toLocaleDateString('id-ID',{dateStyle:'medium'})+'</small></div><button class="btn light" type="button" data-partner-remove="'+esc(p.user_id)+'" data-partner-email="'+esc(p.email||'partner')+'">Putuskan</button></div>'+shareSummary+
+  '<form class="partner-share-form" data-partner-share="'+esc(p.user_id)+'"><b>Atur data yang kamu bagikan</b><label><input type="checkbox" name="share_habits" '+(own.share_habits?'checked':'')+'> Kebiasaan dan riwayat check-in</label><label><input type="checkbox" name="share_goals" '+(own.share_goals?'checked':'')+'> Tujuan dan progres</label><label><input type="checkbox" name="share_programs" '+(own.share_programs?'checked':'')+'> Program dan tugas</label><div class="partner-share-foot"><small>Semua izin mati secara default. Kamu bisa mencabutnya kapan saja.</small><button class="btn dark" type="submit">Simpan izin berbagi</button></div></form></article>';
+ }).join(''):'<div class="empty"><strong>Belum ada partner terhubung</strong>Undang rekan melalui email untuk mulai menghubungkan akun.</div>';
  const receivedRows=partnerData.received.length?partnerData.received.map(x=>{const status=partnerStatus(x.status,x.expires_at);return '<div class="partner-invite-row"><div class="grow"><b>'+esc(x.email||'Partner')+'</b><small>'+(status==='pending'?'Mengundangmu':partnerStatus(status))+' · '+new Date(x.created_at).toLocaleDateString('id-ID',{dateStyle:'medium'})+'</small></div>'+(status==='pending'?'<button class="btn dark" type="button" data-partner-accept="'+esc(x.token)+'">Terima</button><button class="btn light" type="button" data-partner-decline="'+esc(x.token)+'">Tolak</button>':'<span class="tag">'+partnerStatus(status)+'</span>')+'</div>'}).join(''):'<div class="muted-note">Tidak ada undangan masuk.</div>';
  const sentRows=partnerData.sent.length?partnerData.sent.map(x=>{const status=partnerStatus(x.status,x.expires_at);return '<div class="partner-invite-row"><div class="grow"><b>'+esc(x.email)+'</b><small>'+partnerStatus(status)+' · '+new Date(x.created_at).toLocaleDateString('id-ID',{dateStyle:'medium'})+'</small></div>'+(status==='pending'?'<button class="btn light" type="button" data-partner-resend="'+esc(x.token)+'" data-partner-email="'+esc(x.email)+'">Buka email</button><button class="btn light" type="button" data-partner-copy="'+esc(x.token)+'">Salin tautan</button><button class="btn light" type="button" data-partner-cancel="'+esc(x.id)+'">Batalkan</button>':'<span class="tag">'+partnerStatus(status)+'</span>')+'</div>'}).join(''):'<div class="muted-note">Belum ada undangan yang dikirim.</div>';
  const linkInvite=partnerData.received.find(x=>String(x.token)===inviteToken&&partnerStatus(x.status,x.expires_at)==='pending');
- return '<div class="hero"><div><p class="eyebrow">KONEKSI PRIBADI</p><h2>Bangun progres bersama partner.</h2><p>Undang rekan dengan email mereka. Koneksi baru aktif setelah penerima masuk dan menyetujui undangan.</p></div></div>'+
+ return '<div class="hero"><div><p class="eyebrow">KONEKSI PRIBADI</p><h2>Bangun progres bersama partner.</h2><p>Undang rekan dengan email mereka. Koneksi aktif setelah penerima menyetujui undangan. Berbagi progres selalu membutuhkan persetujuan terpisah.</p></div></div>'+
  (inviteToken?'<article class="card partner-invite-banner"><b>Undangan partner tersedia</b><p>'+(linkInvite?'Undangan ini ditujukan untuk akun '+esc(user.email)+'.':'Pastikan kamu masuk menggunakan email yang menerima undangan.')+'</p>'+(linkInvite?'<button class="btn dark" type="button" data-partner-accept="'+esc(inviteToken)+'">Terima undangan</button>':'')+'</article>':'')+
  '<div class="grid partner-grid"><article class="card span-7"><div class="card-head"><div><h3>Partner saya</h3><p>'+partnerData.partners.length+' akun terhubung</p></div><span class="tag">'+partnerData.partners.length+' aktif</span></div><div class="partner-list">'+partnerRows+'</div>'+
  '<form class="partner-invite-form" data-partner-invite><h3>Undang partner melalui email</h3><p>Masukkan email yang digunakan rekan untuk akun Personal Journal.</p><label for="partnerEmail">Alamat email partner</label><input id="partnerEmail" name="email" type="email" autocomplete="email" placeholder="nama@email.com" required maxlength="254"><button class="btn dark" type="submit">Buat undangan email</button><small>Undangan disimpan di akunmu. Aplikasi email akan terbuka dengan pesan siap kirim; kamu tetap perlu menekan Kirim di aplikasi email.</small></form></article>'+
- '<article class="card span-5"><div class="card-head"><div><h3>Undangan masuk</h3><p>Persetujuan dari rekanmu</p></div><span class="tag">'+incoming.length+' menunggu</span></div><div class="partner-list">'+(receivedRows||'<div class="muted-note">Tidak ada undangan masuk.</div>')+'</div></article></div>'+
+ '<article class="card span-5"><div class="card-head"><div><h3>Undangan masuk</h3><p>Persetujuan dari rekanmu</p></div><span class="tag">'+incoming.length+' menunggu</span></div><div class="partner-list">'+receivedRows+'</div></article></div>'+
  '<article class="card partner-sent-card"><div class="card-head"><div><h3>Undangan terkirim</h3><p>Pantau status undangan yang kamu kirim.</p></div><span class="tag">'+sent.length+' menunggu</span></div><div class="partner-list">'+sentRows+'</div></article>'+
- '<p class="partner-privacy">Privasi: terhubung sebagai partner belum otomatis membuka jurnal, keuangan, Food Log, tujuan, atau kebiasaan. Pengaturan berbagi progres akan dibuat terpisah.</p>';
+ '<p class="partner-privacy">Privasi: jurnal pribadi, keuangan, Food Log, dan komunitas tidak dibagikan melalui Partner. Setiap akun mengatur izin berbagi masing-masing; mencabut izin akan menghentikan akses progres berikutnya.</p>';
 }
-
-async function loadCommunityData(){
- try{
-  const memberships=await api('upgrade_community_members',{query:'?select=community_id,user_id,role,joined_at&user_id=eq.'+encodeURIComponent(user.id)+'&order=joined_at.desc'});
-  const ids=(memberships||[]).map(x=>x.community_id);
-  let communities=[];if(ids.length)communities=await api('upgrade_communities',{query:'?select=id,owner_id,name,description,join_code,created_at&id=in.('+ids.join(',')+')&order=created_at.desc'});
-  cache.communities=(communities||[]).map(c=>({...c,my_role:memberships.find(m=>m.community_id===c.id)?.role||'member'}));
-  if(!selectedCommunityId||!cache.communities.some(c=>c.id===selectedCommunityId))selectedCommunityId=cache.communities[0]?.id||null;
-  if(selectedCommunityId){const [members,posts]=await Promise.all([
-   api('upgrade_community_members',{query:'?select=user_id,role,joined_at&community_id=eq.'+encodeURIComponent(selectedCommunityId)+'&order=joined_at.asc'}),
-   api('upgrade_community_posts',{query:'?select=id,community_id,author_id,content,created_at&community_id=eq.'+encodeURIComponent(selectedCommunityId)+'&order=created_at.desc&limit=40'})]);
-   cache.communityMembers=members||[];cache.communityPosts=posts||[];
-  }else{cache.communityMembers=[];cache.communityPosts=[]}
-  if(page==='komunitas')render();
- }catch(e){showToast('Komunitas gagal dimuat: '+e.message)}
-}
-function communityCard(c){return '<button type="button" class="community-choice '+(c.id===selectedCommunityId?'selected':'')+'" data-select-community="'+c.id+'"><b>'+esc(c.name)+'</b><small>'+esc(c.description||'Tanpa deskripsi')+'</small><span class="tag">'+(c.my_role==='owner'?'Pemilik':'Anggota')+'</span></button>'}
 function renderCommunity(){
  const invitedCode=new URLSearchParams(location.search).get('join')||'';
  const active=cache.communities.find(c=>c.id===selectedCommunityId);
@@ -265,33 +286,55 @@ function renderCommunity(){
 
 
 
+const IBADAH_TEMPLATES={
+ dasar:[
+  ['Salat Subuh','Harian'],['Salat Zuhur','Harian'],['Salat Asar','Harian'],['Salat Magrib','Harian'],['Salat Isya','Harian'],['Tilawah Al-Qur’an','Harian'],['Dzikir pagi','Harian'],['Dzikir petang','Harian']
+ ],
+ sunnah:[
+  ['Salat Dhuha','Harian'],['Salat Rawatib','Harian'],['Salat Witir','Harian'],['Salat Tahajud','Mingguan'],['Puasa sunnah','Mingguan'],['Sedekah','Mingguan']
+ ],
+ ramadan:[
+  ['Puasa Ramadan','Harian'],['Salat Tarawih','Harian'],['Salat Witir','Harian'],['Sahur','Harian'],['Tilawah Al-Qur’an','Harian'],['Sedekah','Harian'],['Doa dan dzikir','Harian']
+ ],
+ lanjutan:[
+  ['Puasa Syawal','Mingguan'],['Tilawah Al-Qur’an','Harian'],['Salat Dhuha','Harian'],['Salat Witir','Harian'],['Sedekah','Mingguan'],['Silaturahmi','Mingguan']
+ ]
+};
+async function applyIbadahTemplate(pack){
+ const entries=IBADAH_TEMPLATES[pack];if(!entries)return;
+ const existing=new Set(cache.habits.map(h=>String(h.name||'').trim().toLocaleLowerCase('id-ID')));
+ const fresh=entries.filter(([name])=>!existing.has(name.toLocaleLowerCase('id-ID')));
+ if(!fresh.length){showToast('Semua kebiasaan dalam paket ini sudah ada.');return}
+ const label=({dasar:'Ibadah dasar harian',sunnah:'Ibadah sunnah',ramadan:'Ramadan',lanjutan:'Setelah Ramadan'})[pack];
+ if(!confirm('Tambahkan '+fresh.length+' kebiasaan dari paket '+label+'? Data yang sudah ada tidak akan digandakan.'))return;
+ try{
+  await api('upgrade_habits',{method:'POST',body:fresh.map(([name,frequency])=>({user_id:user.id,name,category:'Ibadah',frequency,target:null,unit:'kali',archived:false}))});
+  await loadAll();render();showToast('Paket '+label+' berhasil ditambahkan.');
+ }catch(e){showToast(e.message||'Gagal menambahkan template ibadah.')}
+}
 function renderIbadah(){
- const ibadahHabits=cache.habits.filter(h=>{
-  const category=String(h.category||'').toLocaleLowerCase('id-ID');
-  const name=String(h.name||'').toLocaleLowerCase('id-ID');
-  return category.includes('ibadah')||/(salat|sholat|tilawah|alqur|al-qur|puasa|tahajud|sedekah|tarawih|witir|masjid|dzikir|zikir)/i.test(name);
- });
+ const ibadahHabits=cache.habits.filter(h=>String(h.category||'').toLocaleLowerCase('id-ID').includes('ibadah')||/(salat|sholat|tilawah|alqur|al-qur|puasa|tahajud|sedekah|tarawih|witir|masjid|dzikir|zikir)/i.test(String(h.name||'')));
  const done=ibadahHabits.filter(h=>isDone(h,selectedDate)).length;
  const last7=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
- const activeDatesFor=h=>last7.filter(date=>{
-  const created=String(h.created_at||'').slice(0,10);
-  if(created&&date<created)return false;
-  if(h.frequency==='Hari kerja'){const day=new Date(date+'T12:00:00').getDay();if(day===0||day===6)return false}
-  return true;
+ const weeklyStats=ibadahHabits.map(h=>{
+  const created=String(h.created_at||'').slice(0,10),dates=last7.filter(date=>!created||date>=created);
+  if(h.frequency==='Mingguan'){
+   const weeks=new Set(dates.map(date=>{const d=new Date(date+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)}));
+   const completed=[...weeks].filter(week=>dates.some(date=>{const d=new Date(date+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)===week&&isDone(h,date)})).length;
+   return {target:weeks.size,done:completed};
+  }
+  const eligible=dates.filter(date=>h.frequency!=='Hari kerja'||![0,6].includes(new Date(date+'T12:00:00').getDay()));
+  return {target:eligible.length,done:eligible.filter(date=>isDone(h,date)).length};
  });
- const totalChecks=ibadahHabits.reduce((sum,h)=>sum+(h.frequency==='Mingguan'?(activeDatesFor(h).length?1:0):activeDatesFor(h).length),0);
- const completedChecks=ibadahHabits.reduce((sum,h)=>sum+(h.frequency==='Mingguan'?(last7.some(date=>isDone(h,date))?1:0):last7.filter(date=>isDone(h,date)).length),0);
- const weeklyRate=pct(completedChecks,totalChecks);
+ const totalChecks=weeklyStats.reduce((n,x)=>n+x.target,0),completedChecks=weeklyStats.reduce((n,x)=>n+x.done,0),weeklyRate=pct(completedChecks,totalChecks);
  const ibadahPrograms=cache.programs.filter(p=>String(p.category||'').toLocaleLowerCase('id-ID').includes('ibadah')||/ramadan|ramadhan/i.test(p.title||''));
- const phases=[
-  {title:'Sebelum Ramadan',kicker:'Persiapan',desc:'Bangun kebiasaan secara bertahap sebelum Ramadan tiba.',examples:'Mulai menjaga salat, membiasakan tilawah, mencoba puasa sunnah, dan menyiapkan target.'},
-  {title:'Selama Ramadan',kicker:'Penguatan',desc:'Catat ibadah Ramadan tanpa membuat riwayat terpisah.',examples:'Puasa, salat wajib, tarawih, witir, tilawah, sedekah, dan refleksi harian.'},
-  {title:'Setelah Ramadan',kicker:'Keberlanjutan',desc:'Pilih kebiasaan baik yang ingin tetap dijaga setelah Ramadan.',examples:'Puasa Syawal, tilawah rutin, salat berjamaah, sedekah, dan evaluasi konsistensi.'}
- ];
+ const phases=[{title:'Sebelum Ramadan',kicker:'Persiapan',desc:'Bangun kebiasaan secara bertahap sebelum Ramadan tiba.',examples:'Salat terjaga, tilawah, puasa sunnah, dan target yang realistis.'},{title:'Selama Ramadan',kicker:'Penguatan',desc:'Catat ibadah Ramadan tanpa membuat riwayat terpisah.',examples:'Puasa, salat wajib, tarawih, witir, tilawah, sedekah, dan refleksi.'},{title:'Setelah Ramadan',kicker:'Keberlanjutan',desc:'Pilih kebiasaan baik yang ingin tetap dijaga.',examples:'Puasa Syawal, tilawah rutin, salat sunnah, dan sedekah.'}];
+ const packs=[{id:'dasar',title:'Ibadah dasar harian',desc:'Salat lima waktu, tilawah, dan dzikir.',count:IBADAH_TEMPLATES.dasar.length},{id:'sunnah',title:'Ibadah sunnah',desc:'Dhuha, rawatib, witir, tahajud, puasa sunnah, dan sedekah.',count:IBADAH_TEMPLATES.sunnah.length},{id:'ramadan',title:'Paket Ramadan',desc:'Puasa Ramadan, tarawih, sahur, tilawah, dan sedekah.',count:IBADAH_TEMPLATES.ramadan.length},{id:'lanjutan',title:'Setelah Ramadan',desc:'Puasa Syawal dan kebiasaan baik yang berkelanjutan.',count:IBADAH_TEMPLATES.lanjutan.length}];
  return '<div class="hero"><div><p class="eyebrow">IBADAH JOURNEY · SEPANJANG TAHUN</p><h2>Jaga kebiasaan baik, dari persiapan hingga setelah Ramadan.</h2><p>Satu riwayat ibadah untuk semua fase. Catatan harian tetap tersimpan dan bisa dibuka kembali.</p></div><button class="btn dark" data-add="habit">＋ Kebiasaan ibadah</button></div>'+
- '<div class="grid ibadah-metrics"><article class="card span-4"><div class="metric-label">Ibadah tercatat hari ini</div><div class="metric-value">'+done+'/'+ibadahHabits.length+'</div><div class="metric-foot">Pada '+niceDate(selectedDate)+'</div></article><article class="card span-4"><div class="metric-label">Konsistensi 7 hari</div><div class="metric-value">'+weeklyRate+'%</div><div class="metric-foot">'+completedChecks+' dari '+totalChecks+' check-in yang tersedia</div></article><article class="card span-4"><div class="metric-label">Program ibadah</div><div class="metric-value">'+ibadahPrograms.length+'</div><div class="metric-foot">Program persiapan, Ramadan, atau lanjutan</div></article>'+
+ '<div class="grid ibadah-metrics"><article class="card span-4"><div class="metric-label">Ibadah tercatat</div><div class="metric-value">'+done+'/'+ibadahHabits.length+'</div><div class="metric-foot">Pada '+niceDate(selectedDate)+'</div></article><article class="card span-4"><div class="metric-label">Konsistensi 7 hari</div><div class="metric-value">'+weeklyRate+'%</div><div class="metric-foot">'+completedChecks+' dari '+totalChecks+' kesempatan terjadwal</div></article><article class="card span-4"><div class="metric-label">Program ibadah</div><div class="metric-value">'+ibadahPrograms.length+'</div><div class="metric-foot">Program persiapan, Ramadan, atau lanjutan</div></article>'+
+ '<article class="card span-12"><div class="card-head"><div><h3>Template ibadah</h3><p>Pilih paket yang sesuai. Kebiasaan yang sudah ada tidak akan digandakan dan semua item tetap bisa diedit atau dihapus.</p></div><span class="tag">Siap digunakan</span></div><div class="ibadah-template-grid">'+packs.map(p=>'<article class="ibadah-template"><p class="eyebrow">'+p.count+' KEBIASAAN</p><h3>'+p.title+'</h3><p>'+p.desc+'</p><button class="btn light" type="button" data-ibadah-template="'+p.id+'">Tambahkan paket</button></article>').join('')+'</div><p class="muted-note">Template adalah alat bantu pencatatan, bukan penetapan hukum atau kewajiban. Sesuaikan dengan amalan dan panduan yang kamu ikuti. Tilawah tidak memakai target halaman bawaan.</p></article>'+
  '<article class="card span-12"><div class="card-head"><div><h3>Perjalanan ibadah</h3><p>Tiga fase, satu perjalanan dan satu riwayat aktivitas.</p></div><span class="tag">Terintegrasi</span></div><div class="ibadah-phase-grid">'+phases.map((phase,i)=>'<section class="ibadah-phase"><p class="eyebrow">FASE 0'+(i+1)+' · '+phase.kicker.toUpperCase()+'</p><h3>'+phase.title+'</h3><p>'+phase.desc+'</p><small>'+phase.examples+'</small><button class="btn light" type="button" data-ibadah-program="'+phase.title+'">＋ Buat program fase ini</button></section>').join('')+'</div><p class="muted-note">Fase di atas membantu mengelompokkan program. Aktivitas harian tetap menggunakan kebiasaan dan kalender yang sama, sehingga riwayat sebelum, selama, dan setelah Ramadan tidak terputus.</p></article>'+
- '<article class="card span-7"><div class="card-head"><div><h3>Checklist ibadah</h3><p>Centang setelah aktivitas dilakukan. Riwayat tanggal lama tetap bisa diedit.</p></div><input id="ibadahDate" type="date" value="'+selectedDate+'" aria-label="Pilih tanggal ibadah" style="border:1px solid var(--line);border-radius:7px;padding:7px"></div><div class="list">'+(ibadahHabits.length?ibadahHabits.map(h=>habitMarkup(h,selectedDate)).join(''):empty('Belum ada kebiasaan ibadah','Tambahkan kebiasaan dengan kategori “Ibadah” atau nama aktivitas ibadah.'))+'</div><div class="ibadah-actions"><button class="btn dark" data-add="habit">＋ Tambah kebiasaan</button><button class="btn light" data-go="kalender">Buka kalender</button></div></article>'+
+ '<article class="card span-7"><div class="card-head"><div><h3>Checklist ibadah</h3><p>Centang setelah aktivitas dilakukan. Riwayat tanggal lama tetap bisa diedit.</p></div><input id="ibadahDate" type="date" value="'+selectedDate+'" aria-label="Pilih tanggal ibadah" style="border:1px solid var(--line);border-radius:7px;padding:7px"></div><div class="list">'+(ibadahHabits.length?ibadahHabits.map(h=>habitMarkup(h,selectedDate)).join(''):empty('Belum ada kebiasaan ibadah','Pilih salah satu template di atas atau tambahkan kebiasaan sendiri.'))+'</div><div class="ibadah-actions"><button class="btn dark" data-add="habit">＋ Tambah kebiasaan</button><button class="btn light" data-go="kalender">Buka kalender</button></div></article>'+
  '<article class="card span-5"><div class="card-head"><div><h3>Program ibadahmu</h3><p>Susun target berdasarkan fase dan rentang tanggal.</p></div><button class="btn light" data-add="program">＋ Program</button></div>'+(ibadahPrograms.length?ibadahPrograms.map(p=>'<div class="goal-row"><div class="goal-top"><div><b>'+esc(p.title)+'</b><br><small>'+(p.start_date?niceDate(p.start_date):'')+(p.end_date?' – '+niceDate(p.end_date):'')+'</small></div><small>'+programProgress(p)+'%</small></div><div class="progress"><span style="width:'+programProgress(p)+'%"></span></div></div>').join(''):empty('Belum ada program ibadah','Buat program persiapan Ramadan, program selama Ramadan, atau program menjaga kebiasaan setelahnya.'))+'</article></div>';
 }
 
@@ -327,6 +370,18 @@ function render(){
  }
 }
 function field(label,name,type='text',value='',extra=''){return '<div class="field"><label>'+label+'</label><input name="'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></div>'}
+function mountDeleteZone(kind,id){
+ const old=$('#modalForm .modal-danger-zone');old?.remove();
+ const labels={goal:'tujuan',habit:'kebiasaan',journal:'catatan jurnal',program:'program',programItem:'item program'};
+ const zone=document.createElement('section');zone.className='modal-danger-zone';
+ const copy=document.createElement('div');copy.className='modal-danger-copy';
+ const heading=document.createElement('b');heading.textContent='Zona penghapusan';
+ const note=document.createElement('small');note.textContent='Menghapus '+labels[kind]+' bersifat permanen dan tidak bisa dibatalkan.';
+ copy.append(heading,note);
+ const button=document.createElement('button');button.type='button';button.className='btn danger';button.textContent='Hapus '+labels[kind];button.addEventListener('click',()=>kind==='journal'?deleteJournal(id):deleteRecord(kind,id));
+ zone.append(copy,button);
+ $('#modalForm .modal-actions').before(zone);
+}
 function openProgramItemModal(programId,id=null){
  const item=cache.programItems.find(x=>x.id===id)||{},program=cache.programs.find(x=>x.id===programId);
  if(!program){showToast('Program tidak ditemukan.');return}
@@ -342,7 +397,7 @@ function openProgramItemModal(programId,id=null){
  const actions=form.querySelector('.modal-actions');actions.querySelector('[data-item-action]')?.remove();
  if(id){
   const action=document.createElement('button');action.type='button';action.className='btn light';action.dataset.itemAction='1';action.textContent='Lepaskan dari program';action.addEventListener('click',()=>archiveItem('programItem',id));actions.prepend(action);
-  const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='Hapus permanen';remove.addEventListener('click',()=>deleteRecord('programItem',id));actions.prepend(remove);
+  mountDeleteZone('programItem',id);
  }
  $('#modal').showModal();
 }
@@ -358,7 +413,7 @@ function openModal(kind,id=null){
   if(kind!=='journal'){
    const action=document.createElement('button');action.type='button';action.className='btn light';action.dataset.itemAction='1';action.textContent='Arsipkan';action.addEventListener('click',()=>archiveItem(kind,id));actions.prepend(action);
   }
-  const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent=kind==='journal'?'Hapus catatan':'Hapus permanen';remove.addEventListener('click',()=>kind==='journal'?deleteJournal(id):deleteRecord(kind,id));actions.prepend(remove);
+  mountDeleteZone(kind,id);
  }
  if(kind==='journal'&&item.mood){form.elements.mood.value=item.mood}$('#modal').showModal();
 }
@@ -432,6 +487,7 @@ function exportBackup(){
 view.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.go){nav(b.dataset.go);return}
+ if(b.dataset.ibadahTemplate){await applyIbadahTemplate(b.dataset.ibadahTemplate);return}
  if(b.dataset.ibadahProgram){openModal('program');const titleField=$('#modalBody [name=title]');const categoryField=$('#modalBody [name=category]');if(titleField)titleField.value=b.dataset.ibadahProgram;if(categoryField)categoryField.value='Ibadah';return}
  if(b.dataset.selectCommunity){selectedCommunityId=b.dataset.selectCommunity;await loadCommunityData();return}
  if(b.dataset.partnerAccept){await handlePartnerDecision('upgrade_accept_partner_invitation',b.dataset.partnerAccept);return}
@@ -453,7 +509,20 @@ view.addEventListener('click',async e=>{
  for(const [key,kind] of [['editGoal','goal'],['editHabit','habit'],['editJournal','journal'],['editProgram','program']])if(b.dataset[key]){editAction(kind,b.dataset[key]);return}
 });
 view.addEventListener('submit',async e=>{
- const form=e.target;if(!form.matches('[data-community-create],[data-community-join],[data-community-post],[data-community-edit],[data-partner-invite]'))return;e.preventDefault();const fd=new FormData(form);
+ const form=e.target;if(!form.matches('[data-community-create],[data-community-join],[data-community-post],[data-community-edit],[data-partner-invite],[data-partner-share]'))return;e.preventDefault();const fd=new FormData(form);
+ if(form.matches('[data-partner-share]')){
+  if(demoMode){showToast('Izin berbagi memerlukan akun yang terhubung ke Supabase.');return}
+  const partnerId=form.dataset.partnerShare,body={owner_id:user.id,partner_id:partnerId,share_habits:fd.get('share_habits')==='on',share_goals:fd.get('share_goals')==='on',share_programs:fd.get('share_programs')==='on',updated_at:new Date().toISOString()};
+  try{
+   const existing=partnerData.shares.find(x=>x.owner_id===user.id&&x.partner_id===partnerId);
+   const response=existing
+    ?await Hub.user('/rest/v1/upgrade_partner_shares?id=eq.'+existing.id,{method:'PATCH',body,prefer:'return=minimal'})
+    :await Hub.user('/rest/v1/upgrade_partner_shares',{method:'POST',body});
+   if(!response.ok)throw new Error(response.json?.message||'Gagal menyimpan izin berbagi.');
+   showToast('Izin berbagi berhasil diperbarui.');await loadPartnerData();
+  }catch(err){showToast(err.message||'Gagal memperbarui izin.')}
+  return;
+ }
  try{
   if(form.matches('[data-partner-invite]')){if(demoMode)throw new Error('Undangan partner memerlukan akun yang terhubung ke Supabase, bukan mode pratinjau.');const email=String(fd.get('email')||'').trim().toLowerCase();const response=await Hub.user('/rest/v1/rpc/upgrade_create_partner_invitation',{method:'POST',body:{p_email:email}});if(!response.ok)throw new Error(response.json?.message||'Gagal membuat undangan.');const invite=response.json;openPartnerEmail(email,invite.token);showToast('Undangan dibuat. Periksa aplikasi email dan tekan Kirim.');form.reset();await loadPartnerData();return}
   if(form.matches('[data-community-create]')){const name=String(fd.get('name')||'').trim(),description=String(fd.get('description')||'').trim();let result;if(demoMode){const code=crypto.randomUUID().replace(/-/g,'').slice(0,8).toUpperCase();const rows=await api('upgrade_communities',{method:'POST',body:{owner_id:user.id,name,description,join_code:code}});await api('upgrade_community_members',{method:'POST',body:{community_id:rows[0].id,user_id:user.id,role:'owner'}});result=rows[0]}else{const response=await Hub.user('/rest/v1/rpc/upgrade_create_community',{method:'POST',body:{p_name:name,p_description:description}});if(!response.ok)throw new Error(response.json?.message||'Gagal membuat komunitas.');result=response.json}selectedCommunityId=result.id;showToast('Komunitas berhasil dibuat.')}
