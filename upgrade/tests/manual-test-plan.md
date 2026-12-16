@@ -85,3 +85,14 @@
 - [ ] Account C cannot accept an invitation addressed to A/B's email.
 - [ ] RLS blocks direct inserts/updates and only authenticated RPCs create/accept invitations.
 - [ ] No journal, finance, Food Log, goal, or habit data is exposed by partner connection.
+
+
+## Ibadah Journey
+- [ ] Menu Ibadah terbuka tanpa memengaruhi menu lain.
+- [ ] Tambahkan kebiasaan dengan kategori Ibadah; kebiasaan muncul di halaman Ibadah.
+- [ ] Check-in ibadah tersimpan berdasarkan tanggal yang dipilih.
+- [ ] Ubah tanggal ke masa lalu; riwayat ibadah lama tetap muncul dan bisa diedit.
+- [ ] Buat program dari fase Sebelum Ramadan, Selama Ramadan, dan Setelah Ramadan; kategori otomatis Ibadah.
+- [ ] Program ibadah tetap memakai tabel program yang sama; tidak membuat salinan atau menghapus kebiasaan.
+- [ ] Data Ibadah Journey tidak membuka data Keuangan atau Food Log.
+- [ ] Tampilan menu di layar kecil dapat digeser secara horizontal dan seluruh menu tetap bisa dijangkau.
