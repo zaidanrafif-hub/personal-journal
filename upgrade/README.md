@@ -69,3 +69,10 @@ Browser role `authenticated` dibatasi pada SELECT, INSERT, UPDATE, dan DELETE ya
 - Perbaikan disiapkan sebagai migrasi aditif `supabase/migrations/019_upgrade_partner_email_validation.sql` dan diselaraskan pada SQL instalasi `upgrade/partner-invitations-v1.sql` serta `upgrade/schema-complete.sql`.
 - Migrasi belum diterapkan ke Supabase produksi. Jangan menganggap perbaikan aktif sebelum migrasi dijalankan dan RPC diuji dengan akun terautentikasi.
 - Pengiriman undangan masih menggunakan aplikasi email pengguna (`mailto`); belum ada pengiriman email otomatis.
+
+
+## Penghapusan permanen
+Form edit untuk kebiasaan, tujuan, program, item program, dan jurnal menyediakan tindakan hapus dengan konfirmasi. Penghapusan mengikuti relasi foreign key yang sudah ada: riwayat check-in dan item yang bergantung pada kebiasaan/tujuan/program ikut terhapus sesuai aturan cascade database. Penghapusan item program tidak menghapus kebiasaan atau tujuan asal.
+
+## Dashboard dan analisis
+Dashboard menampilkan ringkasan check-in tujuh hari. Halaman analisis membandingkan tujuh hari terakhir dengan periode sebelumnya, menampilkan ringkasan bulanan, target check-in terjadwal, realisasi, dan evaluasi otomatis berbasis data.
