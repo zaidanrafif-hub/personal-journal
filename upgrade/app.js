@@ -61,7 +61,7 @@ async function loadAll(){
   cache={...cache,goals:goals||[],habits:habits||[],logs:logs||[],journals:journals||[],programs:programs||[],programItems:programItems||[]};
 }
 function pageTitle(p){return ({beranda:'Beranda',tujuan:'Tujuan',kebiasaan:'Kebiasaan',ibadah:'Ibadah',kalender:'Kalender',jurnal:'Jurnal pribadi',program:'Program',analisis:'Analisis & evaluasi',komunitas:'Komunitas',partner:'Partner',panduan:'Panduan penggunaan'})[p]||'Beranda'}
-function nav(p){page=p;Array.from(document.querySelectorAll('.nav-item')).forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=pageTitle(p);render();if(p==='komunitas')loadCommunityData();if(p==='partner')loadPartnerData()}
+function nav(p){page=p;if(p==='kalender')monthCursor=new Date(selectedDate+'T12:00:00');Array.from(document.querySelectorAll('.nav-item')).forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=pageTitle(p);render();if(p==='komunitas')loadCommunityData();if(p==='partner')loadPartnerData()}
 function logsFor(date){return cache.logs.filter(x=>x.activity_date===date)}
 function isDone(h,date){return logsFor(date).some(x=>x.habit_id===h.id&&x.completed)}
 function pct(a,b){return b?Math.round(a/b*100):0}
