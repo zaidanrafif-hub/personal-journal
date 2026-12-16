@@ -38,7 +38,7 @@ upgrade.id adalah modul pengembangan diri di dalam Personal Journal. Modul memak
 - Pengingat/notifikasi terjadwal.
 - Partner: undangan email melalui aplikasi email perangkat (`mailto`), persetujuan/penolakan, daftar koneksi, pembatalan undangan, pemutusan koneksi, serta berbagi progres dengan persetujuan per kategori tersedia. Pengiriman email otomatis belum aktif.
 - Pengingat/notifikasi terjadwal belum aktif.
-- Pengujian sinkronisasi lintas perangkat dan alur akun secara end-to-end.
+- Pengujian sinkronisasi lintas perangkat dan alur dua akun secara end-to-end.
 
 ## Pengujian
 Ikuti `tests/manual-test-plan.md`. Status deployment Vercel READY hanya menunjukkan proses build/deploy berhasil, bukan bukti semua alur aplikasi sudah lolos uji.
@@ -85,7 +85,7 @@ Dashboard menampilkan ringkasan check-in tujuh hari. Halaman analisis membanding
 - Kalender menampilkan tanggal Masehi dan tanggal Hijriah berdasarkan kalender Umm al-Qura browser. Tanggal Hijriah bersifat estimasi dan bukan pengganti keputusan resmi rukyat/sidang isbat Indonesia.
 
 ## Berbagi progres Partner
-- Migrasi `020_upgrade_partner_progress_sharing` membuat tabel izin berbagi terpisah dengan pilihan kebiasaan/check-in, tujuan, dan program.
+- Migrasi `020_upgrade_partner_progress_sharing`, `021_harden_partner_progress_sharing`, dan `022_partner_disconnect_revokes_sharing` membuat tabel izin berbagi terpisah dengan pilihan kebiasaan/check-in, tujuan, dan program serta memastikan akses berhenti saat koneksi diputus.
 - Semua izin berbagi default `false`. Setiap pemilik akun mengatur apa yang dibagikan kepada masing-masing partner.
 - Partner hanya dapat membaca kategori yang diizinkan selama koneksi aktif. RLS pada tabel sumber memeriksa izin sekaligus koneksi yang masih ada; pemutusan koneksi menghentikan akses baca.
 - Jurnal pribadi, Keuangan, dan Food Log tidak termasuk cakupan berbagi.
