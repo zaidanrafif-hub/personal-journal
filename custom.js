@@ -29,7 +29,7 @@
     const order = S.mod.order || [];
     const rank = k => { const i = order.indexOf(k); return i === -1 ? 10000 : i; };
     return all.map((f, i) => ({ f, i }))
-      .filter(x => !hidden.has(x.f.key))
+      .filter(x => !hidden.has(x.f.key) && (x.f.key !== 'fase_haid' || S.cycleOn))
       .sort((a, b) => (rank(a.f.key) - rank(b.f.key)) || (a.i - b.i))
       .map(x => x.f);
   }
@@ -326,6 +326,7 @@
   async function mount(view, modKey, title) {
     key = modKey; S.view = view; S.title = title || null;
     S.mod = null; S.error = null; S.loading = true; S.date = today;
+    try { S.cycleOn = !!(await Hub.api('/api/rapor?kind=settings')).show_cycle; } catch (e) { S.cycleOn = false; }
     await loadMod();
     await loadEntry();
   }

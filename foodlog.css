@@ -182,3 +182,16 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 .cm-ai-text { width: 100%; box-sizing: border-box; resize: vertical; }
 .cm-draft { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(91, 46, 224, .08); }
 .cm-draft-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Analisis AI di kolom rapor */
+.rp-ai-box { display: grid; gap: 8px; margin-top: 14px; }
+.rp-ai { display: grid; gap: 4px; }
+.rp-ai p { margin: 0; }
+
+/* Kondisi kesehatan dan fase haid di tab Rapor */
+.rp-own-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.rp-own-row input[type=text] { flex: 1 1 180px; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(0,0,0,.15); font: inherit; }
+.rp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rp-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid #5B2EE0; background: rgba(91,46,224,.08); color: inherit; font: inherit; font-size: .9rem; cursor: pointer; }
+.rp-cycle { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: .95rem; }
+.rp-own p { margin: 8px 0 0; }

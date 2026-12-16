@@ -3,13 +3,15 @@
    - Periode berjalan dihitung langsung. Periode yang sudah lewat (prev=1) dibaca dari rapor tersimpan.
    - owner=partner membaca rapor pasangan yang sudah terhubung (aturan akses di database).
    Membaca dengan token pengguna, jadi aturan akses tetap berlaku. Tidak memanggil AI. */
-const { handler, allow, queryOf, send } = require('../../lib/http');
+const { handler, allow, queryOf, bodyOf, send } = require('../../lib/http');
 const { session, myProfile } = require('../../lib/api-common');
 const supa = require('../../lib/supa');
 const { ApiError } = require('../../lib/errors');
 const S = require('../../lib/summary');
 const { loadPeriod } = require('../../lib/rapor-data');
 const targetsHandler = require('../../lib/rapor-targets');
+const { draftAnalysis } = require('../../lib/rapor-analysis');
+const C = require('../../lib/rapor-conditions');
 
 function periodOf(type, prev) {
   const today = S.jakartaToday();
@@ -22,10 +24,7 @@ function periodOf(type, prev) {
   return prev ? S.periodFor(type, today) : S.currentPeriod(type, today);
 }
 
-const periodHandler = handler(async (req, res) => {
-  allow(req, ['GET']);
-  const { ctx } = await session(req);
-  const q = queryOf(req);
+async function buildRapor(ctx, q) {
   const type = ['day', 'week', 'month'].includes(q.period) ? q.period : 'week';
   const prev = q.prev === '1';
   const period = periodOf(type, prev);
@@ -43,14 +42,59 @@ const periodHandler = handler(async (req, res) => {
       `/rest/v1/rapor_snapshots?select=rapor&user_id=eq.${ownerId}&period_type=eq.${type}&period_start=eq.${period.start}`,
       { token: ctx.token });
     if (!sR.ok) throw new ApiError(502, 'Rapor belum bisa dimuat.');
-    if (sR.json && sR.json[0]) return send(res, 200, { owner: ownerId === ctx.userId ? 'me' : 'partner', period: type, saved: true, ...sR.json[0].rapor });
+    if (sR.json && sR.json[0]) return { owner: ownerId === ctx.userId ? 'me' : 'partner', period: type, saved: true, ...sR.json[0].rapor };
     if (ownerId !== ctx.userId) throw new ApiError(404, 'Rapor partner untuk periode ini belum dibuat.');
   }
 
   if (ownerId !== ctx.userId) throw new ApiError(404, 'Rapor partner untuk periode berjalan dibuat setelah periode selesai.');
   const rapor = await loadPeriod({ userId: ownerId, from: period.start, to: period.end, auth: { token: ctx.token } });
-  return send(res, 200, { owner: 'me', period: type, saved: false, ...rapor });
+  return { owner: 'me', period: type, saved: false, ...rapor };
+}
+
+const periodHandler = handler(async (req, res) => {
+  allow(req, ['GET']);
+  const { ctx } = await session(req);
+  return send(res, 200, await buildRapor(ctx, queryOf(req)));
+});
+
+// POST ?kind=analysis: analisis singkat dari angka rapor (AI). Tidak disimpan.
+const analysisHandler = handler(async (req, res) => {
+  allow(req, ['POST']);
+  const { ctx } = await session(req);
+  const q = queryOf(req);
+  const rapor = await buildRapor(ctx, q);
+  // Kondisi dan fase haid hanya untuk pemilik. Rapor pasangan dianalisis tanpa keduanya.
+  let extra = {};
+  if (rapor.owner === 'me') {
+    const type = ['day', 'week', 'month'].includes(q.period) ? q.period : 'week';
+    const p = periodOf(type, q.prev === '1');
+    extra = { conditions: await C.loadConditions(ctx), cycle: await C.cycleNotes(ctx, p.start, p.end) };
+  }
+  return send(res, 200, await draftAnalysis(rapor, extra));
+});
+
+// ?kind=conditions: kondisi kesehatan saya (GET/PUT). ?kind=settings: pengaturan rapor saya (GET/PUT).
+const conditionsHandler = handler(async (req, res) => {
+  allow(req, ['GET', 'PUT']);
+  const { ctx } = await session(req);
+  if (req.method === 'GET') return send(res, 200, { conditions: await C.loadConditions(ctx) });
+  const b = bodyOf(req);
+  return send(res, 200, { conditions: await C.saveConditions(ctx, b.conditions) });
+});
+
+const settingsHandler = handler(async (req, res) => {
+  allow(req, ['GET', 'PUT']);
+  const { ctx } = await session(req);
+  if (req.method === 'GET') return send(res, 200, await C.getSettings(ctx));
+  return send(res, 200, await C.saveSettings(ctx, bodyOf(req)));
 });
 
 // ?kind=targets: target rapor (GET/PUT). Dipisah ke lib/rapor-targets.js.
-module.exports = (req, res) => (queryOf(req).kind === 'targets' ? targetsHandler(req, res) : periodHandler(req, res));
+module.exports = (req, res) => {
+  const kind = queryOf(req).kind;
+  if (kind === 'targets') return targetsHandler(req, res);
+  if (kind === 'analysis') return analysisHandler(req, res);
+  if (kind === 'conditions') return conditionsHandler(req, res);
+  if (kind === 'settings') return settingsHandler(req, res);
+  return periodHandler(req, res);
+};

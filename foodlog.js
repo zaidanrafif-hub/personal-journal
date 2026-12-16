@@ -381,6 +381,65 @@
     if (tok !== RPP.tok) return;
     RPP.loading = false; render();
   }
+  // Kondisi kesehatan dan pengaturan fase haid: hanya milik sendiri
+  async function loadOwn() {
+    if (RPP.ownLoading) return;
+    RPP.ownLoading = true;
+    try {
+      const [c, st] = await Promise.all([Hub.api('/api/rapor?kind=conditions'), Hub.api('/api/rapor?kind=settings')]);
+      RPP.own = { conditions: (c.conditions || []).map(x => x.name), show_cycle: !!st.show_cycle, msg: '' };
+    } catch (e) {
+      RPP.own = { conditions: [], show_cycle: false, msg: e.message };
+    }
+    RPP.ownLoading = false; render();
+  }
+  function ownCard() {
+    const box = h('section', { class: 'rapor rp-own' },
+      h('h3', null, TX('fl.kondisi_saya', 'Kondisi kesehatan (hanya kamu)')),
+      h('p', { class: 'muted small' }, TX('fl.kondisi_info', 'Tambahkan kondisi yang kamu punya. Analisis rapor akan mengaitkan kebiasaanmu dengan kondisi ini. Ini bukan diagnosis, konsultasikan ke dokter.')));
+    const own = RPP.own;
+    if (!own) { box.append(h('p', { class: 'muted small' }, TX('fl.menyusun_rapor', 'Menyusun rapor…'))); return box; }
+    const input = h('input', { type: 'text', maxlength: '80', 'aria-label': TX('fl.nama_kondisi', 'Nama kondisi'), placeholder: TX('fl.kondisi_contoh', 'Contoh: diabetes, asam urat') });
+    const chips = h('div', { class: 'rp-chips' }, own.conditions.map(name => {
+      const b = h('button', { type: 'button', class: 'rp-chip', 'aria-label': TX('fl.hapus', 'Hapus') + ' ' + name }, name + ' ×');
+      b.onclick = () => { own.conditions = own.conditions.filter(x => x !== name); own.msg = TX('fl.belum_disimpan', 'Belum disimpan.'); render(); };
+      return b;
+    }));
+    const add = h('button', { type: 'button', class: 'btn small ghost' }, TX('fl.tambah', 'Tambah'));
+    add.onclick = () => {
+      const v = input.value.trim().replace(/\s+/g, ' ');
+      if (!v) return;
+      if (own.conditions.length >= 15) { own.msg = TX('fl.maks_kondisi', 'Maksimal 15 kondisi.'); render(); return; }
+      if (own.conditions.some(x => x.toLowerCase() === v.toLowerCase())) { own.msg = TX('fl.sudah_ada', 'Kondisi itu sudah ada.'); render(); return; }
+      own.conditions = own.conditions.concat(v); own.msg = TX('fl.belum_disimpan', 'Belum disimpan.'); render();
+    };
+    const save = h('button', { type: 'button', class: 'btn small' }, TX('fl.simpan_kondisi', 'Simpan kondisi'));
+    save.onclick = async () => {
+      save.disabled = true;
+      try {
+        const r = await Hub.api('/api/rapor?kind=conditions', { method: 'PUT', body: { conditions: own.conditions.map(name => ({ name })) } });
+        own.conditions = (r.conditions || []).map(x => x.name); own.msg = TX('fl.tersimpan', 'Tersimpan.');
+      } catch (e) { own.msg = e.message; }
+      render();
+    };
+    const cyc = h('input', { type: 'checkbox' });
+    cyc.checked = !!own.show_cycle;
+    cyc.onchange = async () => {
+      try {
+        const r = await Hub.api('/api/rapor?kind=settings', { method: 'PUT', body: { show_cycle: cyc.checked } });
+        own.show_cycle = !!r.show_cycle;
+        own.msg = own.show_cycle ? TX('fl.fase_aktif', 'Fase haid aktif. Isi lewat form Harian.') : TX('fl.fase_nonaktif', 'Fase haid disembunyikan.');
+      } catch (e) { own.msg = e.message; cyc.checked = !cyc.checked; }
+      render();
+    };
+    box.append(
+      h('div', { class: 'rp-own-row' }, input, add),
+      chips,
+      h('div', { class: 'rp-own-row' }, save),
+      h('label', { class: 'rp-cycle' }, cyc, ' ', TX('fl.fase_toggle', 'Catat fase haid (opsional, hanya kamu yang melihat)')),
+      h('p', { class: 'muted small', 'aria-live': 'polite' }, own.msg || ''));
+    return box;
+  }
   function rpSeg(items, cur, onpick, label) {
     return h('div', { class: 'sum-tabs', role: 'group', 'aria-label': label },
       items.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(cur === v), onclick: () => { if (cur !== v) onpick(v); } }, t)));
@@ -390,7 +449,30 @@
     if (err) { box.append(h('p', { class: 'muted small', text: err })); return box; }
     if (!data) { box.append(h('p', { class: 'muted small', text: TX('fl.menyusun_rapor', 'Menyusun rapor…') })); return box; }
     raporFill(box, data, owner);
+    box.append(aiBlock(owner));
     return box;
+  }
+  // Analisis singkat dari angka rapor (AI). Hasilnya tidak disimpan.
+  function aiBlock(owner) {
+    const out = h('div', { class: 'rp-ai', 'aria-live': 'polite' });
+    const btn = h('button', { type: 'button', class: 'btn small ghost' }, TX('fl.buat_analisis_ai', 'Buat analisis dengan AI'));
+    btn.onclick = async () => {
+      btn.disabled = true; btn.textContent = TX('fl.menganalisis', 'Menganalisis…');
+      try {
+        const q = `period=${RPP.type}${RPP.prev ? '&prev=1' : ''}${owner === 'partner' ? '&owner=partner' : ''}`;
+        const r = await Hub.api(`/api/rapor?kind=analysis&${q}`, { method: 'POST', body: {} });
+        out.replaceChildren(h('strong', null, TX('fl.analisis_ai', 'Analisis AI')),
+          h('p', null, (r && r.analysis) || TX('fl.belum_ada_analisis', 'Belum ada analisis.')),
+          ...((r && r.focus) || []).map(f => h('p', { class: 'muted small' }, '• ' + f)),
+          ...((r && r.conditions) || []).map(c => h('p', { class: 'muted small' }, TX('fl.kondisi_label', 'Kondisi') + ' ' + c.name + ': ' + c.note)),
+          h('p', { class: 'muted small' }, TX('fl.analisis_tidak_disimpan', 'Dibuat AI dari angka rapor. Tidak disimpan. Bukan diagnosis; untuk kondisi medis, konsultasikan ke dokter.')));
+        btn.remove();
+      } catch (e) {
+        out.replaceChildren(h('p', { class: 'muted small rp-tg-err' }, e.message));
+        btn.disabled = false; btn.textContent = TX('fl.coba_lagi', 'Coba lagi');
+      }
+    };
+    return h('div', { class: 'rp-ai-box' }, btn, out);
   }
   function raporPage() {
     const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), TX('fl.kembali', 'Kembali'));
@@ -401,6 +483,7 @@
         v => { RPP.type = v; loadRaporPair(); }, TX('fl.jenis_rapor', 'Jenis rapor')),
       rpSeg([[false, TX('fl.berjalan', 'Berjalan')], [true, TX('fl.yang_lalu', 'Yang lalu')]], RPP.prev,
         v => { RPP.prev = v; loadRaporPair(); }, TX('fl.periode', 'Periode')));
+    if (!RPP.own && !RPP.ownLoading) queueMicrotask(loadOwn);
     const cols = h('div', { class: 'rapor-duo' }, rpColumn(TX('fl.saya', 'Saya'), 'me', RPP.me, RPP.err));
     if (S.partner.status === 'linked') cols.append(rpColumn(S.partner.name || TX('fl.partner', 'Partner'), 'partner', RPP.partner, RPP.partnerErr));
     else cols.append(h('section', { class: 'rapor' }, h('h3', { text: TX('fl.partner', 'Partner') }),
@@ -409,7 +492,7 @@
       h('div', { class: 'mp-top' }, back),
       h('div', { class: 'mp-head' }, h('h2', { text: TX('fl.rapor_kesehatan', 'Rapor kesehatan') }),
         h('p', { class: 'muted small', text: TX('fl.rapor_dua_kolom', 'Rapor kalian berdampingan, dihitung dari catatan makan dan form harian.') })),
-      ctl, cols);
+      ctl, ownCard(), cols);
   }
 
   function evalPage() {
