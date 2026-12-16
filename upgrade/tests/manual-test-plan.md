@@ -154,3 +154,5 @@
 - [ ] Template tilawah tidak menetapkan target halaman.
 - [ ] Kalender menampilkan tanggal Masehi dan Hijriah dengan label estimasi Umm al-Qura.
 - [ ] Catatan dan check-in tetap menggunakan tanggal Masehi sebagai penyimpanan utama.
+
+- [ ] Putus koneksi menghapus izin berbagi kedua arah; jika akun tersambung lagi, izin harus diaktifkan ulang secara eksplisit.
