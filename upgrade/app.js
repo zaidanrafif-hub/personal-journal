@@ -138,6 +138,7 @@ function renderAnalysis(){
  const monthDone=monthDates.reduce((n,d)=>n+doneOn(d),0);
  const monthActive=monthDates.filter(d=>doneOn(d)>0).length;
  const monthTarget=cache.habits.reduce((n,h)=>n+monthDates.filter(d=>{
+  if(d>todayIso)return false;
   const created=String(h.created_at||'').slice(0,10);if(created&&d<created)return false;
   const weekday=new Date(d+'T12:00:00').getDay();
   if(h.frequency==='Hari kerja'&&(weekday===0||weekday===6))return false;
