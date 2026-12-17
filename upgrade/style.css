@@ -594,3 +594,10 @@ footer{font-size:11px}
  html{scroll-behavior:auto}
  .sidebar,.nav-item,.btn,.check,.cal-day{transition:none!important}
 }
+
+
+/* Brand mark B: a clear, minimal growth arrow */
+.brand-symbol{font-size:0;letter-spacing:0}
+.brand-symbol>span{display:none}
+.brand-symbol svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round}
+.brand-lockup-gate .brand-symbol svg{width:30px;height:30px}
