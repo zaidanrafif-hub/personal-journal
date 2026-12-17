@@ -177,3 +177,15 @@
 - [ ] Hapus pengingat menghilangkan item.
 - [ ] Izin browser dapat diminta melalui tombol; notifikasi muncul saat waktu tiba dan aplikasi terbuka.
 - [ ] Pengingat tidak mengklaim berfungsi ketika browser ditutup.
+
+
+## Partner — progres program per anggota
+1. Masuk menggunakan akun A dan akun B yang sudah terhubung sebagai Partner.
+2. Dari akun A, buat satu program bersama dan tambahkan minimal dua tugas.
+3. Centang tugas pertama hanya dari akun A. Pastikan progres A bertambah, sedangkan progres B tetap 0.
+4. Masuk ke akun B, buka program yang sama, lalu centang tugas kedua.
+5. Pastikan akun B hanya mengubah progresnya sendiri dan kedua akun melihat ringkasan progres masing-masing.
+6. Batalkan centang dari akun A; pastikan status akun B tidak berubah.
+7. Cabut izin berbagi progres pribadi; pastikan data kebiasaan/tujuan/program pribadi tidak lagi dapat dibaca partner.
+8. Putuskan hubungan Partner; pastikan program bersama tidak lagi dapat diakses atau diubah oleh kedua akun setelah relasi terputus.
+9. Pastikan jurnal pribadi, Keuangan, dan Food Log tidak muncul pada data Partner.
