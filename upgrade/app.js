@@ -624,7 +624,7 @@ view.addEventListener('click',async e=>{
       await api('upgrade_community_members',{method:'PATCH',query:'?id=eq.'+encodeURIComponent(next.id),body:{role:'owner'}});
      }else{
       status='deleted';
-      for(const table of ['upgrade_community_posts','upgrade_community_challenges','upgrade_community_members'])await api(table,{method:'DELETE',query:'?community_id=eq.'+encodeURIComponent(communityId)});
+      for(const table of ['upgrade_community_posts'])await api(table,{method:'DELETE',query:'?community_id=eq.'+encodeURIComponent(communityId)});const challenges=await api('upgrade_community_challenges',{query:'?select=id&community_id=eq.'+encodeURIComponent(communityId)});for(const ch of challenges){await api('upgrade_community_challenge_logs',{method:'DELETE',query:'?challenge_id=eq.'+encodeURIComponent(ch.id)});await api('upgrade_community_challenge_members',{method:'DELETE',query:'?challenge_id=eq.'+encodeURIComponent(ch.id)});}await api('upgrade_community_challenges',{method:'DELETE',query:'?community_id=eq.'+encodeURIComponent(communityId)});await api('upgrade_community_members',{method:'DELETE',query:'?community_id=eq.'+encodeURIComponent(communityId)});
       await api('upgrade_communities',{method:'DELETE',query:'?id=eq.'+encodeURIComponent(communityId)});
      }
     }
