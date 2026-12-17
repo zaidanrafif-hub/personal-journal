@@ -112,3 +112,13 @@ Dashboard menampilkan ringkasan check-in tujuh hari. Halaman analisis membanding
 - Profil komunitas memiliki nama tampilan dan bio yang hanya bisa dibaca oleh anggota komunitas yang sama.
 - Tantangan komunitas memiliki periode, keanggotaan, dan check-in harian yang terpisah per anggota.
 - Jurnal pribadi, Keuangan, dan Food Log tidak termasuk data komunitas.
+
+
+## Pusat Privasi & Perizinan
+- Menu **Privasi & Perizinan** menggabungkan pengaturan notifikasi, AI, visibilitas profil komunitas, izin berbagi progres per partner, serta informasi peran admin.
+- Preferensi AI dan notifikasi disimpan per akun pada `upgrade_user_settings` dan dilindungi RLS pemilik akun.
+- Menonaktifkan AI di pusat izin juga diperiksa ulang pada endpoint server; persetujuan per permintaan tetap wajib saat AI aktif.
+- Visibilitas profil komunitas dapat dimatikan. RLS mencegah anggota komunitas lain membaca profil yang disembunyikan.
+- Izin notifikasi browser tetap dikendalikan browser/perangkat. Aplikasi dapat meminta izin, tetapi tidak dapat mencabut izin sistem secara otomatis.
+- Hak admin hanya dapat diberikan oleh admin yang berwenang; pengguna tidak dapat menaikkan perannya sendiri.
+- Migrasi database: `029_upgrade_permission_center_v1.sql`.
