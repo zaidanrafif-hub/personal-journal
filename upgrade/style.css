@@ -464,3 +464,7 @@ body{
 .permission-partner-form:last-child{margin-bottom:0}
 .permission-list{font-size:11px;line-height:1.9;color:var(--muted);padding-left:18px}
 @media(max-width:650px){.permission-actions{align-items:stretch;flex-direction:column}.permission-actions .btn{width:100%;justify-content:center}}
+
+.community-access-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.community-access-actions p{margin:0;font-size:10px;line-height:1.6;color:var(--muted);max-width:540px}
+@media(max-width:650px){.community-access-actions{align-items:stretch;flex-direction:column}.community-access-actions .btn{width:100%;justify-content:center}}
