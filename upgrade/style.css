@@ -371,3 +371,23 @@ body{
 .switch input{accent-color:var(--accent);width:18px;height:18px}
 .reminder-permission{font-size:17px!important}
 @media(max-width:700px){.shared-task-form{grid-template-columns:1fr}.shared-program-head{display:block}.reminder-row{gap:8px}.reminder-time{min-width:54px}}
+
+
+/* Partner: simplified sharing controls and independent member progress */
+.partner-share-master{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-weight:600}
+.partner-share-master input{width:19px;height:19px;flex:0 0 auto}
+.partner-share-form>small{font-size:10px;line-height:1.6;color:var(--muted)}
+.shared-member-progress{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.shared-member-progress-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:10px}
+.shared-member-progress-head strong{font-size:11px}
+.shared-program-progress.partner-progress-track span{background:var(--olive)}
+.shared-task-row-personal{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center}
+.shared-task-member-status{display:grid;gap:3px;min-width:110px}
+.shared-task-member-status small{font-size:9px;color:var(--muted);white-space:nowrap}
+.shared-task-member-status b{color:var(--ink)}
+@media(max-width:650px){
+ .shared-member-progress{grid-template-columns:1fr}
+ .shared-task-row-personal{grid-template-columns:minmax(0,1fr) auto}
+ .shared-task-row-personal>.shared-task-member-status{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;gap:12px;padding-left:28px}
+ .shared-task-row-personal>button{grid-column:2;grid-row:1}
+}
