@@ -608,7 +608,37 @@ view.addEventListener('click',async e=>{
  if(b.dataset.reminderDelete){if(!confirm('Hapus pengingat ini secara permanen?'))return;try{await api('upgrade_reminders',{method:'DELETE',query:'?id=eq.'+encodeURIComponent(b.dataset.reminderDelete)});await loadAll();render();showToast('Pengingat dihapus.')}catch(err){showToast(err.message)}return}
  if(b.dataset.sharedTaskDelete){if(!confirm('Hapus tugas bersama ini?'))return;try{const r=await Hub.user('/rest/v1/upgrade_shared_program_items?id=eq.'+encodeURIComponent(b.dataset.sharedTaskDelete),{method:'DELETE'});if(!r.ok)throw new Error(r.json?.message||'Gagal menghapus tugas.');await loadPartnerData();render();showToast('Tugas bersama dihapus.')}catch(err){showToast(err.message)}return}
  if(b.dataset.ibadahProgram){openModal('program');const titleField=$('#modalBody [name=title]');const categoryField=$('#modalBody [name=category]');if(titleField)titleField.value=b.dataset.ibadahProgram;if(categoryField)categoryField.value='Ibadah';return}
- if(b.dataset.communityLeave){if(!confirm('Keluar dari komunitas ini? Akses dan aktivitas komunitas berikutnya akan berhenti. Postingan dan check-in lama tetap terlihat sebagai riwayat komunitas.'))return;try{const r=await Hub.user('/rest/v1/rpc/upgrade_leave_community',{method:'POST',body:{p_community_id:b.dataset.communityLeave}});if(!r.ok)throw new Error(r.json?.message||'Gagal keluar dari komunitas.');const status=r.json?.status;selectedCommunityId=null;await loadCommunityData();showToast(status==='deleted'?'Komunitas terakhir berhasil dihapus.':'Kamu berhasil keluar dari komunitas.')}catch(err){showToast(err.message||'Gagal keluar dari komunitas.')}return}
+ if(b.dataset.communityLeave){
+  if(!confirm('Keluar dari komunitas ini? Akses dan aktivitas komunitas berikutnya akan berhenti. Postingan dan check-in lama tetap terlihat sebagai riwayat komunitas.'))return;
+  try{
+   let status='left';
+   if(demoMode){
+    const communityId=b.dataset.communityLeave;
+    const members=await api('upgrade_community_members',{query:'?select=*&community_id=eq.'+encodeURIComponent(communityId)});
+    const mine=members.find(m=>m.user_id===user.id);
+    if(!mine)throw new Error('Kamu bukan anggota komunitas ini.');
+    if(mine.role==='owner'){
+     const next=members.filter(m=>m.user_id!==user.id).sort((a,b)=>String(a.joined_at||'').localeCompare(String(b.joined_at||'')))[0];
+     if(next){
+      await api('upgrade_communities',{method:'PATCH',query:'?id=eq.'+encodeURIComponent(communityId),body:{owner_id:next.user_id}});
+      await api('upgrade_community_members',{method:'PATCH',query:'?id=eq.'+encodeURIComponent(next.id),body:{role:'owner'}});
+     }else{
+      status='deleted';
+      for(const table of ['upgrade_community_posts','upgrade_community_challenges','upgrade_community_members'])await api(table,{method:'DELETE',query:'?community_id=eq.'+encodeURIComponent(communityId)});
+      await api('upgrade_communities',{method:'DELETE',query:'?id=eq.'+encodeURIComponent(communityId)});
+     }
+    }
+    if(status!=='deleted')await api('upgrade_community_members',{method:'DELETE',query:'?id=eq.'+encodeURIComponent(mine.id)});
+   }else{
+    const r=await Hub.user('/rest/v1/rpc/upgrade_leave_community',{method:'POST',body:{p_community_id:b.dataset.communityLeave}});
+    if(!r.ok)throw new Error(r.json?.message||'Gagal keluar dari komunitas.');
+    status=r.json?.status||'left';
+   }
+   selectedCommunityId=null;await loadCommunityData();
+   showToast(status==='deleted'?'Komunitas terakhir berhasil dihapus.':'Kamu berhasil keluar dari komunitas.');
+  }catch(err){showToast(err.message||'Gagal keluar dari komunitas.')}
+  return;
+ }
  if(b.dataset.selectCommunity){selectedCommunityId=b.dataset.selectCommunity;await loadCommunityData();return}
  if(b.dataset.challengeJoin){try{if(demoMode)await api('upgrade_community_challenge_members',{method:'POST',body:{challenge_id:b.dataset.challengeJoin,user_id:user.id}});else{const r=await Hub.user('/rest/v1/upgrade_community_challenge_members',{method:'POST',body:{challenge_id:b.dataset.challengeJoin,user_id:user.id}});if(!r.ok)throw new Error(r.json?.message||'Gagal ikut tantangan.')}await loadCommunityData();showToast('Kamu bergabung dalam tantangan.')}catch(err){showToast(err.message)}return}
  if(b.dataset.challengeCheckin){const ch=cache.communityChallenges.find(x=>x.id===b.dataset.challengeCheckin);if(!ch||isoToday()<ch.starts_on||isoToday()>ch.ends_on){showToast('Tantangan belum dimulai atau sudah berakhir.');return}try{const body={challenge_id:ch.id,user_id:user.id,activity_date:isoToday()};if(demoMode)await api('upgrade_community_challenge_logs',{method:'POST',body});else{const r=await Hub.user('/rest/v1/upgrade_community_challenge_logs',{method:'POST',body});if(!r.ok)throw new Error(r.json?.message||'Gagal mencatat progres.')}await loadCommunityData();showToast('Progres hari ini dicatat.')}catch(err){showToast(err.message)}return}
