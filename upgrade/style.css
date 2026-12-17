@@ -391,3 +391,21 @@ body{
  .shared-task-row-personal>.shared-task-member-status{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;gap:12px;padding-left:28px}
  .shared-task-row-personal>button{grid-column:2;grid-row:1}
 }
+
+
+/* AI assistant */
+.ai-grid .card{align-self:start}
+.ai-stats{display:flex;gap:24px;margin:16px 0 18px}
+.ai-stats span{display:grid;gap:3px}
+.ai-stats b{font:28px var(--serif)}
+.ai-stats small,.ai-privacy-note{font-size:10px;color:var(--muted)}
+.ai-form{display:grid;gap:8px}
+.ai-consent{display:flex;align-items:flex-start;gap:9px;font-size:10px;line-height:1.6;color:var(--muted);margin:8px 0}
+.ai-consent input{margin-top:2px;flex:0 0 auto}
+.ai-result-card{scroll-margin-top:18px}
+.ai-result-card h3{font:400 21px/1.45 var(--serif);margin:12px 0}
+.ai-result-card h4{font-size:12px;margin:18px 0 7px}
+.ai-result-card li{font-size:12px;line-height:1.7;margin:5px 0}
+.ai-caution{padding:10px;background:var(--paper);border-radius:8px;font-size:10px;color:var(--muted)}
+.ai-privacy-note{line-height:1.7;margin-top:14px}
+@media(max-width:700px){.ai-grid .span-6{grid-column:span 12}.ai-stats{gap:15px}}
