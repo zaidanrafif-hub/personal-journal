@@ -224,3 +224,9 @@
 - [ ] Pengguna biasa tidak dapat mengubah peran menjadi admin.
 - [ ] Izin browser yang ditolak dijelaskan dan dapat diubah melalui pengaturan situs browser.
 - [ ] Modul Keuangan, Food Log, dan jurnal pribadi tetap tidak terbuka ke partner/komunitas.
+
+- [ ] Akun dengan status dinonaktifkan tidak dapat membaca/menulis tabel upgrade.id melalui REST meski masih memiliki token sesi.
+- [ ] RPC Partner dan Komunitas menolak akun yang tidak aktif.
+- [ ] Role anon tidak memiliki privilege tabel langsung pada tabel `upgrade_*`.
+- [ ] Seluruh kebijakan RLS tabel upgrade.id tetap memeriksa pemilik/keanggotaan/izin dan status akun aktif.
+- [ ] Fungsi admin tetap menolak pengguna tanpa peran yang sesuai dan autentikasi tingkat kedua.
