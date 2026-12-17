@@ -230,3 +230,9 @@
 - [ ] Role anon tidak memiliki privilege tabel langsung pada tabel `upgrade_*`.
 - [ ] Seluruh kebijakan RLS tabel upgrade.id tetap memeriksa pemilik/keanggotaan/izin dan status akun aktif.
 - [ ] Fungsi admin tetap menolak pengguna tanpa peran yang sesuai dan autentikasi tingkat kedua.
+
+- [ ] Anggota biasa dapat keluar dari komunitas; setelah keluar, akses baca/tulis ke komunitas tersebut berhenti.
+- [ ] Jika pemilik keluar dan masih ada anggota, kepemilikan berpindah ke anggota paling awal.
+- [ ] Jika pemilik adalah anggota terakhir, komunitas dihapus dan data turunan komunitas mengikuti aturan cascade.
+- [ ] Keluar tidak menghapus postingan/check-in lama; pesan konfirmasi menjelaskan bahwa riwayat lama tetap menjadi arsip komunitas.
+- [ ] Akun nonaktif dan pengguna yang bukan anggota tidak dapat menjalankan RPC keluar komunitas.
