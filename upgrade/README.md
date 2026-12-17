@@ -132,3 +132,5 @@ Dashboard menampilkan ringkasan check-in tujuh hari. Halaman analisis membanding
 - Anggota dapat keluar dari komunitas melalui halaman Komunitas. Jika pemilik keluar, kepemilikan dialihkan ke anggota paling awal; jika pemilik adalah anggota terakhir, komunitas dihapus.
 - Keluar menghentikan akses dan aktivitas komunitas berikutnya. Postingan dan check-in lama tetap menjadi riwayat komunitas yang dibagikan.
 - RPC keluar komunitas memeriksa akun aktif dan hanya dapat dijalankan oleh anggota komunitas yang bersangkutan.
+
+- Migrasi keluar komunitas: `031_upgrade_community_leave_and_owner_transfer.sql` (diterapkan dengan nama `upgrade_community_leave_and_owner_transfer`).
