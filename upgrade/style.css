@@ -434,3 +434,17 @@ body{
  .view{padding:0!important;max-width:none!important}
  .card{break-inside:avoid;background:#fff!important;color:#111!important;border:1px solid #ddd!important}
 }
+
+.community-choice{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:11px;border-radius:9px;margin:0 0 8px}
+.community-choice span:first-child{display:grid;gap:3px;min-width:0}.community-choice small{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.community-choice.selected{border-color:var(--olive);background:var(--sand)}
+.community-member-meta{display:grid;gap:2px;flex:1}.community-member-meta b{font-size:11px}.community-member-meta small{font-size:9px;color:var(--muted)}
+.community-profile-form{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.community-challenges{display:grid;gap:10px;margin-top:12px}
+.community-challenge{border:1px solid var(--line);border-radius:10px;padding:15px;background:var(--surface)}
+.community-challenge .card-head{margin-bottom:8px}.community-challenge>small{font-size:10px;color:var(--muted)}
+.challenge-progress-list{display:grid;gap:5px;margin:12px 0}
+.challenge-progress-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:10px}
+.challenge-progress-row b{font-weight:700}
+.community-challenge button{margin:4px 5px 0 0}
+@media(max-width:650px){.community-grid .span-4,.community-grid .span-8{grid-column:span 12}}
