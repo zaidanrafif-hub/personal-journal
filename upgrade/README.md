@@ -128,3 +128,7 @@ Dashboard menampilkan ringkasan check-in tujuh hari. Halaman analisis membanding
 - Hak akses tabel langsung untuk role `anon` dicabut dari seluruh tabel `upgrade_*`; akses aplikasi memerlukan sesi terautentikasi.
 - Fungsi admin tetap menggunakan pemeriksaan peran/permission dan autentikasi tingkat kedua (AAL2) yang sudah ada.
 - Migrasi database berikutnya: `030_upgrade_active_account_permission_hardening.sql`.
+
+- Anggota dapat keluar dari komunitas melalui halaman Komunitas. Jika pemilik keluar, kepemilikan dialihkan ke anggota paling awal; jika pemilik adalah anggota terakhir, komunitas dihapus.
+- Keluar menghentikan akses dan aktivitas komunitas berikutnya. Postingan dan check-in lama tetap menjadi riwayat komunitas yang dibagikan.
+- RPC keluar komunitas memeriksa akun aktif dan hanya dapat dijalankan oleh anggota komunitas yang bersangkutan.
