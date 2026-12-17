@@ -98,3 +98,17 @@ Dashboard menampilkan ringkasan check-in tujuh hari. Halaman analisis membanding
 - Pengingat harian dapat dibuat, diaktifkan, dinonaktifkan, dan dihapus. Data pengingat disimpan di Supabase per akun.
 - Notifikasi browser berjalan ketika upgrade.id terbuka. Pengingat tidak dijamin muncul jika browser/tab ditutup; notifikasi latar belakang memerlukan push service dan service worker yang belum disiapkan.
 - Template Ibadah sekarang membuka pratinjau isi paket terlebih dahulu. Pengguna dapat memilih item sebelum menambahkannya.
+
+
+## AI Assistant (gratis dengan kuota)
+- AI Weekly Review, Goal Planner, dan Personal Assistant menggunakan Gemini Flash-Lite melalui endpoint server-side.
+- Maksimum 10 permintaan per pengguna per 24 jam pada lapisan aplikasi.
+- Memerlukan GEMINI_API_KEY di Vercel. Gunakan proyek Google AI Studio yang tetap berada di Free Tier dan jangan menghubungkan billing jika ingin memastikan tidak ada tagihan.
+- Persetujuan diminta setiap permintaan. Data yang dikirim hanya ringkasan aktivitas agregat atau teks tujuan/pertanyaan yang pengguna masukkan; jurnal pribadi, Keuangan, dan Food Log tidak dikirim.
+- Konten pada Gemini API Free Tier dapat dipakai Google untuk peningkatan produk. Jangan kirim informasi sensitif.
+- Tidak ada fallback otomatis ke model berbayar. Kuota Google habis berarti tunggu kuota pulih.
+
+## Komunitas
+- Profil komunitas memiliki nama tampilan dan bio yang hanya bisa dibaca oleh anggota komunitas yang sama.
+- Tantangan komunitas memiliki periode, keanggotaan, dan check-in harian yang terpisah per anggota.
+- Jurnal pribadi, Keuangan, dan Food Log tidak termasuk data komunitas.
