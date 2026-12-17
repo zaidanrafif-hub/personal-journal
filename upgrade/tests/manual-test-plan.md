@@ -189,3 +189,27 @@
 7. Cabut izin berbagi progres pribadi; pastikan data kebiasaan/tujuan/program pribadi tidak lagi dapat dibaca partner.
 8. Putuskan hubungan Partner; pastikan program bersama tidak lagi dapat diakses atau diubah oleh kedua akun setelah relasi terputus.
 9. Pastikan jurnal pribadi, Keuangan, dan Food Log tidak muncul pada data Partner.
+
+
+## AI Assistant — free tier and privacy
+1. Confirm the AI Assistant page appears for a signed-in account.
+2. Submit Weekly Review without consent; it must be blocked.
+3. Submit each feature with consent and verify a structured result is rendered.
+4. Confirm only aggregate check-in stats and explicitly entered goal/question data are sent; journal, finance, and Food Log content are never included.
+5. Confirm more than 10 requests in 24 hours are rejected with a quota message.
+6. Confirm missing GEMINI_API_KEY returns a setup message and no paid fallback is attempted.
+7. Confirm AI calls use the existing /api/food-log serverless function with action=upgrade_ai; normal Food Log POST behavior remains unchanged.
+
+## Community profiles and challenges
+1. Join a community with two accounts. Save a display name and bio from each account.
+2. Confirm members in the same community can see each other's display name and bio, while non-members cannot query those profiles.
+3. Create a challenge and join from a second account.
+4. Record a daily check-in from account A; confirm account B sees the progress but cannot edit or delete A's check-in.
+5. Cancel a same-day check-in; confirm only the current user's row is removed.
+6. Delete a challenge as its creator; confirm its member and log records cascade away.
+7. Confirm community data never exposes personal journal, finance, or Food Log records.
+
+## Export and theme
+1. Export JSON backup and CSV history; verify UTF-8 Indonesian text and dates.
+2. Use Print / PDF and verify navigation and controls are hidden in print layout.
+3. Toggle dark mode, reload the page, and confirm the selected theme persists.
