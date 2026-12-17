@@ -213,3 +213,14 @@
 1. Export JSON backup and CSV history; verify UTF-8 Indonesian text and dates.
 2. Use Print / PDF and verify navigation and controls are hidden in print layout.
 3. Toggle dark mode, reload the page, and confirm the selected theme persists.
+
+
+## Pusat Privasi & Perizinan
+- [ ] Pengaturan AI dan notifikasi tersimpan pada akun, bukan hanya browser.
+- [ ] Mematikan AI di pusat izin memblokir permintaan dari UI dan endpoint server.
+- [ ] Mengaktifkan AI tetap meminta persetujuan untuk setiap permintaan.
+- [ ] Visibilitas profil komunitas dapat dimatikan; akun anggota lain tidak dapat membaca profil tersebut.
+- [ ] Partner hanya melihat progres jika pemilik akun mengaktifkan izin; mematikan izin mencabut akses baca.
+- [ ] Pengguna biasa tidak dapat mengubah peran menjadi admin.
+- [ ] Izin browser yang ditolak dijelaskan dan dapat diubah melalui pengaturan situs browser.
+- [ ] Modul Keuangan, Food Log, dan jurnal pribadi tetap tidak terbuka ke partner/komunitas.
