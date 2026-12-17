@@ -409,3 +409,28 @@ body{
 .ai-caution{padding:10px;background:var(--paper);border-radius:8px;font-size:10px;color:var(--muted)}
 .ai-privacy-note{line-height:1.7;margin-top:14px}
 @media(max-width:700px){.ai-grid .span-6{grid-column:span 12}.ai-stats{gap:15px}}
+
+
+/* Theme: persisted locally, scoped to upgrade.id only */
+:root[data-theme="dark"]{--paper:#171a16;--surface:#222720;--ink:#edf0e8;--muted:#a5aa9e;--line:#373e35;--olive:#a7b596;--olive-dark:#65735b;--sand:#34392f;--clay:#d19a7d}
+:root[data-theme="dark"] body{background:var(--paper);color:var(--ink)}
+:root[data-theme="dark"] .main{color:var(--ink)}
+:root[data-theme="dark"] .topbar{border-color:var(--line)}
+:root[data-theme="dark"] .topbar h1,:root[data-theme="dark"] .card h3,:root[data-theme="dark"] .goal-top b,:root[data-theme="dark"] .list-row b{color:var(--ink)}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .modal-card,:root[data-theme="dark"] dialog{background:var(--surface);border-color:var(--line);color:var(--ink)}
+:root[data-theme="dark"] .field input,:root[data-theme="dark"] .field textarea,:root[data-theme="dark"] .field select,:root[data-theme="dark"] input,:root[data-theme="dark"] textarea,:root[data-theme="dark"] select{background:#1b201a;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .cal-day,:root[data-theme="dark"] .day-pill{background:#1d221c;border-color:var(--line);color:var(--ink)}
+:root[data-theme="dark"] .progress,:root[data-theme="dark"] .shared-program-progress{background:#3a4137}
+:root[data-theme="dark"] .tag{background:#384234;color:#dce5d1}
+:root[data-theme="dark"] .list-row,:root[data-theme="dark"] .goal-row{border-color:var(--line)}
+:root[data-theme="dark"] .community-post,:root[data-theme="dark"] .partner-card,:root[data-theme="dark"] .shared-program-card,:root[data-theme="dark"] .reminder-row{background:var(--surface);border-color:var(--line);color:var(--ink)}
+:root[data-theme="dark"] .hero-note{color:#b9c8a8}
+:root[data-theme="dark"] .btn.light{color:var(--ink);border-color:var(--line)}
+.analysis-export-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media print{
+ body{background:#fff!important;color:#111!important}
+ .sidebar,.topbar,.hero button,.analysis-export-actions,footer,.btn,.theme-toggle{display:none!important}
+ .main{margin:0!important;padding:0!important;max-width:none!important}
+ .view{padding:0!important;max-width:none!important}
+ .card{break-inside:avoid;background:#fff!important;color:#111!important;border:1px solid #ddd!important}
+}
