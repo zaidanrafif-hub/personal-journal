@@ -508,6 +508,19 @@ async function deleteJournal(id){
  if(!confirm('Hapus catatan jurnal ini secara permanen? Tindakan ini tidak dapat dibatalkan.'))return;
  try{await api('upgrade_journal_entries',{method:'DELETE',query:'?id=eq.'+encodeURIComponent(id),prefer:'return=minimal'});await loadAll();$('#modal').close();render();showToast('Catatan dihapus.')}catch(e){showToast(e.message)}
 }
+
+function exportCsv(){
+ const rows=[['Tanggal','Kebiasaan','Kategori','Status']];
+ for(const log of cache.logs){const h=cache.habits.find(x=>x.id===log.habit_id);rows.push([log.activity_date,h?.name||'Kebiasaan diarsipkan',h?.category||'',log.completed?'Selesai':'Belum selesai'])}
+ const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='upgrade-id-riwayat-'+isoToday()+'.csv';a.click();URL.revokeObjectURL(url);showToast('Riwayat kebiasaan berhasil diekspor ke CSV.');
+}
+function applyTheme(theme){
+ document.documentElement.dataset.theme=theme;
+ const btn=$('#themeToggle');if(btn)btn.textContent=theme==='dark'?'☼ Terang':'◐ Gelap';
+ try{localStorage.setItem('upgrade-id-theme',theme)}catch(e){}
+}
+
 function exportBackup(){
  const payload={app:'upgrade.id',version:1,exported_at:new Date().toISOString(),user_id:user.id,goals:cache.goals,habits:cache.habits,logs:cache.logs,journals:cache.journals,programs:cache.programs,programItems:cache.programItems,reminders:cache.reminders};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -530,6 +543,8 @@ view.addEventListener('click',async e=>{
  if(b.dataset.partnerRemove){if(!confirm('Putuskan koneksi partner dengan '+(b.dataset.partnerEmail||'akun ini')+'? Semua izin berbagi progres di antara kedua akun juga akan dicabut.'))return;try{const pair=new URLSearchParams();pair.set('or','(and(owner_id.eq.'+user.id+',partner_id.eq.'+b.dataset.partnerRemove+'),and(owner_id.eq.'+b.dataset.partnerRemove+',partner_id.eq.'+user.id+'))');const revoked=await Hub.user('/rest/v1/upgrade_partner_shares?'+pair.toString(),{method:'DELETE'});if(!revoked.ok)throw new Error(revoked.json?.message||'Izin berbagi gagal dicabut. Koneksi belum diputus.');const params=new URLSearchParams();params.set('or','(and(inviter_id.eq.'+user.id+',partner_id.eq.'+b.dataset.partnerRemove+'),and(inviter_id.eq.'+b.dataset.partnerRemove+',partner_id.eq.'+user.id+'))');const response=await Hub.user('/rest/v1/upgrade_partners?'+params.toString(),{method:'DELETE'});if(!response.ok)throw new Error(response.json?.message||'Koneksi partner gagal diputus.');showToast('Koneksi partner diputus dan semua izin berbagi dicabut.');await loadPartnerData()}catch(e){showToast(e.message||'Gagal memutus partner.')}return}
  if(b.dataset.copyInvite){const url=location.origin+location.pathname+'?join='+encodeURIComponent(b.dataset.copyInvite);try{await navigator.clipboard.writeText(url);showToast('Tautan undangan disalin.')}catch{showToast('Kode undangan: '+b.dataset.copyInvite)}return}
  if(b.hasAttribute('data-export')){exportBackup();return}
+ if(b.hasAttribute('data-export-csv')){exportCsv();return}
+ if(b.hasAttribute('data-print-report')){window.print();return}
  if(b.dataset.add){openModal(b.dataset.add);return}
  if(b.dataset.addProgramItem){openProgramItemModal(b.dataset.addProgramItem);return}
  if(b.dataset.addProgramTask){openProgramItemModal(b.dataset.addProgramTask);const s=$('#modalBody [name=item_type]');if(s){s.value='task';s.dispatchEvent(new Event('change'))}return}
@@ -574,6 +589,8 @@ $('#modalForm').addEventListener('submit',saveModal);
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)nav(b.dataset.page)});
 $('#logout').onclick=async()=>{try{await Hub.signOut()}catch{};location.href='../index.html'};
 $('#mobileProfile').onclick=()=>showToast(user?.email||'Akun');
+$('#themeToggle').onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+applyTheme((()=>{try{return localStorage.getItem('upgrade-id-theme')||'light'}catch(e){return 'light'}})());
 function showApp(connected){
  $('#userEmail').textContent=connected?(user.email||'Akun'):'Mode Pratinjau';
  $('#avatar').textContent=connected?(user.email||'U').slice(0,1).toUpperCase():'P';
