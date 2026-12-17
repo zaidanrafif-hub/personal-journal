@@ -122,3 +122,9 @@ Dashboard menampilkan ringkasan check-in tujuh hari. Halaman analisis membanding
 - Izin notifikasi browser tetap dikendalikan browser/perangkat. Aplikasi dapat meminta izin, tetapi tidak dapat mencabut izin sistem secara otomatis.
 - Hak admin hanya dapat diberikan oleh admin yang berwenang; pengguna tidak dapat menaikkan perannya sendiri.
 - Migrasi database: `029_upgrade_permission_center_v1.sql`.
+
+- Seluruh 57 kebijakan RLS pada tabel `upgrade_*` memeriksa status akun aktif melalui `public.is_active_user()`.
+- Keenam RPC `SECURITY DEFINER` upgrade.id juga memeriksa sesi dan status akun aktif karena fungsi jenis ini melewati pemeriksaan RLS biasa.
+- Hak akses tabel langsung untuk role `anon` dicabut dari seluruh tabel `upgrade_*`; akses aplikasi memerlukan sesi terautentikasi.
+- Fungsi admin tetap menggunakan pemeriksaan peran/permission dan autentikasi tingkat kedua (AAL2) yang sudah ada.
+- Migrasi database berikutnya: `030_upgrade_active_account_permission_hardening.sql`.
