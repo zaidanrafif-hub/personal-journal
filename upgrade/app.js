@@ -708,6 +708,14 @@ view.addEventListener('input',e=>{if(e.target.id==='helpSearch'){const q=e.targe
 view.addEventListener('change',e=>{if(e.target.id==='habitDate'||e.target.id==='ibadahDate'){selectedDate=e.target.value;render()}})
 $('#modalForm').addEventListener('submit',saveModal);
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)nav(b.dataset.page)});
+ const sidebar=$('#sidebar'),menuToggle=$('#mobileMenuToggle'),sidebarBackdrop=$('#sidebarBackdrop');
+ function closeMobileNav(){sidebar?.classList.remove('is-open');if(menuToggle)menuToggle.setAttribute('aria-expanded','false');if(sidebarBackdrop)sidebarBackdrop.hidden=true}
+ function openMobileNav(){sidebar?.classList.add('is-open');if(menuToggle)menuToggle.setAttribute('aria-expanded','true');if(sidebarBackdrop)sidebarBackdrop.hidden=false}
+ menuToggle?.addEventListener('click',()=>sidebar?.classList.contains('is-open')?closeMobileNav():openMobileNav());
+ sidebarBackdrop?.addEventListener('click',closeMobileNav);
+ $('#nav').addEventListener('click',e=>{if(e.target.closest('[data-page]'))closeMobileNav()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMobileNav()});
+
 $('#logout').onclick=async()=>{try{await Hub.signOut()}catch{};location.href='../index.html'};
 $('#mobileProfile').onclick=()=>showToast(user?.email||'Akun');
 $('#themeToggle').onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
