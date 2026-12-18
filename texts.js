@@ -3,7 +3,7 @@
 (() => {
   const DEF = {
     /* Masuk dan daftar (index.html) */
-    'masuk.deskripsi': 'Satu akun untuk semua catatanmu.',
+    'masuk.deskripsi': 'Satu akun untuk keuangan dan catatan makanan.',
     'masuk.tab_masuk': 'Masuk',
     'masuk.tab_daftar': 'Buat akun',
     'masuk.label_email': 'Email',
@@ -15,14 +15,14 @@
     /* Akun (index.html) */
     'akun.judul': 'Akun',
     'akun.sapaan_nama': 'Halo, {nama}',
-    'akun.petunjuk': 'Ketuk logo di kiri atas untuk membuka menu.',
+    'akun.petunjuk': 'Ketuk logo di kiri atas untuk pindah ke Keuangan, Food Log, atau Belajar.',
     'akun.profil': 'Profil',
     'akun.label_nama': 'Nama panggilan',
     'akun.placeholder_nama': 'Muncul di sapaan dan di layar pasanganmu',
     'akun.label_target': 'Target kalori harian',
     'akun.simpan_profil': 'Simpan profil',
     'akun.pasangan': 'Pasangan',
-    'akun.pasangan_info': 'Kalian saling melihat catatan setelah sama-sama memasukkan email satu sama lain. Catatan hanya bisa diubah oleh pemiliknya.',
+    'akun.pasangan_info': 'Kalian saling melihat catatan makanan setelah sama-sama memasukkan email satu sama lain. Catatan hanya bisa diubah oleh pemiliknya.',
     'akun.label_email_pasangan': 'Email pasangan',
     'akun.placeholder_email_pasangan': 'pasangan@email.com',
     'akun.tombol_hubungkan': 'Hubungkan',
@@ -35,6 +35,8 @@
     'menu.keuangan_desc': 'Dompet, anggaran, target tabungan',
     'menu.foodlog_nama': 'Food Log',
     'menu.foodlog_desc': 'Catat makanan lewat WhatsApp atau di sini',
+    'menu.belajar_nama': 'Belajar',
+    'menu.belajar_desc': 'Jadwal dan latihan UTBK-SNBT 2027',
     'menu.akun_nama': 'Akun',
     'menu.akun_desc': 'Profil, pasangan, WhatsApp',
     'menu.mau_ke_mana': 'Mau ke mana?',

@@ -25,6 +25,7 @@ const Hub = (() => {
   const ICONS = {
     wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1"/>',
     fork: '<path d="M7 3v8a2 2 0 0 0 2 2h0V21"/><path d="M5 3v6"/><path d="M9 3v6"/><path d="M17 21V3c-2.2 1.2-3.5 3.6-3.5 7 0 2 1.2 3 3.5 3"/>',
+    book: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     back: '<path d="m15 6-6 6 6 6"/>',
@@ -49,7 +50,7 @@ const Hub = (() => {
   const logoMark = () => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     s.setAttribute('viewBox', '0 0 32 32'); s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = '<rect x="2.75" y="2.75" width="13" height="13" rx="5" fill="#5B2EE0"/><rect x="16.25" y="2.75" width="13" height="13" rx="5" fill="#2FA56E"/><rect x="2.75" y="16.25" width="13" height="13" rx="5" fill="#F2B233"/><rect x="16.25" y="16.25" width="13" height="13" rx="5" fill="#EE6B7B"/><circle cx="7.4" cy="8.2" r="1.25" fill="#F6F3FE"/><circle cx="11.1" cy="8.2" r="1.25" fill="#F6F3FE"/><path d="M6.6 10.9 Q9.25 13.4 11.9 10.9" stroke="#F6F3FE" stroke-width="1.15" fill="none" stroke-linecap="round"/>';
+    s.innerHTML = '<rect x="3" y="3" width="12.5" height="12.5" rx="4.5" fill="#5B2EE0"/><rect x="16.5" y="3" width="12.5" height="12.5" rx="4.5" fill="#2FA56E"/><rect x="3" y="16.5" width="12.5" height="12.5" rx="4.5" fill="#F2B233"/><rect x="16.5" y="16.5" width="12.5" height="12.5" rx="4.5" fill="#EE6B7B"/>';
     return s;
   };
 
@@ -123,22 +124,6 @@ const Hub = (() => {
       return { msg: 'Akun dibuat. Buka email konfirmasi, lalu pilih Masuk.' };
     } catch (e) { return { msg: 'Tidak bisa terhubung. Periksa koneksi internet.' }; }
   }
-  async function recover(email) {
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { msg: 'Masukkan alamat email yang valid.' };
-    try {
-      const r = await sb('/auth/v1/recover', { method: 'POST', body: { email } });
-      if (!r.ok && r.status === 429) return { msg: 'Terlalu banyak permintaan. Coba lagi beberapa menit lagi.' };
-      return { ok: true };
-    } catch (e) { return { msg: 'Tidak bisa terhubung. Periksa koneksi internet.' }; }
-  }
-  async function setNewPassword(token, pw) {
-    if (pw.length < 6) return { msg: 'Kata sandi kurang dari 6 karakter. Pakai minimal 6 karakter.' };
-    try {
-      const r = await sb('/auth/v1/user', { method: 'PUT', body: { password: pw }, token });
-      if (!r.ok) return { msg: authMsg(r) };
-      return { ok: true };
-    } catch (e) { return { msg: 'Tidak bisa terhubung. Periksa koneksi internet.' }; }
-  }
   async function signOut() {
     const s = getS(); putS(null);
     try { sessionStorage.removeItem('pj_session'); } catch (e) { /* abaikan */ }
@@ -154,18 +139,11 @@ const Hub = (() => {
   const rpc = (name, args = {}) => user('/rest/v1/rpc/' + name, { method: 'POST', body: args });
 
   /* Panggilan ke API Food Log (fungsi server di /api). */
-  // Permintaan yang menggantung (HP pindah jaringan, server lambat) dihentikan setelah 20 detik,
-  // supaya indikator loading tidak berputar terus dan pengguna bisa mencoba lagi.
-  function fetchT(url, opts = {}) {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 20000);
-    return fetch(url, { ...opts, signal: ctl.signal }).finally(() => clearTimeout(t));
-  }
   async function api(path, { method = 'GET', body } = {}) {
     let s = await token(); if (!s) { location.href = '/'; throw new Error('Sesi habis. Masuk lagi.'); }
-    const call = tk => fetchT(path, { method, headers: { Authorization: 'Bearer ' + tk, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const call = tk => fetch(path, { method, headers: { Authorization: 'Bearer ' + tk, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
     let r;
-    try { r = await call(s.access_token); } catch (e) { throw new Error('Koneksi terputus atau terlalu lama. Periksa internet, lalu coba lagi.'); }
+    try { r = await call(s.access_token); } catch (e) { throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet.'); }
     if (r.status === 401) { // coba perbarui sesi sekali
       s.expires_at = 0; putS(s); s = await token();
       if (!s) { location.href = '/'; throw new Error('Sesi habis. Masuk lagi.'); }
@@ -191,5 +169,5 @@ const Hub = (() => {
     });
   }
 
-  return { $, h, icon, logoMark, toast, todayStr, parseD, fmtD, addDays, kcal, enabled, login, signup, recover, setNewPassword, signOut, session, user, rpc, api, confirmSheet, TZ };
+  return { $, h, icon, logoMark, toast, todayStr, parseD, fmtD, addDays, kcal, enabled, login, signup, signOut, session, user, rpc, api, confirmSheet, TZ };
 })();
