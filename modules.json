@@ -32,6 +32,14 @@
       "href": "/upgrade/",
       "icon": "sparkle",
       "color": "var(--teal)"
+    },
+    {
+      "id": "belajar",
+      "name": "Belajar UTBK",
+      "desc": "Jadwal, latihan, dan progres UTBK-SNBT 2027",
+      "href": "/belajar",
+      "icon": "sparkle",
+      "color": "#D6455D"
     }
   ]
 }

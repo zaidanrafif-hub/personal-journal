@@ -7,6 +7,7 @@ const { session, myProfile, uploader, tz, ai } = require('../../lib/api-common')
 const { createEntry } = require('../../lib/actions');
 const { attachPhotoUrls } = require('../../lib/supa');
 const { ApiError } = require('../../lib/errors');
+const { runUpgradeAI } = require('../../lib/upgrade-ai');
 const { assertDate } = require('../../lib/validate');
 const P = require('../../lib/portion');
 
@@ -32,7 +33,9 @@ module.exports = handler(async (req, res) => {
   }
 
   if (req.method === 'POST') {
-    const out = await createEntry({ svc, ai, body: bodyOf(req), userId: ctx.userId, uploadPhoto: uploader(), tz: tz() });
+    const requestBody = bodyOf(req);
+    if (requestBody.action === 'upgrade_ai') return send(res, 200, await runUpgradeAI(ctx, requestBody));
+    const out = await createEntry({ svc, ai, body: requestBody, userId: ctx.userId, uploadPhoto: uploader(), tz: tz() });
     await attachPhotoUrls([out.log]);
     return send(res, 201, out);
   }

@@ -2,33 +2,38 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f4f1e9"><title>upgrade.id — Ruang bertumbuh</title>
+<meta name="theme-color" content="#f6f3fe"><title>upgrade.id — Ruang bertumbuh</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<div id="gate" class="gate"><div class="gate-card"><div class="brand-mark">u.</div><p class="eyebrow">PERSONAL JOURNAL WORKSPACE</p><h1>Ruang untuk bertumbuh.</h1><p id="gateMsg">Memeriksa sesi Personal Journal…</p><div class="gate-actions"><a class="btn" href="../index.html">Kembali ke Personal Journal</a><button class="btn light" id="previewModeBtn" type="button" hidden>Buka pratinjau lokal</button></div></div></div>
+<div id="gate" class="gate"><div class="gate-card"><div class="brand-lockup brand-lockup-gate"><span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 28 28" focusable="false"><path d="M4 20 11 13l4 4 9-10M17 7h7v7" /></svg></span><span class="brand-word">upgrade<span>.id</span></span></div><p class="eyebrow">PERSONAL JOURNAL WORKSPACE</p><h1>Ruang untuk bertumbuh.</h1><p id="gateMsg">Memeriksa sesi Personal Journal…</p><div class="gate-actions"><a class="btn" href="../index.html">Kembali ke Personal Journal</a><button class="btn light" id="previewModeBtn" type="button" hidden>Buka pratinjau lokal</button></div></div></div>
 <div id="app" class="shell" hidden>
-<aside class="sidebar">
-  <a class="brand" href="#beranda"><span class="brand-mark">u.</span><span>upgrade<small>.id</small></span></a>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="#beranda" aria-label="upgrade.id — Beranda"><span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 28 28" focusable="false"><path d="M4 20 11 13l4 4 9-10M17 7h7v7" /></svg></span><span class="brand-word">upgrade<span>.id</span><small>RUANG BERTUMBUH</small></span></a>
   <div class="side-label">RUANG KERJA</div>
   <nav id="nav">
     <button class="nav-item active" data-page="beranda"><i>◫</i> Beranda</button>
     <button class="nav-item" data-page="tujuan"><i>◎</i> Tujuan</button>
     <button class="nav-item" data-page="kebiasaan"><i>↗</i> Kebiasaan</button>
+    <button class="nav-item" data-page="ibadah"><i>☼</i> Ibadah</button>
     <button class="nav-item" data-page="kalender"><i>▦</i> Kalender</button>
     <button class="nav-item" data-page="jurnal"><i>▤</i> Jurnal pribadi</button>
     <button class="nav-item" data-page="program"><i>✳</i> Program</button>
     <button class="nav-item" data-page="analisis"><i>⌁</i> Analisis</button>
+    <button class="nav-item" data-page="ai"><i>✧</i> AI Assistant</button>
     <button class="nav-item" data-page="komunitas"><i>◎</i> Komunitas</button>
     <button class="nav-item" data-page="partner"><i>♧</i> Partner</button>
+    <button class="nav-item" data-page="pengingat"><i>◷</i> Pengingat</button>
+    <button class="nav-item" data-page="settings"><i>⚙</i> Privasi & Perizinan</button>
     <button class="nav-item" data-page="panduan"><i>?</i> Panduan penggunaan</button>
   </nav>
   <div class="side-bottom"><div class="avatar" id="avatar">U</div><div class="user-meta"><b id="userEmail">Akun</b><span>Ruang pribadi</span></div><button class="icon-btn" id="logout" title="Keluar">↗</button></div>
 </aside>
+<button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Tutup menu" hidden></button>
 <main class="main">
-<header class="topbar"><div class="topbar-heading"><p class="eyebrow" id="todayLabel">RUANG KERJA / HARI INI</p><h1 id="pageTitle">Beranda</h1></div><div class="top-actions"><a class="main-menu-link" href="../index.html" aria-label="Kembali ke menu utama Personal Journal"><span aria-hidden="true">←</span><span>Menu utama</span></a><span class="sync" id="syncState">● Terhubung</span><button class="avatar small" id="mobileProfile">U</button></div></header>
+<header class="topbar"><div class="topbar-heading"><p class="eyebrow" id="todayLabel">RUANG KERJA / HARI INI</p><h1 id="pageTitle">Beranda</h1></div><div class="top-actions"><button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-label="Buka navigasi" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button><a class="main-menu-link" href="../index.html" aria-label="Kembali ke menu utama Personal Journal"><span aria-hidden="true">←</span><span>Menu utama</span></a><span class="sync" id="syncState">● Terhubung</span><button class="btn light theme-toggle" id="themeToggle" type="button" aria-label="Ganti tema">◐ Tema</button><button class="avatar small" id="mobileProfile">U</button></div></header>
 <section id="view" class="view"></section>
 <footer>upgrade.id <span>·</span> Bertumbuh dengan sadar, satu hari pada satu waktu.</footer>
 </main>
