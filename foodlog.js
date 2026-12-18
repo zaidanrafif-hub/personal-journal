@@ -374,7 +374,7 @@
   // Cache sesi: tampilan langsung dari data terakhir, lalu diperbarui. Kalau penyimpanan diblokir, dilewati saja.
   const cacheRead = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } };
   const cacheWrite = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* tidak apa-apa */ } };
-  const RPP = { type: 'week', prev: false, me: null, partner: null, err: null, partnerErr: null, loading: false, tok: 0 };
+  const RPP = { type: 'week', prev: false, view: 'rapor', me: null, partner: null, err: null, partnerErr: null, loading: false, tok: 0 };
   const RPH = { open: false, type: 'week', owner: 'me', lists: {}, fresh: {}, loading: false, err: null, sel: null, detail: null, detailErr: null, detailLoading: false, tok: 0, dtok: 0 };
   async function loadRaporPair() {
     const tok = ++RPP.tok;
@@ -525,8 +525,8 @@
     });
     return s + '</svg>';
   }
-  function histDrawer() {
-    const close = () => { RPH.open = false; render(); };
+  // Isi riwayat (dipakai di panel samping dan di tab Rekam jejak).
+  function histBody() {
     const owner = RPH.owner, list = (RPH.lists[owner] || []).filter(x => x.period === RPH.type).sort((a, b) => b.start.localeCompare(a.start));
     const scored = list.filter(x => x.overall != null).slice(0, 12).reverse();
     const body = [];
@@ -553,6 +553,12 @@
     else if (RPH.detailErr) detail.append(h('p', { class: 'muted small', text: RPH.detailErr }));
     else if (RPH.detail) raporFill(detail, RPH.detail, 'hist');
     body.push(detail);
+    return body;
+  }
+
+  function histDrawer() {
+    const close = () => { RPH.open = false; render(); };
+    const body = histBody();
     return h('div', null,
       h('div', { class: 'rp-hist-back', onclick: close }),
       h('aside', { class: 'rp-hist', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Riwayat rapor' },
@@ -574,6 +580,20 @@
       onclick: () => { RPH.open = !RPH.open; render(); } }, icon('more'));
     if (RPH.open && !RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist);
     ctl.append(histBtn);
+    const viewSeg = rpSeg([['rapor', TX('fl.tab_rapor', 'Rapor')], ['rekam', TX('fl.tab_rekam', 'Rekam jejak')]], RPP.view,
+      v => { RPP.view = v; if (v === 'rekam' && !RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist); render(); }, TX('fl.tampilan_rapor', 'Tampilan rapor'));
+    if (RPP.view === 'rekam') {
+      if (!RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist);
+      if (!RPP.own && !RPP.ownLoading) queueMicrotask(loadOwn);
+      return h('section', { class: 'mp rapor-page', 'aria-label': 'Rekam jejak' },
+        h('div', { class: 'mp-top' }, back),
+        h('div', { class: 'mp-head' }, h('h2', { text: 'Rekam jejak' }),
+          h('p', { class: 'muted small', text: 'Riwayat rapor, grafik skor per periode, dan kondisi kesehatan.' })),
+        h('div', { class: 'rp-page-ctl' }, viewSeg),
+        h('section', { class: 'rekam-body' }, ...histBody()),
+        ownCard());
+    }
+    ctl.prepend(viewSeg);
     if (!RPP.own && !RPP.ownLoading) queueMicrotask(loadOwn);
     const cols = h('div', { class: 'rapor-duo' }, rpColumn(TX('fl.saya', 'Saya'), 'me', RPP.me, RPP.err));
     if (S.partner.status === 'linked') cols.append(rpColumn(S.partner.name || TX('fl.partner', 'Partner'), 'partner', RPP.partner, RPP.partnerErr));
