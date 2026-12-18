@@ -62,3 +62,8 @@
 .cm-savebar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:8px 0}
 .cm-savebar .cm-status{color:var(--muted);min-width:0}
 .cm-savebar button[hidden]{display:none}
+
+/* Indikator putar kecil di dalam tombol (mis. Mencatat…) */
+.btn .spin{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;vertical-align:-2px;animation:cm-spin .8s linear infinite}
+@keyframes cm-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.btn .spin{animation-duration:2.4s}}

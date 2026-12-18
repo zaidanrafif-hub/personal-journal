@@ -295,11 +295,16 @@
     if (makanNow.length && S.draftDate === S.date) {
       const catatMakan = h('button', { type: 'button', class: 'btn small ghost' }, 'Catat makanan ini ke tab Makan');
       catatMakan.onclick = async () => {
-        catatMakan.disabled = true; catatMakan.textContent = 'Mencatat…';
+        // Tombol menampilkan animasi putar selama proses, supaya pengguna tahu sedang berjalan.
+        catatMakan.disabled = true; catatMakan.setAttribute('aria-busy', 'true');
+        catatMakan.replaceChildren(h('span', { class: 'spin', 'aria-hidden': 'true' }), h('span', { text: ' Mencatat…' }));
         try {
           await Hub.api('/api/food-log', { method: 'POST', body: { text: makanNow.join(', '), date: S.date } });
           S.draftMakan = []; toast('Makanan dicatat ke tab Makan.'); render();
-        } catch (e) { toast(e.message); catatMakan.disabled = false; catatMakan.textContent = 'Catat makanan ini ke tab Makan'; }
+        } catch (e) {
+          toast(e.message); catatMakan.disabled = false; catatMakan.removeAttribute('aria-busy');
+          catatMakan.textContent = 'Catat makanan ini ke tab Makan';
+        }
       };
       box.append(h('div', { class: 'cm-draft' }, h('strong', null, 'Makanan yang terbaca (dicatat di tab Makan, bukan di form ini)'),
         h('p', { class: 'muted small' }, makanNow.join(' · ')), h('div', { class: 'cm-draft-btns' }, catatMakan)));
