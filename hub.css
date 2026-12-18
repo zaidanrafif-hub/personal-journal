@@ -217,3 +217,9 @@ dialog.sheet[open] { animation: rise .22s ease-out; }
 .mod[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--violet, #6200ea); }
 .pw-toggle { display:grid; place-items:center; min-width:40px; min-height:40px; padding:4px 8px; }
 .pw-toggle svg { display:block; }
+
+/* --- animasi pindah halaman (View Transitions bila didukung; selain itu tanpa animasi) --- */
+@keyframes pj-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: ease-out; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }

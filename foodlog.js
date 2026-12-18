@@ -40,6 +40,7 @@
     logs: [], range: null, target: 2000, partner: { status: 'none' }, loading: true, error: null,
   };
   let reqId = 0;
+  let animateNext = true; // animasi masuk saat pindah tab (bagian dari hash)
   let sumReq = 0;
   S.summaries = []; S.sumType = 'week'; S.sumErr = null;
 
@@ -370,17 +371,23 @@
   }
 
   // ---------- Tab Rapor: dua kolom (saya dan partner), seperti contoh rapor ----------
+  // Cache sesi: tampilan langsung dari data terakhir, lalu diperbarui. Kalau penyimpanan diblokir, dilewati saja.
+  const cacheRead = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } };
+  const cacheWrite = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* tidak apa-apa */ } };
   const RPP = { type: 'week', prev: false, me: null, partner: null, err: null, partnerErr: null, loading: false, tok: 0 };
-  const RPH = { open: false, type: 'week', items: null, loading: false, err: null, sel: null, detail: null, detailErr: null, detailLoading: false, tok: 0, dtok: 0 };
+  const RPH = { open: false, type: 'week', owner: 'me', lists: {}, fresh: {}, loading: false, err: null, sel: null, detail: null, detailErr: null, detailLoading: false, tok: 0, dtok: 0 };
   async function loadRaporPair() {
     const tok = ++RPP.tok;
     const q = `period=${RPP.type}${RPP.prev ? '&prev=1' : ''}`;
-    RPP.loading = true; RPP.me = null; RPP.partner = null; RPP.err = null; RPP.partnerErr = null; render();
+    const ck = `pj_rp:${RPP.type}:${RPP.prev ? 1 : 0}`;
+    const cached = cacheRead(ck);
+    RPP.loading = true; RPP.me = cached ? cached.me : null; RPP.partner = cached ? cached.partner : null; RPP.err = null; RPP.partnerErr = null; render();
     const linked = S.partner.status === 'linked';
     await Promise.all([
       Hub.api(`/api/rapor?${q}`).then(d => { RPP.me = d; }, e => { RPP.err = e.message; }),
       linked ? Hub.api(`/api/rapor?${q}&owner=partner`).then(d => { RPP.partner = d; }, e => { RPP.partnerErr = e.message; }) : null
     ]);
+    if (RPP.me && !RPP.err) cacheWrite(ck, { me: RPP.me, partner: RPP.partner });
     if (tok !== RPP.tok) return;
     RPP.loading = false; render();
   }
@@ -481,17 +488,26 @@
   const shortDay = s => { const d = mdate(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()].slice(0, 3); };
   const histLabel = it => it.period === 'month' ? monthTitle(it.start.slice(0, 7)) : it.period === 'week' ? `${shortDay(it.start)} – ${shortDay(it.end)}` : shortDay(it.start);
   async function loadHist() {
-    const tok = ++RPH.tok; RPH.loading = true; RPH.err = null; render();
-    try { const j = await Hub.api('/api/rapor?kind=history'); if (tok === RPH.tok) RPH.items = j.items || []; }
-    catch (e) { if (tok === RPH.tok) { RPH.err = e.message; RPH.items = RPH.items || []; } }
+    const owner = RPH.owner, tok = ++RPH.tok, ck = 'pj_rh:' + owner;
+    if (!RPH.lists[owner]) { const c = cacheRead(ck); if (Array.isArray(c)) RPH.lists[owner] = c; }
+    RPH.loading = !RPH.lists[owner]; RPH.err = null; render();
+    try {
+      const j = await Hub.api(`/api/rapor?kind=history&owner=${owner}`);
+      RPH.lists[owner] = j.items || []; cacheWrite(ck, RPH.lists[owner]); RPH.fresh[owner] = true;
+    } catch (e) { if (!RPH.lists[owner]) RPH.err = e.message; }
     if (tok === RPH.tok) RPH.loading = false;
     render();
   }
   async function loadDetail(it) {
-    const key = it.period + ':' + it.start, tok = ++RPH.dtok;
-    RPH.sel = key; RPH.detail = null; RPH.detailErr = null; RPH.detailLoading = true; render();
-    try { const d = await Hub.api(`/api/rapor?kind=history&period=${it.period}&start=${it.start}`); if (tok === RPH.dtok) RPH.detail = d; }
-    catch (e) { if (tok === RPH.dtok) RPH.detailErr = e.message; }
+    const owner = RPH.owner, key = it.period + ':' + it.start, tok = ++RPH.dtok, ck = `pj_rd:${owner}:${key}`;
+    RPH.sel = key; RPH.detailErr = null;
+    const c = cacheRead(ck);
+    RPH.detail = c || null; RPH.detailLoading = !c; render();
+    try {
+      const d = await Hub.api(`/api/rapor?kind=history&owner=${owner}&period=${it.period}&start=${it.start}`);
+      cacheWrite(ck, d);
+      if (tok === RPH.dtok) RPH.detail = d;
+    } catch (e) { if (tok === RPH.dtok && !RPH.detail) RPH.detailErr = e.message; }
     if (tok === RPH.dtok) RPH.detailLoading = false;
     render();
   }
@@ -511,11 +527,16 @@
   }
   function histDrawer() {
     const close = () => { RPH.open = false; render(); };
-    const list = (RPH.items || []).filter(x => x.period === RPH.type).sort((a, b) => b.start.localeCompare(a.start));
+    const owner = RPH.owner, list = (RPH.lists[owner] || []).filter(x => x.period === RPH.type).sort((a, b) => b.start.localeCompare(a.start));
     const scored = list.filter(x => x.overall != null).slice(0, 12).reverse();
     const body = [];
-    if (RPH.items === null && !RPH.err) body.push(loadingBox(TX('fl.memuat_riwayat', 'Memuat riwayat…')));
-    else if (RPH.err) body.push(h('p', { class: 'muted small', text: RPH.err }), h('button', { type: 'button', class: 'btn small', onclick: () => loadHist() }, TX('fl.coba_lagi', 'Coba lagi')));
+    const partnerLinked = S.partner.status === 'linked';
+    if (partnerLinked) body.push(rpSeg([['me', TX('fl.saya', 'Saya')], ['partner', S.partner.name || TX('fl.partner', 'Partner')]], owner,
+      v => { if (RPH.owner !== v) { RPH.owner = v; RPH.sel = null; RPH.detail = null; loadHist(); } }, 'Pemilik rapor'));
+    body.push(rpSeg([['day', 'Harian'], ['week', 'Mingguan'], ['month', 'Bulanan']], RPH.type,
+      v => { RPH.type = v; RPH.sel = null; RPH.detail = null; render(); }, 'Jenis riwayat'));
+    if (!RPH.lists[owner] && RPH.loading) body.push(loadingBox(TX('fl.memuat_riwayat', 'Memuat riwayat…')));
+    else if (!RPH.lists[owner] && RPH.err) body.push(h('p', { class: 'muted small', text: RPH.err }), h('button', { type: 'button', class: 'btn small', onclick: () => loadHist() }, TX('fl.coba_lagi', 'Coba lagi')));
     else if (!list.length) body.push(h('p', { class: 'muted small', text: TX('fl.riwayat_kosong', 'Belum ada rapor tersimpan untuk jenis ini. Rapor tersimpan otomatis saat periodenya selesai.') }));
     else {
       if (scored.length) {
@@ -528,7 +549,7 @@
         h('span', { class: 'muted small', text: it.overall != null ? `${g(it.overall)} dari 5` : 'Belum ada skor' })))));
     }
     const detail = h('div', { class: 'rp-hist-detail' });
-    if (RPH.detailLoading) detail.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…')));
+    if (RPH.detailLoading && !RPH.detail) detail.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…')));
     else if (RPH.detailErr) detail.append(h('p', { class: 'muted small', text: RPH.detailErr }));
     else if (RPH.detail) raporFill(detail, RPH.detail, 'hist');
     body.push(detail);
@@ -537,8 +558,6 @@
       h('aside', { class: 'rp-hist', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Riwayat rapor' },
         h('div', { class: 'rp-hist-head' }, h('h2', { text: 'Riwayat rapor' }),
           h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Tutup riwayat', onclick: close }, icon('close'))),
-        rpSeg([['day', 'Harian'], ['week', 'Mingguan'], ['month', 'Bulanan']], RPH.type,
-          v => { RPH.type = v; RPH.sel = null; RPH.detail = null; render(); }, 'Jenis riwayat'),
         ...body));
   }
 
@@ -552,7 +571,8 @@
       rpSeg([[false, TX('fl.berjalan', 'Berjalan')], [true, TX('fl.yang_lalu', 'Yang lalu')]], RPP.prev,
         v => { RPP.prev = v; loadRaporPair(); }, TX('fl.periode', 'Periode')));
     const histBtn = h('button', { type: 'button', class: 'icon-btn rp-more', title: TX('fl.riwayat_rapor', 'Riwayat rapor'), 'aria-label': TX('fl.riwayat_rapor', 'Riwayat rapor'), 'aria-expanded': String(RPH.open),
-      onclick: () => { RPH.open = !RPH.open; if (RPH.open && RPH.items === null && !RPH.loading) queueMicrotask(loadHist); render(); } }, icon('more'));
+      onclick: () => { RPH.open = !RPH.open; render(); } }, icon('more'));
+    if (RPH.open && !RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist);
     ctl.append(histBtn);
     if (!RPP.own && !RPP.ownLoading) queueMicrotask(loadOwn);
     const cols = h('div', { class: 'rapor-duo' }, rpColumn(TX('fl.saya', 'Saya'), 'me', RPP.me, RPP.err));
@@ -594,6 +614,7 @@
   function render() {
     const view = $('#view');
     view.className = 'fl' + (readOnly() ? ' partner' : '');
+    if (animateNext) { view.classList.add('enter'); animateNext = false; }
     view.replaceChildren();
     view.append(h('nav', { class: 'fl-tabs', 'aria-label': TX('fl.bagian', 'Bagian') },
       h('a', { href: '/foodlog', 'aria-current': 'page', text: TX('fl.makan', 'Makan') }),
@@ -855,7 +876,7 @@
     $('#bar').replaceChildren(Menu.button('foodlog'), h('h1', { text: TX('fl.judul', 'Food Log') }));
     renderWho(); render();
     loadPartner(); load(); loadSummaries();
-    addEventListener('hashchange', () => render());
+    addEventListener('hashchange', () => { animateNext = true; render(); });
     // Catatan baru dari WhatsApp muncul tanpa perlu muat ulang.
     const refresh = () => { if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) load({ silent: true }); };
     document.addEventListener('visibilitychange', refresh);

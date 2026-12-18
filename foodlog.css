@@ -212,3 +212,9 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 .rp-hist-detail { margin-top: 14px; }
 @media (prefers-reduced-motion: no-preference) { .rp-hist { animation: pj-slide .18s ease-out; } }
 @keyframes pj-slide { from { transform: translateX(-12px); opacity: .4; } to { transform: none; opacity: 1; } }
+
+/* --- animasi pindah bagian --- */
+.fl.enter > * { animation: pj-in .26s ease-out both; }
+.rp-hist-item, .rp-more, .fl-tabs a { transition: background-color .18s ease, border-color .18s ease, transform .12s ease; }
+.rp-hist-item:active, .rp-more:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { .fl.enter > * { animation: none; } .rp-hist-item:active, .rp-more:active { transform: none; } }

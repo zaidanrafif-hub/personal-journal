@@ -95,18 +95,25 @@ const historyHandler = handler(async (req, res) => {
   allow(req, ['GET']);
   const { ctx } = await session(req);
   const q = queryOf(req);
+  let ownerId = ctx.userId;
+  if (q.owner === 'partner') {
+    const profile = await myProfile(ctx);
+    if (!profile.partner_id) throw new ApiError(404, 'Partner belum terhubung. Hubungkan lewat halaman Akun.');
+    ownerId = profile.partner_id;
+  }
+  const owner = ownerId === ctx.userId ? 'me' : 'partner';
   if (q.start) {
     const type = ['day', 'week', 'month'].includes(q.period) ? q.period : 'week';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(q.start)) throw new ApiError(400, 'Tanggal rapor tidak valid.');
     const r = await supa.rest(
-      `/rest/v1/rapor_snapshots?select=rapor&user_id=eq.${ctx.userId}&period_type=eq.${type}&period_start=eq.${q.start}`,
+      `/rest/v1/rapor_snapshots?select=rapor&user_id=eq.${ownerId}&period_type=eq.${type}&period_start=eq.${q.start}`,
       { token: ctx.token });
     if (!r.ok) throw new ApiError(502, 'Rapor belum bisa dimuat.');
     if (!(r.json && r.json[0])) throw new ApiError(404, 'Rapor untuk periode ini tidak ditemukan.');
-    return send(res, 200, { owner: 'me', period: type, saved: true, ...r.json[0].rapor });
+    return send(res, 200, { owner, period: type, saved: true, ...r.json[0].rapor });
   }
   const r = await supa.rest(
-    `/rest/v1/rapor_snapshots?select=period_type,period_start,period_end,rapor&user_id=eq.${ctx.userId}&order=period_start.desc&limit=60`,
+    `/rest/v1/rapor_snapshots?select=period_type,period_start,period_end,rapor&user_id=eq.${ownerId}&order=period_start.desc&limit=60`,
     { token: ctx.token });
   if (!r.ok) throw new ApiError(502, 'Riwayat rapor belum bisa dimuat.');
   const items = (r.json || []).map(x => {
@@ -119,7 +126,7 @@ const historyHandler = handler(async (req, res) => {
       components: comps.map(c => ({ id: c.id, label: c.label, score: typeof c.score === 'number' ? c.score : null })),
     };
   });
-  return send(res, 200, { items });
+  return send(res, 200, { owner, items });
 });
 
 // ?kind=targets: target rapor (GET/PUT). Dipisah ke lib/rapor-targets.js.
