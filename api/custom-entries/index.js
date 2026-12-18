@@ -40,7 +40,7 @@ module.exports = handler(async (req, res) => {
   // POST ?kind=parse: susun draf form harian dari catatan bebas. Tidak menyimpan apa pun.
   if (queryOf(req).kind === 'parse') {
     const pb = bodyOf(req);
-    return send(res, 200, await draftDaily(pb.text));
+    return send(res, 200, await draftDaily(pb.text, pb.image));
   }
 
   const b = bodyOf(req);

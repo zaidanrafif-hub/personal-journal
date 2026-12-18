@@ -8,7 +8,9 @@ test('sanitize: hanya kolom form harian, nilai dibatasi', () => {
     tidur_malam: ' 00.20-04.00 ', air: 2.4, energi: 9, gula: '1', gorengan: 3,
     olahraga: 'lari 2 km', hacker: 'x', minuman: '', catatan: null, pagi: 'nasi uduk',
   });
-  assert.deepEqual(out, { tidur_malam: '00.20-04.00', air: 2, gula: '1', olahraga: 'lari 2 km' });
+  // gula sudah dihapus dari form (migrasi 019): nilainya dibuang, tidak ikut tersimpan.
+  assert.equal(out.gula, undefined);
+  assert.deepEqual(out, { tidur_malam: '00.20-04.00', air: 2, olahraga: 'lari 2 km' });
 });
 
 test('sanitize: air dan energi di luar batas dibuang, teks dipotong', () => {

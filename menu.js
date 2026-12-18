@@ -63,7 +63,9 @@ const Menu = (() => {
 
   /** Tombol logo untuk bilah atas. */
   function button(current) {
-    return h('button', { class: 'logo-btn', type: 'button', 'aria-label': T('menu.buka', 'Buka menu modul'), onclick: () => open(current) }, logoMark());
+    return h('button', { class: 'logo-btn has-menu', type: 'button', title: T('menu.buka', 'Buka menu modul'), 'aria-haspopup': 'dialog', 'aria-label': T('menu.buka', 'Buka menu modul'), onclick: () => open(current) },
+      logoMark(),
+      h('span', { class: 'menu-chip', 'aria-hidden': 'true' }, h('svg', { viewBox: '0 0 24 24', width: '14', height: '14', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round' }, h('path', { d: 'M4 7h16M4 12h16M4 17h16' }))));
   }
 
   return { open, button, iconOf, get MODULES() { return MODULES; } };

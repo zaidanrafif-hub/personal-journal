@@ -37,7 +37,7 @@
             <span data-t="masuk.label_sandi">Kata sandi</span>
             <div class="pw-wrap">
               <input id="pw" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter" data-tp="masuk.placeholder_sandi">
-              <button class="pw-toggle" id="pwToggle" type="button" aria-pressed="false">Tampilkan</button>
+              <button class="pw-toggle" id="pwToggle" type="button" aria-pressed="false" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
             </div>
           </div>
           <button class="link-btn" id="forgotBtn" type="button">Lupa kata sandi?</button>
@@ -51,7 +51,7 @@
         <p class="muted">Tulis kata sandi baru untuk akunmu. Minimal 6 karakter.</p>
         <form id="resetForm" class="stack" novalidate>
           <div class="field"><span>Kata sandi baru</span>
-            <div class="pw-wrap"><input id="newPw" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter"><button class="pw-toggle" id="newPwToggle" type="button" aria-pressed="false">Tampilkan</button></div>
+            <div class="pw-wrap"><input id="newPw" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter"><button class="pw-toggle" id="newPwToggle" type="button" aria-pressed="false" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
           </div>
           <p id="resetErr" class="err" role="alert"></p>
           <button class="btn wide" type="submit">Simpan kata sandi</button>

@@ -154,11 +154,18 @@ const Hub = (() => {
   const rpc = (name, args = {}) => user('/rest/v1/rpc/' + name, { method: 'POST', body: args });
 
   /* Panggilan ke API Food Log (fungsi server di /api). */
+  // Permintaan yang menggantung (HP pindah jaringan, server lambat) dihentikan setelah 20 detik,
+  // supaya indikator loading tidak berputar terus dan pengguna bisa mencoba lagi.
+  function fetchT(url, opts = {}) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 20000);
+    return fetch(url, { ...opts, signal: ctl.signal }).finally(() => clearTimeout(t));
+  }
   async function api(path, { method = 'GET', body } = {}) {
     let s = await token(); if (!s) { location.href = '/'; throw new Error('Sesi habis. Masuk lagi.'); }
-    const call = tk => fetch(path, { method, headers: { Authorization: 'Bearer ' + tk, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const call = tk => fetchT(path, { method, headers: { Authorization: 'Bearer ' + tk, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
     let r;
-    try { r = await call(s.access_token); } catch (e) { throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet.'); }
+    try { r = await call(s.access_token); } catch (e) { throw new Error('Koneksi terputus atau terlalu lama. Periksa internet, lalu coba lagi.'); }
     if (r.status === 401) { // coba perbarui sesi sekali
       s.expires_at = 0; putS(s); s = await token();
       if (!s) { location.href = '/'; throw new Error('Sesi habis. Masuk lagi.'); }

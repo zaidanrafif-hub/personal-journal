@@ -59,6 +59,8 @@
   const targetNow = () => (S.owner === 'partner' && S.partner.status === 'linked' && S.partner.daily_kcal_target) || S.target;
   const g = n => (Math.round(n * 10) / 10).toLocaleString('id-ID');
   const readOnly = () => S.owner === 'partner';
+  // Indikator loading yang terlihat, supaya layar tidak tampak kosong saat data dimuat.
+  const loadingBox = txt => h('div', { class: 'loading-box', role: 'status' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('span', { text: txt }));
 
   /* ---------- data ---------- */
   function wantedRange() {
@@ -333,7 +335,7 @@
       seg([[false, TX('fl.berjalan', 'Berjalan')], [true, TX('fl.yang_lalu', 'Yang lalu')]], RP.prev, v => setRapor({ prev: v }), TX('fl.periode', 'Periode')));
     if (RP.loading || (!RP.data && !RP.err)) {
       if (!RP.loading && !RP.data && !RP.err) loadRapor();
-      box.append(h('p', { class: 'muted small', text: TX('fl.menyusun_rapor', 'Menyusun rapor…') }));
+      box.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…')));
       return box;
     }
     if (RP.err) { box.append(h('p', { class: 'muted small', text: RP.err })); return box; }
@@ -369,6 +371,7 @@
 
   // ---------- Tab Rapor: dua kolom (saya dan partner), seperti contoh rapor ----------
   const RPP = { type: 'week', prev: false, me: null, partner: null, err: null, partnerErr: null, loading: false, tok: 0 };
+  const RPH = { open: false, type: 'week', items: null, loading: false, err: null, sel: null, detail: null, detailErr: null, detailLoading: false, tok: 0, dtok: 0 };
   async function loadRaporPair() {
     const tok = ++RPP.tok;
     const q = `period=${RPP.type}${RPP.prev ? '&prev=1' : ''}`;
@@ -398,7 +401,7 @@
       h('h3', null, TX('fl.kondisi_saya', 'Kondisi kesehatan (hanya kamu)')),
       h('p', { class: 'muted small' }, TX('fl.kondisi_info', 'Tambahkan kondisi yang kamu punya. Analisis rapor akan mengaitkan kebiasaanmu dengan kondisi ini. Ini bukan diagnosis, konsultasikan ke dokter.')));
     const own = RPP.own;
-    if (!own) { box.append(h('p', { class: 'muted small' }, TX('fl.menyusun_rapor', 'Menyusun rapor…'))); return box; }
+    if (!own) { box.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…'))); return box; }
     const input = h('input', { type: 'text', maxlength: '80', 'aria-label': TX('fl.nama_kondisi', 'Nama kondisi'), placeholder: TX('fl.kondisi_contoh', 'Contoh: diabetes, asam urat') });
     const chips = h('div', { class: 'rp-chips' }, own.conditions.map(name => {
       const b = h('button', { type: 'button', class: 'rp-chip', 'aria-label': TX('fl.hapus', 'Hapus') + ' ' + name }, name + ' ×');
@@ -447,7 +450,7 @@
   function rpColumn(name, owner, data, err) {
     const box = h('section', { class: 'rapor' }, h('h3', { text: name }));
     if (err) { box.append(h('p', { class: 'muted small', text: err })); return box; }
-    if (!data) { box.append(h('p', { class: 'muted small', text: TX('fl.menyusun_rapor', 'Menyusun rapor…') })); return box; }
+    if (!data) { box.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…'))); return box; }
     raporFill(box, data, owner);
     box.append(aiBlock(owner));
     return box;
@@ -474,6 +477,71 @@
     };
     return h('div', { class: 'rp-ai-box' }, btn, out);
   }
+  // Riwayat rapor: rapor yang tersimpan otomatis, dengan grafik skor per periode.
+  const shortDay = s => { const d = mdate(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()].slice(0, 3); };
+  const histLabel = it => it.period === 'month' ? monthTitle(it.start.slice(0, 7)) : it.period === 'week' ? `${shortDay(it.start)} – ${shortDay(it.end)}` : shortDay(it.start);
+  async function loadHist() {
+    const tok = ++RPH.tok; RPH.loading = true; RPH.err = null; render();
+    try { const j = await Hub.api('/api/rapor?kind=history'); if (tok === RPH.tok) RPH.items = j.items || []; }
+    catch (e) { if (tok === RPH.tok) { RPH.err = e.message; RPH.items = RPH.items || []; } }
+    if (tok === RPH.tok) RPH.loading = false;
+    render();
+  }
+  async function loadDetail(it) {
+    const key = it.period + ':' + it.start, tok = ++RPH.dtok;
+    RPH.sel = key; RPH.detail = null; RPH.detailErr = null; RPH.detailLoading = true; render();
+    try { const d = await Hub.api(`/api/rapor?kind=history&period=${it.period}&start=${it.start}`); if (tok === RPH.dtok) RPH.detail = d; }
+    catch (e) { if (tok === RPH.dtok) RPH.detailErr = e.message; }
+    if (tok === RPH.dtok) RPH.detailLoading = false;
+    render();
+  }
+  // Grafik batang (SVG). Isinya hanya angka dan tanggal yang dibuat sendiri, jadi aman dimasukkan sebagai HTML.
+  function histSvg(pts) {
+    const W = 320, H = 170, pad = 14, base = H - 34, n = pts.length;
+    const slot = (W - pad * 2) / n, bw = Math.max(10, Math.min(30, slot * 0.6));
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafik skor rapor"><line x1="${pad}" y1="${base}" x2="${W - pad}" y2="${base}" stroke="currentColor" stroke-opacity=".2"/>`;
+    pts.forEach((p, i) => {
+      const v = Math.max(0, Math.min(5, Number(p.overall) || 0));
+      const bh = (v / 5) * (base - 24), x = pad + i * slot + (slot - bw) / 2, y = base - bh, cx = (x + bw / 2).toFixed(1);
+      s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(bh, 2).toFixed(1)}" rx="5" fill="var(--violet, #6200ea)"/>`;
+      s += `<text x="${cx}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="11" fill="currentColor">${g(v)}</text>`;
+      s += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${shortDay(p.start)}</text>`;
+    });
+    return s + '</svg>';
+  }
+  function histDrawer() {
+    const close = () => { RPH.open = false; render(); };
+    const list = (RPH.items || []).filter(x => x.period === RPH.type).sort((a, b) => b.start.localeCompare(a.start));
+    const scored = list.filter(x => x.overall != null).slice(0, 12).reverse();
+    const body = [];
+    if (RPH.items === null && !RPH.err) body.push(loadingBox(TX('fl.memuat_riwayat', 'Memuat riwayat…')));
+    else if (RPH.err) body.push(h('p', { class: 'muted small', text: RPH.err }), h('button', { type: 'button', class: 'btn small', onclick: () => loadHist() }, TX('fl.coba_lagi', 'Coba lagi')));
+    else if (!list.length) body.push(h('p', { class: 'muted small', text: TX('fl.riwayat_kosong', 'Belum ada rapor tersimpan untuk jenis ini. Rapor tersimpan otomatis saat periodenya selesai.') }));
+    else {
+      if (scored.length) {
+        const chart = h('div', { class: 'rp-chart' });
+        chart.innerHTML = histSvg(scored);
+        body.push(h('h3', { class: 'rp-hist-sub', text: 'Skor per periode' }), chart);
+      }
+      body.push(h('div', { class: 'rp-hist-list' }, list.map(it => h('button', { type: 'button', class: 'rp-hist-item', 'aria-pressed': String(RPH.sel === it.period + ':' + it.start), onclick: () => loadDetail(it) },
+        h('strong', { text: histLabel(it) }),
+        h('span', { class: 'muted small', text: it.overall != null ? `${g(it.overall)} dari 5` : 'Belum ada skor' })))));
+    }
+    const detail = h('div', { class: 'rp-hist-detail' });
+    if (RPH.detailLoading) detail.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…')));
+    else if (RPH.detailErr) detail.append(h('p', { class: 'muted small', text: RPH.detailErr }));
+    else if (RPH.detail) raporFill(detail, RPH.detail, 'hist');
+    body.push(detail);
+    return h('div', null,
+      h('div', { class: 'rp-hist-back', onclick: close }),
+      h('aside', { class: 'rp-hist', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Riwayat rapor' },
+        h('div', { class: 'rp-hist-head' }, h('h2', { text: 'Riwayat rapor' }),
+          h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Tutup riwayat', onclick: close }, icon('close'))),
+        rpSeg([['day', 'Harian'], ['week', 'Mingguan'], ['month', 'Bulanan']], RPH.type,
+          v => { RPH.type = v; RPH.sel = null; RPH.detail = null; render(); }, 'Jenis riwayat'),
+        ...body));
+  }
+
   function raporPage() {
     const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), TX('fl.kembali', 'Kembali'));
     const linkedNow = S.partner.status === 'linked';
@@ -483,6 +551,9 @@
         v => { RPP.type = v; loadRaporPair(); }, TX('fl.jenis_rapor', 'Jenis rapor')),
       rpSeg([[false, TX('fl.berjalan', 'Berjalan')], [true, TX('fl.yang_lalu', 'Yang lalu')]], RPP.prev,
         v => { RPP.prev = v; loadRaporPair(); }, TX('fl.periode', 'Periode')));
+    const histBtn = h('button', { type: 'button', class: 'icon-btn rp-more', title: TX('fl.riwayat_rapor', 'Riwayat rapor'), 'aria-label': TX('fl.riwayat_rapor', 'Riwayat rapor'), 'aria-expanded': String(RPH.open),
+      onclick: () => { RPH.open = !RPH.open; if (RPH.open && RPH.items === null && !RPH.loading) queueMicrotask(loadHist); render(); } }, icon('more'));
+    ctl.append(histBtn);
     if (!RPP.own && !RPP.ownLoading) queueMicrotask(loadOwn);
     const cols = h('div', { class: 'rapor-duo' }, rpColumn(TX('fl.saya', 'Saya'), 'me', RPP.me, RPP.err));
     if (S.partner.status === 'linked') cols.append(rpColumn(S.partner.name || TX('fl.partner', 'Partner'), 'partner', RPP.partner, RPP.partnerErr));
@@ -492,7 +563,7 @@
       h('div', { class: 'mp-top' }, back),
       h('div', { class: 'mp-head' }, h('h2', { text: TX('fl.rapor_kesehatan', 'Rapor kesehatan') }),
         h('p', { class: 'muted small', text: TX('fl.rapor_dua_kolom', 'Rapor kalian berdampingan, dihitung dari catatan makan dan form harian.') })),
-      ctl, ownCard(), cols);
+      ctl, ...(RPH.open ? [histDrawer()] : []), ownCard(), cols);
   }
 
   function evalPage() {
@@ -548,7 +619,7 @@
     if (S.error) { view.append(h('div', { class: 'empty-day' }, h('h3', { text: TX('fl.catatan_belum_bisa_dimuat', 'Catatan belum bisa dimuat') }), h('p', { class: 'muted', text: S.error }), h('button', { class: 'btn small', type: 'button', text: TX('fl.coba_lagi', 'Coba lagi'), onclick: () => load() }))); return; }
     view.append(hero());
     view.append(harianLink(), evalLink());
-    if (S.loading && !S.logs.length) { view.append(h('p', { class: 'muted center', text: TX('fl.memuat_catatan', 'Memuat catatan…') })); return; }
+    if (S.loading && !S.logs.length) { view.append(loadingBox(TX('fl.memuat_catatan', 'Memuat catatan…'))); return; }
     const hasAny = logsOn(S.selected).length > 0;
     if (!hasAny && !readOnly()) {
       view.append(h('div', { class: 'empty-day' },
