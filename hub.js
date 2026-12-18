@@ -76,7 +76,7 @@
   }
 
   /* Tujuan setelah masuk (dari tautan di halaman login). Hanya jalur yang sudah dikenal. */
-  const NEXT_OK = ['/foodlog#harian', '/foodlog#rapor', '/ibadah/', '/upgrade/', '/keuangan', '/foodlog'];
+  const NEXT_OK = ['/foodlog#harian', '/foodlog#rapor', '/upgrade/', '/keuangan', '/foodlog'];
   function nextTarget() {
     try {
       const n = new URLSearchParams(location.search).get('next') || '';

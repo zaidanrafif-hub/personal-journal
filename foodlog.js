@@ -374,7 +374,7 @@
   // Cache sesi: tampilan langsung dari data terakhir, lalu diperbarui. Kalau penyimpanan diblokir, dilewati saja.
   const cacheRead = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } };
   const cacheWrite = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* tidak apa-apa */ } };
-  const RPP = { type: 'week', prev: false, view: 'rapor', me: null, partner: null, err: null, partnerErr: null, loading: false, tok: 0 };
+  const RPP = { type: 'week', prev: false, view: 'rapor', menu: false, me: null, partner: null, err: null, partnerErr: null, loading: false, tok: 0 };
   const RPH = { open: false, type: 'week', owner: 'me', lists: {}, fresh: {}, loading: false, err: null, sel: null, detail: null, detailErr: null, detailLoading: false, tok: 0, dtok: 0 };
   async function loadRaporPair() {
     const tok = ++RPP.tok;
@@ -576,8 +576,17 @@
         v => { RPP.type = v; loadRaporPair(); }, TX('fl.jenis_rapor', 'Jenis rapor')),
       rpSeg([[false, TX('fl.berjalan', 'Berjalan')], [true, TX('fl.yang_lalu', 'Yang lalu')]], RPP.prev,
         v => { RPP.prev = v; loadRaporPair(); }, TX('fl.periode', 'Periode')));
-    const histBtn = h('button', { type: 'button', class: 'icon-btn rp-more', title: TX('fl.riwayat_rapor', 'Riwayat rapor'), 'aria-label': TX('fl.riwayat_rapor', 'Riwayat rapor'), 'aria-expanded': String(RPH.open),
-      onclick: () => { RPH.open = !RPH.open; render(); } }, icon('more'));
+    // Menu titik-tiga: daftar tersusun ke bawah, berisi aksi tambahan rapor.
+    const menuBtn = h('button', { type: 'button', class: 'icon-btn rp-more', title: 'Menu rapor', 'aria-label': 'Menu rapor', 'aria-haspopup': 'menu', 'aria-expanded': String(RPP.menu),
+      onclick: () => { RPP.menu = !RPP.menu; render(); } }, icon('more'));
+    const menuItems = [
+      ['Rekam jejak', () => { RPP.view = 'rekam'; RPP.menu = false; render(); }],
+      ['Riwayat rapor (panel)', () => { RPH.open = true; RPP.menu = false; render(); }],
+      ['Muat ulang rapor', () => { RPP.menu = false; loadRaporPair(); }],
+    ];
+    const menu = RPP.menu ? h('div', { class: 'rp-menu', role: 'menu' },
+      menuItems.map(([label, fn]) => h('button', { type: 'button', class: 'rp-menu-item', role: 'menuitem', onclick: fn }, label))) : null;
+    const histBtn = h('div', { class: 'rp-more-wrap' }, menuBtn, menu);
     if (RPH.open && !RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist);
     ctl.append(histBtn);
     const viewSeg = rpSeg([['rapor', TX('fl.tab_rapor', 'Rapor')], ['rekam', TX('fl.tab_rekam', 'Rekam jejak')]], RPP.view,
