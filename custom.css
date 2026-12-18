@@ -57,3 +57,8 @@
 .cm-sum-list li { display:flex; justify-content:space-between; gap:12px; font-size:15px; }
 .cm-sum-k { color:var(--muted, #6b6880); }
 .cm-sum-v { font-weight:600; text-align:right; }
+
+/* Bilah status simpan di Form Harian: terlihat, dengan tombol simpan manual */
+.cm-savebar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:8px 0}
+.cm-savebar .cm-status{color:var(--muted);min-width:0}
+.cm-savebar button[hidden]{display:none}

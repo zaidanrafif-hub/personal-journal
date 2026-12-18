@@ -64,34 +64,61 @@
     S.loading = false; S.status = ''; render();
   }
 
+  // Simpan: tanggal dan isian diambil saat tombol/penjadwalan dipanggil, jadi pindah hari tidak mengubah isi yang sedang disimpan.
   async function save() {
     if (!S.mod) return;
-    S.saving = true; S.status = 'Menyimpan…'; updateStatus();
+    clearTimeout(saveTimer); saveTimer = null;
+    const mod = S.mod, date = S.date, data = S.data;
+    S.saving = true; if (S.date === date) S.status = 'Menyimpan…'; updateStatus();
     try {
-      await Hub.api('/api/custom-entries', { method: 'POST', body: { module_id: S.mod.id, date: S.date, data: S.data } });
-      S.status = 'Tersimpan'; S.dirty = false;
+      await Hub.api('/api/custom-entries', { method: 'POST', body: { module_id: mod.id, date, data } });
+      // Periksa ulang: baca lagi dari server dan bandingkan dengan yang dikirim.
+      const back = await Hub.api(`/api/custom-entries?module_id=${mod.id}&date=${date}`);
+      const same = entriesMatch(data, back && back.data);
+      if (S.date === date) {
+        if (same) { S.dirty = false; S.savedAt = new Date(); S.status = 'Tersimpan pukul ' + hhmm(S.savedAt); }
+        else { S.dirty = true; S.status = 'Tersimpan, tapi server menyimpan nilai yang berbeda. Muat ulang halaman ini.'; }
+      }
     } catch (e) {
-      S.status = e.message; toast(e.message);
+      if (S.date === date) { S.dirty = true; S.status = 'Belum tersimpan: ' + e.message; }
     }
     S.saving = false; updateStatus();
   }
 
+  function hhmm(d) { return String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0'); }
+  // Bandingkan isian yang dikirim dengan yang dibaca ulang; kosong dan null dianggap sama.
+  function entriesMatch(sent, got) {
+    if (!got) return false;
+    return Object.keys(sent || {}).every(k => {
+      const a = sent[k] == null ? '' : String(sent[k]), b = got[k] == null ? '' : String(got[k]);
+      return a === b;
+    });
+  }
+
   function scheduleSave() {
-    if (S.draft && S.draftDate === S.date) { S.dirty = true; S.status = 'Draf belum disimpan'; updateStatus(); return; }
-    S.dirty = true; S.status = 'Belum tersimpan'; updateStatus();
+    if (S.draft && S.draftDate === S.date) { S.dirty = true; S.status = 'Draf belum disimpan. Tekan Simpan.'; updateStatus(); return; }
+    S.dirty = true; S.status = 'Belum tersimpan…'; updateStatus();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, 600);
+  }
+
+  // Kalau ada perubahan yang masih menunggu, simpan sekarang (dipakai saat pindah hari atau meninggalkan halaman).
+  function flushSave() {
+    if (saveTimer && S.mod && !(S.draft && S.draftDate === S.date)) save();
   }
 
   function updateStatus() {
     const el = document.getElementById('cmStatus');
     if (el) el.textContent = S.status;
+    const btn = document.getElementById('cmSaveNow');
+    if (btn) btn.hidden = !S.dirty || S.saving || (S.draft && S.draftDate === S.date);
   }
 
   function shiftDate(n) {
     const d = new Date(S.date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
     const next = d.toISOString().slice(0, 10);
     if (next > today) return; // tidak mengisi tanggal yang belum datang
+    flushSave();
     S.date = next; loadEntry();
   }
 
@@ -159,7 +186,7 @@
       h('div', { class: 'center' }, h('strong', null, dayLabel(S.date)), h('div', { class: 'muted small' }, S.date)),
       h('button', { type: 'button', 'aria-label': 'Hari berikutnya', disabled: S.date >= today, onclick: () => shiftDate(1) }, '›'));
     view.append(nav);
-    if (S.date !== today) view.append(h('button', { type: 'button', class: 'btn small', onclick: () => { S.date = today; loadEntry(); } }, 'Kembali ke hari ini'));
+    if (S.date !== today) view.append(h('button', { type: 'button', class: 'btn small', onclick: () => { flushSave(); S.date = today; loadEntry(); } }, 'Kembali ke hari ini'));
     if (!S.mod) return;
 
     if (S.loading) { view.append(h('div', { class: 'loading-box', role: 'status' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('span', null, 'Memuat isian…'))); return; }
@@ -169,7 +196,10 @@
     if (key === 'harian') view.append(parseBox());
     view.append(h('div', { class: 'cm-list' }, fields.map(fieldRow)));
     view.append(h('button', { type: 'button', class: 'btn small cm-arrange', onclick: () => { S.arranging = true; render(); } }, 'Atur kolom saya'));
-    view.append(h('p', { class: 'cm-status muted small', id: 'cmStatus', 'aria-live': 'polite' }, S.status));
+    view.append(h('div', { class: 'cm-savebar', role: 'status', 'aria-live': 'polite' },
+      h('span', { class: 'cm-status small', id: 'cmStatus' }, S.status),
+      h('button', { type: 'button', class: 'btn small', id: 'cmSaveNow', hidden: !S.dirty || (S.draft && S.draftDate === S.date),
+        onclick: () => save() }, 'Simpan sekarang')));
     if (S.arranging) renderArrange(view);
   }
 
@@ -394,6 +424,12 @@
   }
 
   // Dipakai Food Log (tab Form harian) dan halaman standalone /custom.
+  if (!window.__cmFlush) {
+    window.__cmFlush = true;
+    window.addEventListener('pagehide', () => flushSave());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
+  }
+
   async function mount(view, modKey, title) {
     key = modKey; S.view = view; S.title = title || null;
     S.mod = null; S.error = null; S.loading = true; S.date = today;

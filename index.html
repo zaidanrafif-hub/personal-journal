@@ -24,9 +24,11 @@
         <div class="auth-logo" id="authLogo"></div>
         <h1>Personal Journey</h1>
         <p class="muted" data-t="masuk.deskripsi">Satu akun untuk semua catatanmu.</p>
-        <ul class="auth-points" id="authPoints" aria-label="Yang bisa dicatat">
-          <li>Catat harian</li><li>Pantau kebiasaan</li><li>Lihat ringkasan</li>
-        </ul>
+        <nav class="auth-points" id="authPoints" aria-label="Yang bisa dilakukan setelah masuk">
+          <a class="auth-chip" href="/?next=%2Ffoodlog%23harian">Catat harian</a>
+          <a class="auth-chip" href="/?next=%2Fibadah%2F">Pantau kebiasaan</a>
+          <a class="auth-chip" href="/?next=%2Ffoodlog%23rapor">Lihat ringkasan</a>
+        </nav>
         <div class="tabs" id="authTabs" role="tablist" aria-label="Masuk atau buat akun">
           <button class="tab on" type="button" role="tab" aria-selected="true" data-mode="login" data-t="masuk.tab_masuk">Masuk</button>
           <button class="tab" type="button" role="tab" aria-selected="false" data-mode="register" data-t="masuk.tab_daftar">Buat akun</button>

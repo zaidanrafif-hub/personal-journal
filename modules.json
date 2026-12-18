@@ -40,6 +40,14 @@
       "href": "/belajar",
       "icon": "sparkle",
       "color": "#D6455D"
+    },
+    {
+      "id": "ibadah",
+      "name": "Ibadah",
+      "desc": "Kebiasaan ibadah harian dan catatan, ditentukan sendiri",
+      "href": "/ibadah/",
+      "icon": "heart",
+      "color": "var(--teal)"
     }
   ]
 }
