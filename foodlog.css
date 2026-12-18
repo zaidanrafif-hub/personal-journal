@@ -218,3 +218,12 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 .rp-hist-item, .rp-more, .fl-tabs a { transition: background-color .18s ease, border-color .18s ease, transform .12s ease; }
 .rp-hist-item:active, .rp-more:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) { .fl.enter > * { animation: none; } .rp-hist-item:active, .rp-more:active { transform: none; } }
+
+/* Halaman Rapor: menu titik-tiga tersusun ke bawah, dengan animasi muncul */
+.rp-page-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rp-more-wrap{position:relative;margin-left:auto}
+.rp-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;gap:2px;min-width:210px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px rgba(40,0,110,.18);transform-origin:top right;animation:rp-pop .18s ease-out both}
+.rp-menu-item{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 .9rem var(--body);cursor:pointer;transition:background .15s}
+.rp-menu-item:hover,.rp-menu-item:focus-visible{background:var(--p-soft);outline:none}
+@keyframes rp-pop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.rp-menu{animation:none}}
