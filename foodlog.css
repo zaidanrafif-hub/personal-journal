@@ -195,3 +195,26 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 .rp-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid #5B2EE0; background: rgba(91,46,224,.08); color: inherit; font: inherit; font-size: .9rem; cursor: pointer; }
 .rp-cycle { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: .95rem; }
 .rp-own p { margin: 8px 0 0; }
+
+/* --- riwayat rapor: panel kiri, grafik, daftar --- */
+.rp-page-ctl { position: relative; }
+.rp-more { margin-left: auto; }
+.rp-hist-back { position: fixed; inset: 0; background: rgba(20, 16, 34, .36); z-index: 60; }
+.rp-hist { position: fixed; top: 0; bottom: 0; left: 0; width: min(88vw, 380px); overflow-y: auto; padding: 16px 16px 32px; background: var(--bg, #fff); color: inherit; box-shadow: 8px 0 28px rgba(20, 16, 34, .22); z-index: 61; border-radius: 0 20px 20px 0; }
+.rp-hist-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rp-hist-head h2 { margin: 0; font-size: 20px; }
+.rp-hist-sub { font-size: 14px; margin: 14px 0 0; }
+.rp-chart { margin: 8px 0 4px; color: var(--ink, #1e1b2e); }
+.rp-chart svg { display: block; }
+.rp-hist-list { display: grid; gap: 8px; margin-top: 10px; }
+.rp-hist-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line, #e6e1f5); background: var(--surface, #fff); text-align: left; cursor: pointer; }
+.rp-hist-item[aria-pressed="true"] { border-color: var(--violet, #6200ea); box-shadow: inset 0 0 0 1px var(--violet, #6200ea); }
+.rp-hist-detail { margin-top: 14px; }
+@media (prefers-reduced-motion: no-preference) { .rp-hist { animation: pj-slide .18s ease-out; } }
+@keyframes pj-slide { from { transform: translateX(-12px); opacity: .4; } to { transform: none; opacity: 1; } }
+
+/* --- animasi pindah bagian --- */
+.fl.enter > * { animation: pj-in .26s ease-out both; }
+.rp-hist-item, .rp-more, .fl-tabs a { transition: background-color .18s ease, border-color .18s ease, transform .12s ease; }
+.rp-hist-item:active, .rp-more:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { .fl.enter > * { animation: none; } .rp-hist-item:active, .rp-more:active { transform: none; } }

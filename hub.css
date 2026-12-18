@@ -206,3 +206,20 @@ dialog.sheet[open] { animation: rise .22s ease-out; }
 
 .auth-points { margin-bottom: 8px; }
 .auth-card .tabs { margin-top: 4px; }
+
+/* --- indikator loading, penanda menu, tombol mata --- */
+.loading-box { display:flex; align-items:center; justify-content:center; gap:10px; padding:28px 12px; color:var(--muted, #6b6880); font-size:15px; }
+.loading-box .spin { width:20px; height:20px; border-radius:50%; border:3px solid currentColor; border-right-color:transparent; opacity:.55; animation:pj-spin .8s linear infinite; }
+@keyframes pj-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loading-box .spin { animation-duration: 2.4s; } }
+.logo-btn.has-menu { position:relative; }
+.logo-btn .menu-chip { position:absolute; right:-6px; bottom:-6px; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--violet, #6200ea); color:#fff; box-shadow:0 0 0 2px var(--bg, #fff); }
+.mod[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--violet, #6200ea); }
+.pw-toggle { display:grid; place-items:center; min-width:40px; min-height:40px; padding:4px 8px; }
+.pw-toggle svg { display:block; }
+
+/* --- animasi pindah halaman (View Transitions bila didukung; selain itu tanpa animasi) --- */
+@keyframes pj-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: ease-out; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }

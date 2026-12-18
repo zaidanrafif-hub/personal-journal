@@ -44,3 +44,16 @@
 .cm-mini { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(0, 0, 0, .15); background: transparent; color: inherit; font: inherit; font-size: 18px; cursor: pointer; flex: none; }
 .cm-mini:disabled { opacity: .3; cursor: default; }
 @media (max-width: 420px) { .cm-opts button { flex: 1 1 44px; } }
+
+/* --- tulis bebas AI: rapi, dengan foto dan rangkuman --- */
+.cm-ai-head strong { display:block; margin-bottom:2px; }
+.cm-ai-head p { margin:0 0 10px; }
+.cm-ai-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.cm-ai-photo { display:flex; align-items:center; gap:12px; margin-top:10px; }
+.cm-ai-photo img { width:72px; height:72px; object-fit:cover; border-radius:12px; }
+.cm-sum { margin-top:12px; padding:12px 14px; border-radius:14px; background:var(--surface-2, #f3efff); }
+.cm-sum strong { display:block; margin-bottom:6px; }
+.cm-sum-list { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.cm-sum-list li { display:flex; justify-content:space-between; gap:12px; font-size:15px; }
+.cm-sum-k { color:var(--muted, #6b6880); }
+.cm-sum-v { font-weight:600; text-align:right; }

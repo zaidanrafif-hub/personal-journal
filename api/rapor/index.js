@@ -89,6 +89,46 @@ const settingsHandler = handler(async (req, res) => {
   return send(res, 200, await C.saveSettings(ctx, bodyOf(req)));
 });
 
+// ?kind=history: riwayat rapor saya yang tersimpan (ringkasan, untuk grafik).
+// ?kind=history&period=week&start=YYYY-MM-DD: satu rapor lengkap dari riwayat.
+const historyHandler = handler(async (req, res) => {
+  allow(req, ['GET']);
+  const { ctx } = await session(req);
+  const q = queryOf(req);
+  let ownerId = ctx.userId;
+  if (q.owner === 'partner') {
+    const profile = await myProfile(ctx);
+    if (!profile.partner_id) throw new ApiError(404, 'Partner belum terhubung. Hubungkan lewat halaman Akun.');
+    ownerId = profile.partner_id;
+  }
+  const owner = ownerId === ctx.userId ? 'me' : 'partner';
+  if (q.start) {
+    const type = ['day', 'week', 'month'].includes(q.period) ? q.period : 'week';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(q.start)) throw new ApiError(400, 'Tanggal rapor tidak valid.');
+    const r = await supa.rest(
+      `/rest/v1/rapor_snapshots?select=rapor&user_id=eq.${ownerId}&period_type=eq.${type}&period_start=eq.${q.start}`,
+      { token: ctx.token });
+    if (!r.ok) throw new ApiError(502, 'Rapor belum bisa dimuat.');
+    if (!(r.json && r.json[0])) throw new ApiError(404, 'Rapor untuk periode ini tidak ditemukan.');
+    return send(res, 200, { owner, period: type, saved: true, ...r.json[0].rapor });
+  }
+  const r = await supa.rest(
+    `/rest/v1/rapor_snapshots?select=period_type,period_start,period_end,rapor&user_id=eq.${ownerId}&order=period_start.desc&limit=60`,
+    { token: ctx.token });
+  if (!r.ok) throw new ApiError(502, 'Riwayat rapor belum bisa dimuat.');
+  const items = (r.json || []).map(x => {
+    const rp = x.rapor || {};
+    const comps = Array.isArray(rp.components) ? rp.components : Object.values(rp.components || {});
+    return {
+      period: x.period_type, start: x.period_start, end: x.period_end,
+      overall: typeof rp.overall === 'number' ? rp.overall : null,
+      status: rp.status || null,
+      components: comps.map(c => ({ id: c.id, label: c.label, score: typeof c.score === 'number' ? c.score : null })),
+    };
+  });
+  return send(res, 200, { owner, items });
+});
+
 // ?kind=targets: target rapor (GET/PUT). Dipisah ke lib/rapor-targets.js.
 module.exports = (req, res) => {
   const kind = queryOf(req).kind;
@@ -96,5 +136,6 @@ module.exports = (req, res) => {
   if (kind === 'analysis') return analysisHandler(req, res);
   if (kind === 'conditions') return conditionsHandler(req, res);
   if (kind === 'settings') return settingsHandler(req, res);
+  if (kind === 'history') return historyHandler(req, res);
   return periodHandler(req, res);
 };

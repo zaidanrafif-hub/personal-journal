@@ -162,7 +162,7 @@
     if (S.date !== today) view.append(h('button', { type: 'button', class: 'btn small', onclick: () => { S.date = today; loadEntry(); } }, 'Kembali ke hari ini'));
     if (!S.mod) return;
 
-    if (S.loading) { view.append(h('p', { class: 'muted center' }, 'Memuat isian…')); return; }
+    if (S.loading) { view.append(h('div', { class: 'loading-box', role: 'status' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('span', null, 'Memuat isian…'))); return; }
     if (S.error) view.append(h('p', { class: 'muted small' }, S.error));
     const fields = visibleFields();
     if (!(S.mod.fields || []).length) { view.append(h('div', { class: 'cm-info' }, 'Modul ini belum punya kolom. Minta admin menambahkannya.')); return; }
@@ -175,18 +175,71 @@
 
   /* ---------- atur kolom milik sendiri: tampil/sembunyi dan urutan ---------- */
   /* ---------- susun draf form harian dari catatan bebas (AI) ---------- */
+  // Mengecilkan foto di perangkat (maks 1280 px, JPEG) supaya ringan dikirim ke server.
+  function shrinkImage(file) {
+    if (!file.type || !file.type.startsWith('image/')) return Promise.reject(new Error('File ini bukan gambar.'));
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const sc = Math.min(1, 1280 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const out = c.toDataURL('image/jpeg', 0.82);
+        URL.revokeObjectURL(url);
+        resolve({ mimeType: 'image/jpeg', data: out.split(',')[1], url: out });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Foto tidak bisa dibaca. Coba foto lain.')); };
+      img.src = url;
+    });
+  }
+
+  // Rangkuman hasil AI: hanya isian yang benar-benar terisi dan kolomnya sedang tampil.
+  function parsedSummary(p) {
+    const labels = new Map(visibleFields().map(f => [f.key, f.label]));
+    const rows = Object.entries(p.data || {})
+      .filter(([k, v]) => labels.has(k) && v !== '' && v != null)
+      .map(([k, v]) => h('li', null, h('span', { class: 'cm-sum-k' }, labels.get(k)), h('span', { class: 'cm-sum-v' }, String(v))));
+    if (p.makan && p.makan.length) rows.push(h('li', null, h('span', { class: 'cm-sum-k' }, 'Makan'), h('span', { class: 'cm-sum-v' }, p.makan.length + ' item, akan dicatat di tab Makan')));
+    if (!rows.length) return h('div', { class: 'cm-sum' }, h('p', { class: 'muted small' }, 'AI belum menemukan isian untuk form ini. Coba tulis lebih jelas.'));
+    return h('div', { class: 'cm-sum', role: 'status' }, h('strong', null, 'Rangkuman dari AI'), h('ul', { class: 'cm-sum-list' }, ...rows));
+  }
+
+  // Tulis bebas + foto. AI menyusun draf dan rangkuman; tidak ada yang tersimpan sebelum Simpan.
   function parseBox() {
     const ta = h('textarea', { class: 'inp cm-ai-text', rows: '3', maxlength: '2000', 'aria-label': 'Catatan bebas hari ini',
-      placeholder: 'Contoh: pagi rebusan telur 1, arem-arem; siang nasi uduk ayam tempe; tidur malam 00.20-04.00; lari 2 km; air 2 gelas' });
+      placeholder: 'Contoh: air putih 2 L, es teh 3 botol, tidur 00.20-04.00, lari 2 km, telur setengah butir' });
     const err = h('p', { class: 'muted small rp-tg-err', 'aria-live': 'polite' });
+    const file = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-hidden': 'true', tabindex: '-1' });
+    const thumb = h('div', { class: 'cm-ai-photo', hidden: true });
+    let photo = null;
+    const clearPhoto = () => { photo = null; file.value = ''; thumb.hidden = true; thumb.replaceChildren(); };
+    file.onchange = async () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      err.textContent = '';
+      try {
+        photo = await shrinkImage(f);
+        thumb.hidden = false;
+        thumb.replaceChildren(h('img', { src: photo.url, alt: 'Foto yang akan dibaca AI' }),
+          h('button', { type: 'button', class: 'btn small ghost', onclick: clearPhoto }, 'Hapus foto'));
+      } catch (e) { clearPhoto(); err.textContent = e.message; }
+    };
+    const pickBtn = h('button', { type: 'button', class: 'btn small ghost' }, 'Tambah foto');
+    pickBtn.onclick = () => file.click();
     const btn = h('button', { type: 'button', class: 'btn small' }, 'Susun dengan AI');
     btn.onclick = async () => {
-      if (!ta.value.trim()) { err.textContent = 'Tulis catatan dulu.'; return; }
+      const text = ta.value.trim();
+      if (!text && !photo) { err.textContent = 'Tulis catatan atau tambahkan foto dulu.'; return; }
       btn.disabled = true; btn.textContent = 'Menyusun…'; err.textContent = '';
       try {
-        const r = await Hub.api('/api/custom-entries?kind=parse', { method: 'POST', body: { text: ta.value } });
+        const body = { text };
+        if (photo) body.image = { mimeType: photo.mimeType, data: photo.data };
+        const r = await Hub.api('/api/custom-entries?kind=parse', { method: 'POST', body });
         S.before = { ...S.data }; S.data = { ...S.data, ...(r.data || {}) };
         S.draft = true; S.draftDate = S.date; S.dirty = false; S.draftMakan = Array.isArray(r.makan) ? r.makan : [];
+        S.lastParsed = { data: r.data || {}, makan: S.draftMakan, date: S.date };
         S.status = 'Draf dari AI. Periksa dulu, lalu tekan Simpan.';
         render();
       } catch (e) {
@@ -194,14 +247,19 @@
       }
     };
     const box = h('section', { class: 'cm-ai' },
-      h('p', { class: 'muted small' }, 'Tulis bebas. AI mengisi form di bawah sebagai draf. Tidak ada yang tersimpan sebelum kamu tekan Simpan.'),
-      ta, btn, err);
+      h('div', { class: 'cm-ai-head' },
+        h('strong', null, 'Tulis bebas'),
+        h('p', { class: 'muted small' }, 'Tulis seperti biasa, atau tambahkan foto. AI mengisi form sebagai draf. Belum ada yang tersimpan sampai kamu menekan Simpan.')),
+      ta, thumb, file,
+      h('div', { class: 'cm-ai-actions' }, pickBtn, btn),
+      err);
     if (S.draft && S.draftDate === S.date) {
       const save_ = h('button', { type: 'button', class: 'btn small' }, 'Simpan');
       save_.onclick = () => { S.draft = false; S.before = null; save(); render(); };
       const undo = h('button', { type: 'button', class: 'btn small ghost' }, 'Buang draf');
-      undo.onclick = () => { S.data = S.before || S.data; S.draft = false; S.before = null; S.draftMakan = []; S.status = ''; render(); };
+      undo.onclick = () => { S.data = S.before || S.data; S.draft = false; S.before = null; S.draftMakan = []; S.lastParsed = null; S.status = ''; render(); };
       box.append(h('div', { class: 'cm-draft' }, h('strong', null, 'Draf dari AI belum tersimpan'), h('div', { class: 'cm-draft-btns' }, save_, undo)));
+      if (S.lastParsed && S.lastParsed.date === S.date) box.append(parsedSummary(S.lastParsed));
     }
     const makanNow = S.draftMakan || [];
     if (makanNow.length && S.draftDate === S.date) {
