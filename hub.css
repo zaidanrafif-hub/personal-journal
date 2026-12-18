@@ -196,6 +196,8 @@ dialog.sheet[open] { animation: rise .22s ease-out; }
 .auth-card .muted { color: var(--ink-3); }
 .auth-points { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .auth-points li { padding: 7px 12px; border-radius: 999px; background: var(--violet-soft); color: var(--violet-deep); font-weight: 700; font-size: .84rem; }
+.auth-chip { padding: 7px 12px; border-radius: 999px; background: var(--violet-soft); color: var(--violet-deep); font-weight: 700; font-size: .84rem; text-decoration: none; }
+.auth-chip:hover, .auth-chip:focus-visible { background: var(--violet); color: #fff; outline: none; }
 .pw-wrap { position: relative; }
 .pw-wrap input { padding-right: 104px; }
 .pw-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--violet); font-weight: 700; font-size: .88rem; cursor: pointer; padding: 8px 6px; }

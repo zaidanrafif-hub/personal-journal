@@ -35,3 +35,16 @@ Setelah produksi diperbarui, modul muncul di menu hub untuk semua akun. Tidak pe
 2. Jalankan `node --test tests/*.test.js`.
 3. Migrasi dijalankan di Supabase (sekali).
 4. Digabung ke produksi setelah disetujui.
+
+## Memasang modul dari AI atau pengembang lain
+
+Modul bisa dibuat siapa saja (termasuk AI lain) asal mengikuti kontrak di atas. Urutannya:
+
+1. Salin `docs/module-template/` ke folder baru, misalnya `kesehatan/`, dan isi `index.html`.
+2. Kalau modul butuh tabel: tulis `kesehatan/schema.sql`. Setiap tabel diawali `kesehatan_`, RLS aktif, dan `revoke all ... from anon`. Contoh lengkap: `ibadah/schema.sql`.
+3. Tambahkan satu entri ke `modules.json` (id, name, desc, href, icon, color). Ikon harus salah satu dari daftar `ICON_OK` di `menu.js`.
+4. Jalankan `node --test tests/*.test.js`. Tes `module-contract` memeriksa otomatis: halaman ada, awalan tabel, RLS, anon, dan tidak ada kunci rahasia. Kalau ada yang gagal, pesannya menunjuk ke berkas dan aturan yang dilanggar.
+5. Catat perubahan di `CHANGELOG.md`.
+6. Jalankan migrasi di Supabase sekali, setelah disetujui. Lalu push ke branch preview dan cek di Vercel Preview sebelum produksi.
+
+Modul tidak perlu mengubah `menu.js`, `hub.js`, atau kode inti lain.

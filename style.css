@@ -225,3 +225,19 @@ html{scroll-padding-top:70px}
   .toast{bottom:96px}
   .qa button{font-size:.72rem}
 }
+
+/* Keuangan di layar kecil (HP): tidak lagi terpotong dan sulit dibaca */
+@media(max-width:600px){
+  .card{padding:16px}
+  .qa{grid-template-columns:repeat(2,1fr)}
+  .qa button{flex-direction:row;justify-content:center;padding:12px 10px;font-size:.84rem}
+  .sum strong{font-size:1rem}
+  .pie-wrap{flex-direction:column;align-items:stretch}
+  .pie-wrap svg{width:min(180px,70vw);height:auto;aspect-ratio:1;align-self:center}
+  .legend{min-width:0}
+  .tbl-wrap table{min-width:0}
+  .tbl-wrap th:nth-child(2),.tbl-wrap td:nth-child(2),
+  .tbl-wrap th:nth-child(6),.tbl-wrap td:nth-child(6){display:none}
+  .tbl-wrap td,.tbl-wrap th{padding:8px 6px}
+  .tmid>div:first-child{white-space:normal}
+}

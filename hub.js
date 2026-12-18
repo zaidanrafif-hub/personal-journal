@@ -75,8 +75,19 @@
     };
   }
 
+  /* Tujuan setelah masuk (dari tautan di halaman login). Hanya jalur yang sudah dikenal. */
+  const NEXT_OK = ['/foodlog#harian', '/foodlog#rapor', '/ibadah/', '/upgrade/', '/keuangan', '/foodlog'];
+  function nextTarget() {
+    try {
+      const n = new URLSearchParams(location.search).get('next') || '';
+      return NEXT_OK.includes(n) ? n : null;
+    } catch (e) { return null; }
+  }
+
   /* ---------- halaman Akun ---------- */
   async function enter(session) {
+    const next = nextTarget();
+    if (next) { location.replace(next); return; }
     S = session; show('account');
     const bar = $('#accBar'); bar.replaceChildren(Menu.button('akun'), h('h1', { text: 'Akun' }));
     $('#mail').textContent = S.user.email;
