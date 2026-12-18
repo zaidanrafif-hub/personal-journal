@@ -241,12 +241,17 @@
     if (readOnly() && !items.length) return null;
     const t = sumItems(items), flagged = items.filter(i => i.needs_review).length;
     const names = items.slice(0, 3).map(i => i.food_name).join(', ') + (items.length > 3 ? ` +${items.length - 3} lagi` : '');
+    const dayKcal = sumItems(logsOn(S.selected).flatMap(l => l.items)).calories || 0;
+    const share = dayKcal > 0 && t.calories > 0 ? Math.min(100, Math.round(t.calories / dayKcal * 100)) : 0;
+    const emo = { breakfast: '🍳', lunch: '🍱', dinner: '🍲', snack: '🍪' }[m.id] || '🍽️';
     return h('button', { type: 'button', class: 'meal-card', 'data-meal': m.id, style: `--c:${m.color}`,
       'aria-label': `${m.label}: ${items.length ? kcal(t.calories) + TX('fl.kkal_kecil', ' kkal') + ', ' + items.length + ' ' + TX('fl.item_kecil', 'item') : TX('fl.belum_ada_kecil', 'belum ada catatan')}`,
       onclick: () => { location.hash = '#meal/' + m.id; } },
+      h('span', { class: 'mc-emoji', 'aria-hidden': 'true', text: emo }),
       h('span', { class: 'mc-body' },
         h('span', { class: 'mc-title', text: m.label }),
         h('span', { class: 'mc-names', text: items.length ? names : TX('fl.belum_ada_catatan', 'Belum ada catatan') }),
+        items.length && share ? h('span', { class: 'mc-bar', title: share + '% dari kalori hari ini' }, h('i', { style: `width:${share}%` })) : null,
         flagged ? h('span', { class: 'flag', text: flagged + ' perlu dicek' }) : null),
       h('span', { class: 'mc-end' }, items.length ? h('b', { text: kcal(t.calories) + ' kkal' }) : null, icon('next')));
   }
@@ -645,10 +650,18 @@
     view.className = 'fl' + (readOnly() ? ' partner' : '');
     if (animateNext) { view.classList.add('enter'); animateNext = false; }
     view.replaceChildren();
-    view.append(h('nav', { class: 'fl-tabs', 'aria-label': TX('fl.bagian', 'Bagian') },
-      h('a', { href: '/foodlog', 'aria-current': 'page', text: TX('fl.makan', 'Makan') }),
+    const onRapor = location.hash === '#rapor';
+    const tabNav = h('nav', { class: 'fl-tabs', 'aria-label': TX('fl.bagian', 'Bagian') },
+      h('span', { class: 'fl-pill', 'aria-hidden': 'true' }),
+      h('a', onRapor ? { href: '/foodlog', text: TX('fl.makan', 'Makan') } : { href: '/foodlog', 'aria-current': 'page', text: TX('fl.makan', 'Makan') }),
       h('a', { href: '/custom?key=harian', text: TX('fl.harian', 'Harian') }),
-      h('a', location.hash === '#rapor' ? { href: '/foodlog#rapor', 'aria-current': 'page', text: TX('fl.rapor', 'Rapor') } : { href: '/foodlog#rapor', text: TX('fl.rapor', 'Rapor') })));
+      h('a', onRapor ? { href: '/foodlog#rapor', 'aria-current': 'page', text: TX('fl.rapor', 'Rapor') } : { href: '/foodlog#rapor', text: TX('fl.rapor', 'Rapor') }));
+    view.append(tabNav);
+    // Pil biru meluncur ke tab aktif (dan ikut bergerak saat pindah halaman lewat transisi tampilan).
+    requestAnimationFrame(() => {
+      const act = tabNav.querySelector('a[aria-current="page"]'), pill = tabNav.querySelector('.fl-pill');
+      if (act && pill) { pill.style.left = act.offsetLeft + 'px'; pill.style.width = act.offsetWidth + 'px'; pill.style.viewTransitionName = 'fl-pill'; }
+    });
     const fab = $('#fab');
     fab.hidden = readOnly() || ['#rapor', '#evaluasi', '#harian'].includes(location.hash);
     if (!fab.dataset.ready) { fab.append(icon('plus'), TX('fl.catat_makanan', 'Catat makanan')); fab.onclick = () => openAdd(); fab.dataset.ready = '1'; }

@@ -227,3 +227,19 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 .rp-menu-item:hover,.rp-menu-item:focus-visible{background:var(--p-soft);outline:none}
 @keyframes rp-pop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.rp-menu{animation:none}}
+
+/* Tab utama: pil biru meluncur ke tab aktif */
+.fl-tabs { position: relative; }
+.fl-pill { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 999px; background: var(--violet, #5B2EE0); transition: left .38s cubic-bezier(.2,.8,.2,1), width .38s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+.fl-tabs a { position: relative; z-index: 1; }
+.fl-tabs a[aria-current="page"] { background: transparent; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .fl-pill { transition: none; } }
+
+/* Kartu waktu makan: ikon, dan bilah kontribusi kalori terhadap hari ini */
+.meal-card { transition: transform .15s ease, box-shadow .15s ease; }
+.meal-card:hover { transform: translateY(-1px); }
+.meal-card:active { transform: scale(.99); }
+.mc-emoji { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; font-size: 1.45rem; flex: none; background: color-mix(in srgb, var(--c) 16%, transparent); }
+.mc-bar { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.mc-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .mc-bar i, .meal-card { transition: none; } }
