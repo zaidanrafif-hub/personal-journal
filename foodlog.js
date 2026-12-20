@@ -609,8 +609,68 @@
   function pickDay(ds, list) {
     RPH.selDay = ds;
     const it = list.find(x => x.start === ds);
-    if (it) { RPH.noDay = null; loadDetail(it); return; }
-    RPH.sel = null; RPH.detail = null; RPH.detailErr = null; RPH.detailLoading = false; RPH.noDay = ds; render();
+    if (it) { RPH.noDay = null; RPH.live = null; loadDetail(it); return; }
+    RPH.sel = null; RPH.detail = null; RPH.detailErr = null; RPH.detailLoading = false; RPH.noDay = ds;
+    RPH.live = null; RPH.liveErr = null;
+    if (RPH.owner !== 'me') { RPH.liveLoading = false; render(); return; }
+    loadLive(ds);
+  }
+  // Rapor tanggal lampau yang belum tersimpan: dihitung langsung (tidak disimpan sampai tombol Simpan ditekan).
+  async function loadLive(ds) {
+    const tok = ++RPH.dtok;
+    RPH.liveLoading = true; RPH.liveErr = null; RPH.live = null; render();
+    try {
+      const d = await Hub.api(`/api/rapor?period=day&date=${ds}`);
+      if (tok === RPH.dtok && RPH.noDay === ds) RPH.live = d;
+    } catch (e) { if (tok === RPH.dtok && RPH.noDay === ds) RPH.liveErr = e.message; }
+    if (tok === RPH.dtok) RPH.liveLoading = false;
+    render();
+  }
+  async function saveLive(ds) {
+    try {
+      await Hub.api('/api/rapor?kind=save-day', { method: 'POST', body: { date: ds } });
+      Hub.toast('Rapor tanggal ini sudah disimpan.');
+      RPH.fresh[RPH.owner] = false; RPH.live = null; RPH.noDay = null; RPH.selDay = ds;
+      await loadHist();
+      const it = (RPH.lists[RPH.owner] || []).find(x => x.period === 'day' && x.start === ds);
+      if (it) loadDetail(it);
+    } catch (e) { RPH.liveErr = e.message; render(); }
+  }
+  // Kotak untuk tanggal yang belum punya rapor tersimpan: pratinjau dan tombol simpan.
+  function liveBox() {
+    const ds = RPH.noDay, box = h('div', { class: 'live-box' });
+    box.append(h('p', { class: 'muted small', text: 'Rapor ' + shortDay(ds) + ' belum tersimpan.' }));
+    if (RPH.liveLoading) { box.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…'))); return box; }
+    if (RPH.liveErr) { box.append(h('p', { class: 'muted small', text: RPH.liveErr })); return box; }
+    if (RPH.owner !== 'me' || !RPH.live) { box.append(h('p', { class: 'muted small', text: 'Rapor partner untuk tanggal ini belum tersimpan.' })); return box; }
+    const d = RPH.live, empty = !d.coverage || (!d.coverage.food_days && !d.coverage.daily_days);
+    if (empty) { box.append(h('p', { class: 'muted small', text: 'Belum ada catatan di tanggal ini, jadi rapor belum bisa dibuat.' })); return box; }
+    box.append(h('button', { type: 'button', class: 'btn small', onclick: () => saveLive(ds) }, 'Simpan rapor tanggal ini'));
+    box.append(scoreRing(d.overall), compBars(d.components));
+    raporFill(box, d, 'hist');
+    return box;
+  }
+  // Grafik garis tren skor dengan zona warna dan garis target (4 = Bagus).
+  function lineSvg(pts) {
+    const W = 320, H = 170, pad = 16, top = 14, base = H - 30, n = pts.length;
+    const yOf = v => base - (Math.max(0, Math.min(5, Number(v) || 0)) / 5) * (base - top);
+    const xOf = i => n === 1 ? W / 2 : pad + i * ((W - pad * 2) / (n - 1));
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Tren skor rapor">`;
+    [[4, 5, '#2563eb'], [2.5, 4, '#f59e0b'], [0, 2.5, '#ef4444']].forEach(([lo, hi, c]) => {
+      s += `<rect x="${pad}" y="${yOf(hi).toFixed(1)}" width="${W - pad * 2}" height="${(yOf(lo) - yOf(hi)).toFixed(1)}" fill="${c}" fill-opacity=".08"/>`;
+    });
+    s += `<line x1="${pad}" y1="${yOf(4).toFixed(1)}" x2="${W - pad}" y2="${yOf(4).toFixed(1)}" stroke="#2563eb" stroke-opacity=".6" stroke-dasharray="4 4"/>`;
+    s += `<text x="${W - pad}" y="${(yOf(4) - 4).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">target 4</text>`;
+    const path = pts.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.overall).toFixed(1)}`).join(' ');
+    s += `<polyline points="${path}" fill="none" stroke="var(--violet, #6200ea)" stroke-width="2.5" stroke-linejoin="round"/>`;
+    pts.forEach((p, i) => {
+      const x = xOf(i), y = yOf(p.overall), b = band(p.overall);
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${b.c}" stroke="#fff" stroke-width="1.5"/>`;
+      s += `<text x="${x.toFixed(1)}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="11" fill="currentColor">${g(Number(p.overall) || 0)}</text>`;
+      const lbl = pts[0].period === 'day' ? String(mdate(p.start).getUTCDate()) : shortDay(p.start);
+      s += `<text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${lbl}</text>`;
+    });
+    return s + '</svg>';
   }
 
   // Isi riwayat (dipakai di panel samping dan di tab Rekam jejak).
@@ -631,7 +691,9 @@
       if (scored.length) {
         const chart = h('div', { class: 'rp-chart' });
         chart.innerHTML = histSvg(scored);
-        body.push(histStats(scored), h('h3', { class: 'rp-hist-sub', text: 'Skor per periode' }), chart);
+        const trend = h('div', { class: 'rp-chart' });
+        trend.innerHTML = lineSvg(scored);
+        body.push(histStats(scored), h('h3', { class: 'rp-hist-sub', text: 'Skor per periode' }), chart, h('h3', { class: 'rp-hist-sub', text: 'Tren skor' }), trend);
       }
       body.push(h('div', { class: 'rp-hist-list' }, list.map(it => h('button', { type: 'button', class: 'rp-hist-item', 'aria-pressed': String(RPH.sel === it.period + ':' + it.start), onclick: () => loadDetail(it) },
         h('strong', { text: histLabel(it) }),
@@ -645,8 +707,8 @@
     const detail = h('div', { class: 'rp-hist-detail' });
     if (RPH.detailLoading && !RPH.detail) detail.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…')));
     else if (RPH.detailErr) detail.append(h('p', { class: 'muted small', text: RPH.detailErr }));
-    else if (RPH.noDay) detail.append(h('p', { class: 'muted small', text: 'Belum ada rapor tersimpan untuk ' + shortDay(RPH.noDay) + '. Rapor tersimpan otomatis setiap malam.' }));
-    else if (RPH.detail) { detail.append(scoreRing(RPH.detail.overall)); raporFill(detail, RPH.detail, 'hist'); }
+    else if (RPH.noDay) detail.append(liveBox());
+    else if (RPH.detail) { detail.append(scoreRing(RPH.detail.overall), compBars(RPH.detail.components)); raporFill(detail, RPH.detail, 'hist'); }
     body.push(detail);
     return body;
   }

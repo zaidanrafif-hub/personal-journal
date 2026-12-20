@@ -337,3 +337,7 @@ body:has(.rp-side) .fab-wrap { display: none; }
 .stat-card { display: grid; gap: 4px; padding: 10px; border-radius: 14px; border: 1px solid var(--line, #e6e1f5); }
 .stat-card strong { font-size: .92rem; }
 @media (max-width: 380px) { .stat-cards { grid-template-columns: 1fr; } }
+
+/* Pratinjau rapor tanggal yang belum tersimpan, dengan tombol simpan. */
+.live-box { display: grid; gap: 10px; margin-top: 10px; }
+.live-box > .btn { justify-self: start; }

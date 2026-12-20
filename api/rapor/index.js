@@ -12,6 +12,7 @@ const { loadPeriod } = require('../../lib/rapor-data');
 const targetsHandler = require('../../lib/rapor-targets');
 const { draftAnalysis } = require('../../lib/rapor-analysis');
 const C = require('../../lib/rapor-conditions');
+const { validDay } = require('../../lib/rapor-day');
 
 function periodOf(type, prev) {
   const today = S.jakartaToday();
@@ -34,6 +35,20 @@ async function buildRapor(ctx, q) {
     const profile = await myProfile(ctx);
     if (!profile.partner_id) throw new ApiError(404, 'Partner belum terhubung. Hubungkan lewat halaman Akun.');
     ownerId = profile.partner_id;
+  }
+
+  // Harian dari kalender (tanggal lampau): pakai rapor tersimpan bila ada, kalau tidak dihitung langsung.
+  if (q.date) {
+    if (type !== 'day') throw new ApiError(400, 'Pilih tanggal hanya untuk rapor harian.');
+    if (ownerId !== ctx.userId) throw new ApiError(404, 'Rapor partner untuk tanggal ini belum tersedia.');
+    if (!validDay(q.date, S.jakartaToday())) throw new ApiError(400, 'Tanggal rapor tidak valid.');
+    const sD = await supa.rest(
+      `/rest/v1/rapor_snapshots?select=rapor&user_id=eq.${ownerId}&period_type=eq.day&period_start=eq.${q.date}`,
+      { token: ctx.token });
+    if (!sD.ok) throw new ApiError(502, 'Rapor belum bisa dimuat.');
+    if (sD.json && sD.json[0]) return { owner: 'me', period: 'day', saved: true, ...sD.json[0].rapor };
+    const live = await loadPeriod({ userId: ownerId, from: q.date, to: q.date, auth: { token: ctx.token } });
+    return { owner: 'me', period: 'day', saved: false, ...live };
   }
 
   // Periode yang sudah lewat: pakai rapor tersimpan (dibuat otomatis oleh cron).
@@ -129,6 +144,22 @@ const historyHandler = handler(async (req, res) => {
   return send(res, 200, { owner, items });
 });
 
+// POST ?kind=save-day: simpan rapor harian untuk tanggal lampau yang dipilih dari kalender (hanya milik sendiri).
+const saveDayHandler = handler(async (req, res) => {
+  allow(req, ['POST']);
+  const { ctx } = await session(req);
+  const date = String(bodyOf(req).date || '');
+  if (!validDay(date, S.jakartaToday())) throw new ApiError(400, 'Tanggal rapor tidak valid.');
+  const data = await loadPeriod({ userId: ctx.userId, from: date, to: date, auth: { token: ctx.token } });
+  if (!data.coverage.food_days && !data.coverage.daily_days) throw new ApiError(400, 'Belum ada catatan di tanggal ini, jadi rapor belum bisa dibuat.');
+  const r = await supa.rest('/rest/v1/rapor_snapshots?on_conflict=user_id,period_type,period_start', {
+    method: 'POST', service: true, prefer: 'resolution=merge-duplicates,return=minimal',
+    body: [{ user_id: ctx.userId, period_type: 'day', period_start: date, period_end: date, rapor: data }],
+  });
+  if (!r.ok) throw new ApiError(502, 'Rapor belum bisa disimpan.');
+  return send(res, 200, { saved: true, date });
+});
+
 // ?kind=targets: target rapor (GET/PUT). Dipisah ke lib/rapor-targets.js.
 module.exports = (req, res) => {
   const kind = queryOf(req).kind;
@@ -137,5 +168,6 @@ module.exports = (req, res) => {
   if (kind === 'conditions') return conditionsHandler(req, res);
   if (kind === 'settings') return settingsHandler(req, res);
   if (kind === 'history') return historyHandler(req, res);
+  if (kind === 'save-day') return saveDayHandler(req, res);
   return periodHandler(req, res);
 };
