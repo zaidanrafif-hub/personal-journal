@@ -279,12 +279,14 @@
         const body = { text };
         if (photo) body.image = { mimeType: photo.mimeType, data: photo.data };
         const r = await Hub.api('/api/custom-entries?kind=parse', { method: 'POST', body });
-        S.before = { ...S.data }; S.data = { ...S.data, ...(r.data || {}) };
-        S.draft = true; S.draftDate = S.date; S.dirty = false; S.draftMakan = Array.isArray(r.makan) ? r.makan : [];
+        // Hasil AI langsung masuk ke isian dan tersimpan, supaya sampai ke Rapor tanpa menekan Simpan lagi.
+        S.before = null; S.data = { ...S.data, ...(r.data || {}) };
+        S.draft = false; S.draftDate = S.date; S.dirty = true; S.draftMakan = Array.isArray(r.makan) ? r.makan : [];
         S.lastParsed = { data: r.data || {}, makan: S.draftMakan, date: S.date };
-        S.status = 'Draf dari AI. Periksa dulu, lalu tekan Simpan.';
+        S.status = 'Menyimpan hasil AI…';
         stopProg();
         render();
+        await save();
       } catch (e) {
         stopProg();
         err.textContent = e.message; btn.disabled = false; btn.textContent = 'Susun dengan AI';
@@ -303,8 +305,8 @@
       const undo = h('button', { type: 'button', class: 'btn small ghost' }, 'Buang draf');
       undo.onclick = () => { S.data = S.before || S.data; S.draft = false; S.before = null; S.draftMakan = []; S.lastParsed = null; S.status = ''; render(); };
       box.append(h('div', { class: 'cm-draft' }, h('strong', null, 'Draf dari AI belum tersimpan'), h('div', { class: 'cm-draft-btns' }, save_, undo)));
-      if (S.lastParsed && S.lastParsed.date === S.date) box.append(parsedSummary(S.lastParsed));
     }
+    if (S.lastParsed && S.lastParsed.date === S.date) box.append(parsedSummary(S.lastParsed));
     const makanNow = S.draftMakan || [];
     if (makanNow.length && S.draftDate === S.date) {
       const catatMakan = h('button', { type: 'button', class: 'btn small ghost' }, 'Catat makanan ini ke tab Makan');
