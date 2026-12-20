@@ -241,3 +241,16 @@ html{scroll-padding-top:70px}
   .tbl-wrap td,.tbl-wrap th{padding:8px 6px}
   .tmid>div:first-child{white-space:normal}
 }
+
+/* Notifikasi kosong tidak boleh terlihat (dulu muncul sebagai pil gelap di HP). */
+.toast:empty{display:none}
+
+/* Keuangan di HP: sentuhan minimal 44 px, tombol bisa turun baris, daftar kosong terbaca. */
+@media (max-width:600px){
+  .ku .acts{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+  .ku .acts select{flex:1 1 100%}
+  .ku .acts .btn{flex:1 1 auto;min-height:44px}
+  .ku .btn.small,.ku .btn{min-height:44px}
+  .ku td.empty{text-align:center;padding:18px 8px;color:var(--muted)}
+  .ku .tbl-wrap{-webkit-overflow-scrolling:touch}
+}

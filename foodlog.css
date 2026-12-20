@@ -346,3 +346,28 @@ body:has(.rp-side) .fab-wrap { display: none; }
 .cal-day .cal-dot.hollow { background: transparent; box-shadow: inset 0 0 0 1.5px var(--violet, #5B2EE0); }
 .cal-foot { display: grid; gap: 10px; justify-items: start; }
 .cal-foot > p { margin: 0; }
+
+/* Analisis per kondisi: satu kartu per kondisi. */
+.rp-cond-title { margin: 12px 0 6px; font-size: 14px; }
+.rp-cond-list { display: grid; gap: 8px; }
+.rp-cond-card { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line, #e6e1f5); background: var(--surface, #fff); }
+.rp-cond-card p { margin: 4px 0 0; }
+
+/* Kerangka memuat untuk daftar Makan. */
+.fl-skel{display:grid;gap:10px}
+.fl-skel-card{padding:14px;border-radius:14px;background:var(--card,#fff);display:grid;gap:9px}
+.fl-skel-line{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,rgba(0,0,0,.06) 25%,rgba(0,0,0,.12) 50%,rgba(0,0,0,.06) 75%);background-size:200% 100%;animation:fl-shimmer 1.4s linear infinite}
+.fl-skel-line.w40{width:40%}.fl-skel-line.w60{width:60%}.fl-skel-line.w90{width:90%}
+@keyframes fl-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion: reduce){.fl-skel-line{animation:none}}
+
+/* Bagian yang bisa dibuka dengan tanda tanya. */
+.fold{border-radius:14px;background:var(--card,#fff);margin:10px 0;overflow:hidden}
+.fold-sum{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer;font-weight:600}
+.fold-sum::-webkit-details-marker{display:none}
+.fold-q{flex:none;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:.8rem;border:1.5px solid currentColor;opacity:.7;transition:transform .25s ease}
+.fold[open] .fold-q{transform:rotate(45deg)}
+.fold-sum:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.fold-body{padding:0 14px 14px}
+.fold-hint{margin:0 0 8px}
+@media (prefers-reduced-motion: reduce){.fold-q{transition:none}}

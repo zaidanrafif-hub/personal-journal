@@ -22,12 +22,12 @@
     <div class="auth-card">
       <div id="authMain">
         <div class="auth-logo" id="authLogo"></div>
-        <h1>Personal Journey</h1>
+        <h1 data-t="hub.personal_journey">Personal Journey</h1>
         <p class="muted" data-t="masuk.deskripsi">Satu akun untuk semua catatanmu.</p>
         <nav class="auth-points" id="authPoints" aria-label="Yang bisa dilakukan setelah masuk">
-          <a class="auth-chip" href="/?next=%2Ffoodlog%23harian">Catat harian</a>
-          <a class="auth-chip" href="/?next=%2Fupgrade%2F">Pantau kebiasaan</a>
-          <a class="auth-chip" href="/?next=%2Ffoodlog%23rapor">Lihat ringkasan</a>
+          <a class="auth-chip" href="/?next=%2Ffoodlog%23harian" data-t="hub.catat_harian">Catat harian</a>
+          <a class="auth-chip" href="/?next=%2Fupgrade%2F" data-t="hub.pantau_kebiasaan">Pantau kebiasaan</a>
+          <a class="auth-chip" href="/?next=%2Ffoodlog%23rapor" data-t="hub.lihat_ringkasan">Lihat ringkasan</a>
         </nav>
         <div class="tabs" id="authTabs" role="tablist" aria-label="Masuk atau buat akun">
           <button class="tab on" type="button" role="tab" aria-selected="true" data-mode="login" data-t="masuk.tab_masuk">Masuk</button>
@@ -42,21 +42,21 @@
               <button class="pw-toggle" id="pwToggle" type="button" aria-pressed="false" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
             </div>
           </div>
-          <button class="link-btn" id="forgotBtn" type="button">Lupa kata sandi?</button>
-          <button class="link-btn" id="backBtn" type="button" hidden>← Kembali ke masuk</button>
+          <button class="link-btn" id="forgotBtn" type="button" data-t="hub.lupa_kata_sandi">Lupa kata sandi?</button>
+          <button class="link-btn" id="backBtn" type="button" hidden data-t="hub.kembali_ke_masuk">← Kembali ke masuk</button>
           <p id="authErr" class="err" role="alert"></p>
-          <button id="authBtn" class="btn wide" type="submit">Masuk</button>
+          <button id="authBtn" class="btn wide" type="submit" data-t="hub.masuk">Masuk</button>
         </form>
       </div>
       <div id="resetBox" hidden>
-        <h1>Atur kata sandi baru</h1>
-        <p class="muted">Tulis kata sandi baru untuk akunmu. Minimal 6 karakter.</p>
+        <h1 data-t="hub.atur_kata_sandi_baru">Atur kata sandi baru</h1>
+        <p class="muted" data-t="hub.tulis_kata_sandi_baru_untuk_akunmu_minim">Tulis kata sandi baru untuk akunmu. Minimal 6 karakter.</p>
         <form id="resetForm" class="stack" novalidate>
-          <div class="field"><span>Kata sandi baru</span>
+          <div class="field"><span data-t="hub.kata_sandi_baru">Kata sandi baru</span>
             <div class="pw-wrap"><input id="newPw" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter"><button class="pw-toggle" id="newPwToggle" type="button" aria-pressed="false" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
           </div>
           <p id="resetErr" class="err" role="alert"></p>
-          <button class="btn wide" type="submit">Simpan kata sandi</button>
+          <button class="btn wide" type="submit" data-t="hub.simpan_kata_sandi">Simpan kata sandi</button>
         </form>
       </div>
     </div>
@@ -68,41 +68,44 @@
   <header class="bar" id="accBar"><h1 data-t="akun.judul">Akun</h1></header>
   <main class="acc">
     <section class="greet">
-      <h2 id="greet">Halo</h2>
+      <h2 id="greet" data-t="hub.halo">Halo</h2>
       <p class="muted" id="mail"></p>
       <p class="hintline" data-t="akun.petunjuk">Ketuk logo di kiri atas untuk membuka menu.</p>
     </section>
 
     <p id="setupWarn" class="notice" hidden></p>
 
-    <section class="block" aria-labelledby="hProfil">
-      <h3 id="hProfil" data-t="akun.profil">Profil</h3>
+    <details class="block fold-block" open aria-labelledby="hProfil">
+      <summary class="fold-sum"><h3 id="hProfil" data-t="akun.profil">Profil</h3><span class="fold-q" aria-hidden="true">?</span></summary>
+      <p class="muted small-note fold-hint" data-t="akun.profil_info">Nama dan target kalori harianmu. Tersimpan saat tombol Simpan profil ditekan.</p>
       <form id="profForm" class="stack" novalidate>
         <label class="field"><span data-t="akun.label_nama">Nama panggilan</span><input id="name" maxlength="30" autocomplete="nickname" placeholder="Muncul di sapaan dan di layar pasanganmu" data-tp="akun.placeholder_nama"></label>
-        <label class="field"><span><span data-t="akun.label_target">Target kalori harian</span> <small>(kkal)</small></span><input id="target" type="number" min="500" max="10000" step="50" inputmode="numeric"></label>
+        <label class="field"><span><span data-t="akun.label_target">Target kalori harian</span> <small data-t="hub.kkal">(kkal)</small></span><input id="target" type="number" min="500" max="10000" step="50" inputmode="numeric"></label>
         <p id="profMsg" class="err" role="status"></p>
         <button class="btn" type="submit" data-t="akun.simpan_profil">Simpan profil</button>
       </form>
-    </section>
+    </details>
 
-    <section class="block" aria-labelledby="hPasangan">
-      <h3 id="hPasangan" data-t="akun.pasangan">Pasangan</h3>
+    <details class="block fold-block" open aria-labelledby="hPasangan">
+      <summary class="fold-sum"><h3 id="hPasangan" data-t="akun.pasangan">Pasangan</h3><span class="fold-q" aria-hidden="true">?</span></summary>
+      <p class="muted small-note fold-hint" data-t="akun.pasangan_info_fold">Pasangan bisa melihat catatanmu setelah kalian saling memasukkan email. Hanya kamu yang bisa mengubah catatanmu.</p>
       <p id="partnerState"></p>
       <p class="muted small-note" data-t="akun.pasangan_info">Kalian saling melihat catatan setelah sama-sama memasukkan email satu sama lain. Catatan hanya bisa diubah oleh pemiliknya.</p>
       <form id="partnerForm" class="stack" novalidate>
         <label class="field"><span data-t="akun.label_email_pasangan">Email pasangan</span><input id="partnerEmail" type="email" autocomplete="off" inputmode="email" placeholder="pasangan@email.com" data-tp="akun.placeholder_email_pasangan"></label>
         <p id="partnerMsg" class="err" role="status"></p>
         <div class="sheet-actions">
-          <button class="btn" type="submit" id="partnerSave">Hubungkan</button>
+          <button class="btn" type="submit" id="partnerSave" data-t="hub.hubungkan">Hubungkan</button>
           <button class="btn quiet" type="button" id="partnerClear" hidden data-t="akun.tombol_lepas">Lepas</button>
         </div>
       </form>
-    </section>
+    </details>
 
-    <section class="block" aria-labelledby="hWa">
-      <h3 id="hWa" data-t="akun.wa">WhatsApp</h3>
+    <details class="block fold-block" open aria-labelledby="hWa">
+      <summary class="fold-sum"><h3 id="hWa" data-t="akun.wa">WhatsApp</h3><span class="fold-q" aria-hidden="true">?</span></summary>
+      <p class="muted small-note fold-hint" data-t="akun.wa_info">Catat makanan lewat WhatsApp. Nomor dihubungkan di bagian ini.</p>
       <div id="waBox"></div>
-    </section>
+    </details>
 
     <section class="block">
       <button class="btn quiet wide" type="button" id="logout" data-t="akun.keluar">Keluar</button>

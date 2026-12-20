@@ -234,6 +234,60 @@
     return { ok: true, state: normalize(x.data), date: typeof x.date === 'string' ? x.date : '' };
   }
 
+
+  /* ---------- sinkronisasi: tiap bagian data menjadi satu catatan berkunci (cocok dengan fungsi belajar_sync di server) ---------- */
+  const SYNC_ID = /^[A-Za-z0-9_-]{1,40}$/;
+  const SYNC_MAX = 3900;   // batas nilai per catatan di server 4000 karakter
+  function toRecords(st) {
+    const m = {};
+    if (st.utbk) m.utbk = st.utbk;
+    for (const [k, v] of Object.entries(st.plan || {})) if (v === true && /^p\d+:\d+$/.test(k)) m['plan:' + k] = true;
+    for (const [d, v] of Object.entries(st.days || {})) if (isDate(d)) m['dt:' + d] = v;
+    for (const [p, arr] of [['ses', st.sessions], ['try', st.tryouts], ['err', st.errors], ['tp', st.topics]]) {
+      for (const x of arr || []) if (x && SYNC_ID.test(String(x.id || ''))) m[p + ':' + x.id] = x;
+    }
+    for (const [d, v] of Object.entries(st.weekly || {})) if (isDate(d)) m['wk:' + d] = v;
+    for (const k of Object.keys(m)) if (JSON.stringify(m[k]).length > SYNC_MAX) delete m[k];   // terlalu besar: tetap aman di perangkat, tidak dikirim
+    return m;
+  }
+  function fromRecords(m) {
+    const st = empty();
+    for (const [k, v] of Object.entries(m)) {
+      if (k === 'utbk') st.utbk = v;
+      else if (k.startsWith('plan:')) st.plan[k.slice(5)] = true;
+      else if (k.startsWith('dt:')) st.days[k.slice(3)] = v;
+      else if (k.startsWith('ses:')) st.sessions.push(v);
+      else if (k.startsWith('try:')) st.tryouts.push(v);
+      else if (k.startsWith('err:')) st.errors.push(v);
+      else if (k.startsWith('tp:')) st.topics.push(v);
+      else if (k.startsWith('wk:')) st.weekly[k.slice(3)] = v;
+    }
+    return normalize(st);
+  }
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /* Perubahan lokal yang belum terkirim: dibandingkan dengan keadaan yang sudah ada di server (snap). */
+  function diffRecords(snap, cur) {
+    const rows = [];
+    for (const k of Object.keys(cur)) if (!(k in snap) || !same(snap[k], cur[k])) rows.push({ key: k, value: cur[k], deleted: false });
+    for (const k of Object.keys(snap)) if (!(k in cur)) rows.push({ key: k, value: null, deleted: true });
+    return rows;
+  }
+  /* Terapkan catatan dari server. Catatan yang masih punya perubahan lokal belum terkirim tidak ditimpa.
+     Mengembalikan keadaan baru: base (dipakai membangun data) dan snap (keadaan yang sudah ada di server). */
+  function applyRemote(snap, cur, rows) {
+    const base = { ...cur }, next = { ...snap };
+    let changed = 0;
+    for (const r of rows || []) {
+      if (!r || typeof r.key !== 'string') continue;
+      const k = r.key;
+      const localPending = (k in cur) !== (k in snap) || (k in cur && !same(cur[k], snap[k]));
+      if (localPending) continue;
+      if (r.deleted) { delete base[k]; delete next[k]; }
+      else { base[k] = r.value; next[k] = r.value; }
+      changed++;
+    }
+    return { base, snap: next, changed };
+  }
   return {
     TZ, CODES, BLOCKS, LIMIT,
     isDate, addDays, diffDays, weekStart, todayJakarta,
@@ -243,5 +297,6 @@
     addSession, addTryout, addError, saveWeekly, addTopic, toggleTopic, markReviewed, remove, removeWeekly,
     subtesStats, overall, weakest, streak, weekStrip, soalOn, soalInWeek, tryoutTrend, causeCounts, reviewList, weeklyList, weeklyDone, recent,
     serialize, parseBackup,
+    SYNC_ID, toRecords, fromRecords, diffRecords, applyRemote,
   };
 });

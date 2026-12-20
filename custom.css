@@ -67,3 +67,21 @@
 .btn .spin{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;vertical-align:-2px;animation:cm-spin .8s linear infinite}
 @keyframes cm-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.btn .spin{animation-duration:2.4s}}
+
+/* Indikator proses AI: bar yang bergerak + teks langkah. */
+.cm-progress{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px}
+.cm-progress-bar{position:relative;display:block;height:4px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.08)}
+.cm-progress-bar::after{content:"";position:absolute;inset:0;width:40%;border-radius:4px;background:currentColor;opacity:.55;animation:cm-slide 1.2s ease-in-out infinite}
+.cm-progress-text{font-size:.85rem;opacity:.8}
+@keyframes cm-slide{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+@media (prefers-reduced-motion: reduce){.cm-progress-bar::after{animation-duration:3s}}
+
+/* Bagian Form harian yang bisa dilipat dengan tanda tanya. */
+.cm-fold{border-radius:14px;background:var(--card,#fff);margin:10px 0;overflow:hidden;border:1px solid rgba(0,0,0,.06)}
+.cm-fold>.fold-sum{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer;font-weight:600}
+.cm-fold>.fold-sum::-webkit-details-marker{display:none}
+.cm-fold .fold-q{flex:none;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:.8rem;border:1.5px solid currentColor;opacity:.7;transition:transform .25s ease}
+.cm-fold[open] .fold-q{transform:rotate(45deg)}
+.cm-fold .fold-body{padding:0 14px 14px}
+.cm-fold .fold-hint{margin:0 0 8px}
+@media (prefers-reduced-motion: reduce){.cm-fold .fold-q{transition:none}}

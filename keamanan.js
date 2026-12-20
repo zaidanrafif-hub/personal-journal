@@ -99,7 +99,7 @@ const Sec = (() => {
     localStorage.setItem('pj_autohide', f.elements.autohide.checked ? '1' : '0');
     localStorage.setItem('pj_idle', f.elements.idle.value); bump();
     E('mSec').close();
-    if (typeof toast === 'function') toast('Pengaturan keamanan disimpan');
+    if (typeof toast === 'function') toast(TXT('ku.pengaturan_keamanan_disimpan', 'Pengaturan keamanan disimpan'));
   };
 
   return { login, register, watch, onLogin };

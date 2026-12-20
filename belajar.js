@@ -52,9 +52,67 @@
       ST = C.empty();
     }
   }
-  function save() {
+  function saveLocal() {
     try { localStorage.setItem(KEY(), JSON.stringify(ST)); storageOk = true; return true; }
     catch (e) { if (storageOk) toast('Penyimpanan browser penuh atau diblokir. Unduh cadangan di tab Panduan.'); storageOk = false; return false; }
+  }
+  function save() { const ok = saveLocal(); if (ok) scheduleSync(); return ok; }
+
+  /* ---------- sinkronisasi ke server (HP dan laptop). Data di perangkat tetap dipakai walau sinkron gagal. ---------- */
+  const SKEY = () => 'pj_belajar_sync:' + user.id;
+  const DEVK = 'pj_belajar_dev';
+  let syncing = false, syncTimer = null, syncErr = false, syncState = { cursor: 0, snap: {} };
+  function devId() {
+    try {
+      let d = localStorage.getItem(DEVK);
+      if (!d || !/^[a-z0-9]{4,16}$/.test(d)) { d = Math.random().toString(36).slice(2, 10).padEnd(8, '0'); localStorage.setItem(DEVK, d); }
+      return d;
+    } catch (e) { return 'web00000'; }
+  }
+  function loadSyncState() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SKEY()) || 'null');
+      syncState = raw && typeof raw.cursor === 'number' && raw.snap && typeof raw.snap === 'object' ? raw : { cursor: 0, snap: {} };
+    } catch (e) { syncState = { cursor: 0, snap: {} }; }
+  }
+  function saveSyncState() { try { localStorage.setItem(SKEY(), JSON.stringify(syncState)); } catch (e) { /* abaikan */ } }
+  function scheduleSync() {
+    if (!user) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncNow, 1200);
+  }
+  async function syncNow() {
+    if (syncing || !user || !navigator.onLine) return;
+    syncing = true;
+    try {
+      const startCur = C.toRecords(ST), startSnap = syncState.snap;
+      let pending = C.diffRecords(startSnap, startCur).map(r => ({ ...r, deleted: !!r.deleted, ts: Date.now(), dev: devId() }));
+      let since = syncState.cursor, more = false;
+      const remote = [];
+      do {
+        const batch = pending.splice(0, 500);
+        const res = await Hub.rpc('belajar_sync', { p_rows: batch, p_since: since });
+        if (!res.ok) throw new Error((res.json && (res.json.message || res.json.msg)) || 'Gagal sinkron');
+        const body = res.json || {};
+        (body.rows || []).forEach(r => remote.push(r));
+        since = typeof body.cursor === 'number' ? body.cursor : since;
+        more = !!body.more;
+      } while (pending.length || more);
+      // Perubahan yang dibuat saat sinkron berjalan tetap dibawa ke putaran berikutnya.
+      const cur = C.toRecords(ST);
+      const r = C.applyRemote(startCur, cur, remote);
+      if (r.changed) {
+        ST = C.fromRecords(r.base); saveLocal();
+        if (!document.querySelector('dialog[open]')) render();
+      }
+      syncState = { cursor: since, snap: r.snap };
+      saveSyncState();
+      syncErr = false;
+      if (C.diffRecords(r.snap, C.toRecords(ST)).length) scheduleSync();
+    } catch (e) {
+      if (!syncErr) toast('Sinkronisasi belum berhasil. Data tetap tersimpan di perangkat ini.');
+      syncErr = true;
+    } finally { syncing = false; }
   }
   /* Jalankan perubahan: kalau gagal tampilkan alasannya, kalau berhasil simpan dan gambar ulang. */
   function act(res, focusKey, okMsg) {
@@ -445,11 +503,13 @@
     if (!s) { location.href = '/'; return; }
     user = s.user;
     try { localStorage.setItem('pj_belajar_probe', '1'); localStorage.removeItem('pj_belajar_probe'); } catch (e) { storageOk = false; }
-    load();
+    load(); loadSyncState();
     $('#bar').replaceChildren(Menu.button('belajar'), h('h1', { text: 'Belajar UTBK' }));
     measure(); tab = fromHash(); render();
     addEventListener('hashchange', () => { tab = fromHash(); render(); window.scrollTo(0, 0); });
     addEventListener('resize', measure);
+    addEventListener('online', scheduleSync);
+    scheduleSync();
     // dua tab browser terbuka: ikuti perubahan dari tab lain
     addEventListener('storage', e => { if (e.key === KEY() && !document.querySelector('dialog[open]')) { load(); render(); } });
     let day = today();

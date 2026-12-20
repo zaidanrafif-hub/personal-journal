@@ -193,8 +193,12 @@
     if (S.error) view.append(h('p', { class: 'muted small' }, S.error));
     const fields = visibleFields();
     if (!(S.mod.fields || []).length) { view.append(h('div', { class: 'cm-info' }, 'Modul ini belum punya kolom. Minta admin menambahkannya.')); return; }
-    if (key === 'harian') view.append(parseBox());
-    view.append(h('div', { class: 'cm-list' }, fields.map(fieldRow)));
+    // Bagian bisa dilipat dengan tanda tanya (sama seperti di Rapor dan Akun).
+    const fold = (title, hint, body) => h('details', { class: 'fold cm-fold', open: true },
+      h('summary', { class: 'fold-sum' }, h('span', { class: 'fold-title', text: title }), h('span', { class: 'fold-q', 'aria-hidden': 'true', text: '?' })),
+      h('div', { class: 'fold-body' }, h('p', { class: 'fold-hint muted small', text: hint }), body));
+    if (key === 'harian') view.append(fold('Tulis bebas', 'Tulis seperti biasa, AI mengisi form. Belum tersimpan sebelum kamu menekan Simpan.', parseBox()));
+    view.append(fold('Isian harian', 'Isi per kolom. Ketuk "Atur kolom saya" untuk mengubah kolom yang tampil.', h('div', { class: 'cm-list' }, fields.map(fieldRow))));
     view.append(h('button', { type: 'button', class: 'btn small cm-arrange', onclick: () => { S.arranging = true; render(); } }, 'Atur kolom saya'));
     view.append(h('div', { class: 'cm-savebar', role: 'status', 'aria-live': 'polite' },
       h('span', { class: 'cm-status small', id: 'cmStatus' }, S.status),
@@ -263,6 +267,14 @@
       const text = ta.value.trim();
       if (!text && !photo) { err.textContent = 'Tulis catatan atau tambahkan foto dulu.'; return; }
       btn.disabled = true; btn.textContent = 'Menyusun…'; err.textContent = '';
+      // Indikator proses: langkah berganti tiap beberapa detik supaya tidak terasa macet.
+      const steps = ['Membaca catatanmu…', 'Mengenali air dan minuman…', 'Menyusun form harian…', 'Hampir selesai…'];
+      const prog = h('div', { class: 'cm-progress', role: 'status', 'aria-live': 'polite' },
+        h('span', { class: 'cm-progress-bar', 'aria-hidden': 'true' }), h('span', { class: 'cm-progress-text', text: steps[0] }));
+      btn.parentNode && btn.parentNode.insertBefore(prog, btn);
+      let stepIdx = 0;
+      const tick = setInterval(() => { stepIdx = Math.min(stepIdx + 1, steps.length - 1); prog.querySelector('.cm-progress-text').textContent = steps[stepIdx]; }, 2200);
+      const stopProg = () => { clearInterval(tick); prog.remove(); };
       try {
         const body = { text };
         if (photo) body.image = { mimeType: photo.mimeType, data: photo.data };
@@ -271,8 +283,10 @@
         S.draft = true; S.draftDate = S.date; S.dirty = false; S.draftMakan = Array.isArray(r.makan) ? r.makan : [];
         S.lastParsed = { data: r.data || {}, makan: S.draftMakan, date: S.date };
         S.status = 'Draf dari AI. Periksa dulu, lalu tekan Simpan.';
+        stopProg();
         render();
       } catch (e) {
+        stopProg();
         err.textContent = e.message; btn.disabled = false; btn.textContent = 'Susun dengan AI';
       }
     };

@@ -20,10 +20,11 @@ test('air: kolom gelas diutamakan, lalu tulisan, lalu 0 jika kolom ada', () => {
   assert.equal(toDaily('2026-12-01', {}).water_l, null);
 });
 
-test('kondisi: nama dirapikan, duplikat dibuang, maksimal 15', () => {
+test('kondisi: nama dirapikan, duplikat dibuang, tanpa batas kecil (batas teknis 300)', () => {
   const out = cleanConditions([{ name: '  Diabetes  ' }, { name: 'diabetes' }, { name: 'Asam   urat' }, { name: '' }]);
   assert.deepEqual(out, [{ name: 'Diabetes' }, { name: 'Asam urat' }]);
-  assert.throws(() => cleanConditions(new Array(16).fill({ name: 'x' }).map((x, i) => ({ name: 'k' + i }))), /Maksimal 15/);
+  assert.equal(cleanConditions(Array.from({ length: 40 }, (_, i) => ({ name: 'k' + i }))).length, 40);
+  assert.throws(() => cleanConditions(Array.from({ length: 301 }, (_, i) => ({ name: 'k' + i }))), /Terlalu banyak/);
   assert.throws(() => cleanConditions([{ name: 'a'.repeat(81) }]), /maksimal 80/);
 });
 

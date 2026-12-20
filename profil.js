@@ -8,7 +8,7 @@
     $('#syncState').textContent = Cloud.enabled ? Cloud.status() : 'Mode lokal: data hanya tersimpan di perangkat ini.';
     $('#syncHelp').hidden = Cloud.enabled; $('#syncNow').hidden = !Cloud.enabled;
   }
-  $('#fProf').onsubmit = e => { e.preventDefault(); prof().name = e.target.elements.name.value.trim().slice(0, 30); save(); render(); toast('Nama disimpan'); };
+  $('#fProf').onsubmit = e => { e.preventDefault(); prof().name = e.target.elements.name.value.trim().slice(0, 30); save(); render(); toast(TXT('ku.nama_disimpan', 'Nama disimpan')); };
   $('#profSec').onclick = () => $('#secBtn').click();
   $('#profOut').onclick = () => $('#logout').click();
   $('#syncNow').onclick = async () => { await Cloud.syncNow(); toast(Cloud.status()); };

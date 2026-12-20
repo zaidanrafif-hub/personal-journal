@@ -12,6 +12,7 @@ const { loadPeriod, dataDays } = require('../../lib/rapor-data');
 const targetsHandler = require('../../lib/rapor-targets');
 const { draftAnalysis } = require('../../lib/rapor-analysis');
 const C = require('../../lib/rapor-conditions');
+const CI = require('../../lib/condition-info');
 const { validDay } = require('../../lib/rapor-day');
 
 function addDay(ymd, k) {
@@ -93,11 +94,21 @@ const analysisHandler = handler(async (req, res) => {
   return send(res, 200, await draftAnalysis(rapor, extra));
 });
 
-// ?kind=conditions: kondisi kesehatan saya (GET/PUT). ?kind=settings: pengaturan rapor saya (GET/PUT).
+// ?kind=conditions: kondisi kesehatan saya (GET: kondisi + info; PUT: simpan kondisi; POST: buat info yang belum ada). ?kind=settings: pengaturan rapor saya (GET/PUT).
 const conditionsHandler = handler(async (req, res) => {
-  allow(req, ['GET', 'PUT']);
+  allow(req, ['GET', 'PUT', 'POST']);
   const { ctx } = await session(req);
-  if (req.method === 'GET') return send(res, 200, { conditions: await C.loadConditions(ctx) });
+  if (req.method === 'GET') {
+    const conditions = await C.loadConditions(ctx);
+    const notes = await CI.loadNotes(ctx);
+    return send(res, 200, { conditions, notes });
+  }
+  if (req.method === 'POST') {
+    // Buat info untuk kondisi yang belum punya info (paling banyak 10 per permintaan). Klien mengulang bila pending > 0.
+    const conditions = await C.loadConditions(ctx);
+    const r = await CI.ensureNotes(ctx, conditions.map(c => c.name));
+    return send(res, 200, { notes: r.notes, created: r.created, pending: r.pending });
+  }
   const b = bodyOf(req);
   return send(res, 200, { conditions: await C.saveConditions(ctx, b.conditions) });
 });

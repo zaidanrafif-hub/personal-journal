@@ -88,26 +88,26 @@ const Fit = (() => {
   let depId = null;
   $('#addGoal').onclick = () => { $('#fGoal').reset(); open('#mGoal'); };
   $('#fGoal').onsubmit = e => { const f = e.target.elements;
-    D.goals.push({ id: uid(), name: f.name.value.trim(), target: +f.target.value, saved: 0, deadline: f.deadline.value || '' }); save(); render(); toast('Target ditambahkan'); };
+    D.goals.push({ id: uid(), name: f.name.value.trim(), target: +f.target.value, saved: 0, deadline: f.deadline.value || '' }); save(); render(); toast(TXT('ku.target_ditambahkan', 'Target ditambahkan')); };
   $('#fGoalDep').onsubmit = e => {
     const f = e.target.elements, g = D.goals.find(x => x.id === depId), w = wById(f.wallet.value), a = +f.amount.value;
     if (!g || !w || a <= 0) return;
-    if (a > w.balance) { e.preventDefault(); return toast('Saldo dompet tidak cukup'); }
-    w.balance -= a; g.saved += a; save(); render(); toast('Setoran masuk ke ' + g.name);
+    if (a > w.balance) { e.preventDefault(); return toast(TXT('ku.saldo_dompet_tidak_cukup', 'Saldo dompet tidak cukup')); }
+    w.balance -= a; g.saved += a; save(); render(); toast(TXT('ku.setoran_masuk_ke_nama', 'Setoran masuk ke {nama}', { nama: g.name }));
   };
 
   /* ----- transaksi berulang ----- */
   const recCats = () => { const f = $('#fRec').elements; fill(f.cat, (f.type.value === 'out' ? CAT_OUT : CAT_IN).map(c => [c, c])); };
   $('#fRec').elements.type.onchange = recCats;
   $('#addRec').onclick = () => {
-    if (!D.wallets.length) return toast('Tambah dompet dulu.');
+    if (!D.wallets.length) return toast(TXT('ku.tambah_dompet_dulu', 'Tambah dompet dulu.'));
     const f = $('#fRec'); f.reset(); fill(f.elements.wallet, walletOpts()); recCats(); open('#mRec');
   };
   $('#fRec').onsubmit = e => {
     const f = e.target.elements, day = Math.min(28, Math.max(1, +f.day.value || 1)), tm = monthOf(today());
     D.rec.push({ id: uid(), name: f.name.value.trim(), type: f.type.value, amount: +f.amount.value, wallet: f.wallet.value, cat: f.cat.value, day,
       auto: f.auto.checked, last: day >= +today().slice(8) ? prevMonth(tm) : tm });
-    save(); render(); toast('Transaksi berulang disimpan');
+    save(); render(); toast(TXT('ku.transaksi_berulang_disimpan', 'Transaksi berulang disimpan'));
   };
 
   /* ----- jurnal & zakat ----- */
@@ -115,7 +115,7 @@ const Fit = (() => {
     e.preventDefault(); const f = e.target.elements, date = f.date.value || today();
     D.journal = D.journal.filter(j => j.date !== date);
     D.journal.push({ id: uid(), date, mood: +f.mood.value, text: f.text.value.trim() });
-    f.text.value = ''; save(); render(); toast('Jurnal tersimpan');
+    f.text.value = ''; save(); render(); toast(TXT('ku.jurnal_tersimpan', 'Jurnal tersimpan'));
   };
   $('#fGold').onsubmit = e => { e.preventDefault(); D.gold = +e.target.elements.gold.value || 0; save(); render(); };
 
@@ -125,7 +125,7 @@ const Fit = (() => {
     e.preventDefault(); const d = a.dataset;
     if (d.restore) {
       if (!confirm('Pulihkan data dari cadangan ini? Data saat ini akan diganti (salinannya tetap disimpan).')) return;
-      try { D = Store.restore(sessionStorage.getItem('pj_session'), d.restore); location.reload(); } catch (x) { toast('Gagal memulihkan: ' + x.message); }
+      try { D = Store.restore(sessionStorage.getItem('pj_session'), d.restore); location.reload(); } catch (x) { toast(TXT('ku.gagal_memulihkan_nama', 'Gagal memulihkan: {nama}', { nama: x.message })); }
       return;
     }
     if (d.gdep) { depId = d.gdep; const f = $('#fGoalDep'); f.reset(); fill(f.elements.wallet, walletOpts()); return open('#mGoalDep'); }
@@ -133,7 +133,7 @@ const Fit = (() => {
       if (!confirm(`Hapus target "${g.name}"?` + (g.saved && w0 ? ` Uang tersimpan ${rp(g.saved)} dikembalikan ke dompet "${w0.name}".` : ''))) return;
       if (g.saved && w0) w0.balance += g.saved; D.goals = D.goals.filter(x => x.id !== g.id); }
     if (d.rdel) { if (!confirm('Hapus transaksi berulang ini? Catatan yang sudah dibuat tetap ada.')) return; D.rec = D.rec.filter(x => x.id !== d.rdel); }
-    if (d.rpay) { const r = D.rec.find(x => x.id === d.rpay); addTx(r, today()); r.last = nextMonth(r.last); fillMonths(); toast('Tercatat'); }
+    if (d.rpay) { const r = D.rec.find(x => x.id === d.rpay); addTx(r, today()); r.last = nextMonth(r.last); fillMonths(); toast(TXT('ku.tercatat', 'Tercatat')); }
     if (d.jdel) { if (!confirm('Hapus catatan jurnal ini?')) return; D.journal = D.journal.filter(x => x.id !== d.jdel); }
     save(); render();
   });
@@ -143,7 +143,7 @@ const Fit = (() => {
     const u = sessionStorage.getItem('pj_session');
     const blob = new Blob([JSON.stringify({ app: 'personal-journal', v: 1, schema: D.v, user: u, date: today(), data: D }, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'personal-journal-' + u + '-' + today() + '.json'; a.click();
-    toast('Cadangan diunduh. Simpan file ini di tempat aman.');
+    toast(TXT('ku.cadangan_diunduh_simpan_file_ini_di_temp', 'Cadangan diunduh. Simpan file ini di tempat aman.'));
   };
   $('#bkImp').onclick = () => $('#bkFile').click();
   $('#bkFile').onchange = e => {
@@ -154,7 +154,7 @@ const Fit = (() => {
         if (!x.data || !Array.isArray(x.data.wallets) || !Array.isArray(x.data.tx)) throw new Error('bukan file cadangan Personal Journal');
         if (!confirm('Pulihkan cadangan tanggal ' + (x.date || '?') + '? Data saat ini akan DIGANTI.')) return;
         const u = sessionStorage.getItem('pj_session'); Store.snapshot(u, 'restore'); D = Store.migrate(x.data, u, null); Store.unlock(); ensure(); save(); location.reload();
-      } catch (err) { toast('Gagal memulihkan: ' + err.message); }
+      } catch (err) { toast(TXT('ku.gagal_memulihkan_nama', 'Gagal memulihkan: {nama}', { nama: err.message })); }
       e.target.value = '';
     };
     rd.readAsText(file);
@@ -229,11 +229,11 @@ const Fit = (() => {
     save(); fillMonths(); render();
     return n + ' transaksi diimpor' + (dup ? ', ' + dup + ' dilewati (sudah pernah diimpor)' : '');
   }
-  $('#csvBtn').onclick = () => { if (!D.wallets.length) return toast('Tambah dompet dulu.'); const f = $('#fCsv'); f.reset(); fill(f.elements.wallet, walletOpts()); open('#mCsv'); };
+  $('#csvBtn').onclick = () => { if (!D.wallets.length) return toast(TXT('ku.tambah_dompet_dulu', 'Tambah dompet dulu.')); const f = $('#fCsv'); f.reset(); fill(f.elements.wallet, walletOpts()); open('#mCsv'); };
   $('#fCsv').onsubmit = e => {
-    e.preventDefault(); const f = e.target.elements, file = f.file.files[0]; if (!file) return toast('Pilih file CSV dulu.');
+    e.preventDefault(); const f = e.target.elements, file = f.file.files[0]; if (!file) return toast(TXT('ku.pilih_file_csv_dulu', 'Pilih file CSV dulu.'));
     const w = wById(f.wallet.value), rd = new FileReader();
-    rd.onload = () => { try { const msg = importCsv(String(rd.result), w, f.adjust.checked); $('#mCsv').close(); toast(msg); } catch (x) { toast('Gagal membaca CSV: ' + x.message); } };
+    rd.onload = () => { try { const msg = importCsv(String(rd.result), w, f.adjust.checked); $('#mCsv').close(); toast(msg); } catch (x) { toast(TXT('ku.gagal_membaca_csv_nama', 'Gagal membaca CSV: {nama}', { nama: x.message })); } };
     rd.readAsText(file);
   };
 

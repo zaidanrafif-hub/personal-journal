@@ -403,11 +403,48 @@
     RPP.ownLoading = true;
     try {
       const [c, st] = await Promise.all([Hub.api('/api/rapor?kind=conditions'), Hub.api('/api/rapor?kind=settings')]);
-      RPP.own = { conditions: (c.conditions || []).map(x => x.name), show_cycle: !!st.show_cycle, msg: '' };
+      RPP.own = { conditions: (c.conditions || []).map(x => x.name), notes: c.notes || {}, show_cycle: !!st.show_cycle, msg: '', busy: false };
     } catch (e) {
       RPP.own = { conditions: [], show_cycle: false, msg: e.message };
     }
     RPP.ownLoading = false; render();
+  }
+  // Info per kondisi (dibuat AI sekali, lalu disimpan). Tidak ada batas jumlah kondisi.
+  async function makeInfo(own) {
+    if (own.busy) return;
+    own.busy = true;
+    try {
+      let pending = 1, guard = 0;
+      while (pending > 0 && guard++ < 50) {
+        own.msg = TX('fl.membuat_info', 'Membuat info kondisi…'); render();
+        const r = await Hub.api('/api/rapor?kind=conditions', { method: 'POST' });
+        own.notes = r.notes || own.notes; pending = r.pending || 0;
+      }
+      own.msg = TX('fl.info_siap', 'Info kondisi siap. Ini informasi umum, bukan diagnosis.');
+    } catch (e) { own.msg = TX('fl.info_gagal', 'Info kondisi belum bisa dibuat. Coba lagi nanti.') + ' ' + e.message; }
+    own.busy = false;
+  }
+  function infoList(own) {
+    if (!own.conditions.length) return h('p', { class: 'muted small' }, TX('fl.info_kosong', 'Belum ada kondisi. Tambahkan di atas.'));
+    const key = n => n.trim().toLowerCase();
+    const wrap = h('div', { class: 'rp-info-list' });
+    own.conditions.forEach(name => {
+      const info = own.notes[key(name)];
+      if (!info) {
+        const b = h('button', { type: 'button', class: 'btn small ghost', disabled: !!own.busy }, TX('fl.buat_info', 'Buat info') + ' · ' + name);
+        b.onclick = async () => { await makeInfo(own); render(); };
+        wrap.append(h('div', { class: 'rp-info-miss' }, b));
+        return;
+      }
+      const tips = (info.tips || []).map(t => h('li', { text: t }));
+      wrap.append(h('details', { class: 'fold' },
+        h('summary', { class: 'fold-sum' }, h('span', { class: 'fold-title', text: name }), h('span', { class: 'fold-q', 'aria-hidden': 'true', text: '?' })),
+        h('div', { class: 'fold-body' },
+          h('p', { class: 'small', text: info.summary || '' }),
+          tips.length ? h('ul', { class: 'small' }, tips) : null,
+          info.doctor ? h('p', { class: 'muted small', text: info.doctor }) : null)));
+    });
+    return wrap;
   }
   function ownCard() {
     const box = h('section', { class: 'rapor rp-own' },
@@ -425,7 +462,6 @@
     add.onclick = () => {
       const v = input.value.trim().replace(/\s+/g, ' ');
       if (!v) return;
-      if (own.conditions.length >= 15) { own.msg = TX('fl.maks_kondisi', 'Maksimal 15 kondisi.'); render(); return; }
       if (own.conditions.some(x => x.toLowerCase() === v.toLowerCase())) { own.msg = TX('fl.sudah_ada', 'Kondisi itu sudah ada.'); render(); return; }
       own.conditions = own.conditions.concat(v); own.msg = TX('fl.belum_disimpan', 'Belum disimpan.'); render();
     };
@@ -435,6 +471,8 @@
       try {
         const r = await Hub.api('/api/rapor?kind=conditions', { method: 'PUT', body: { conditions: own.conditions.map(name => ({ name })) } });
         own.conditions = (r.conditions || []).map(x => x.name); own.msg = TX('fl.tersimpan', 'Tersimpan.');
+        render();
+        await makeInfo(own);
       } catch (e) { own.msg = e.message; }
       render();
     };
@@ -451,6 +489,7 @@
     box.append(
       h('div', { class: 'rp-own-row' }, input, add),
       chips,
+      infoList(own),
       h('div', { class: 'rp-own-row' }, save),
       h('label', { class: 'rp-cycle' }, cyc, ' ', TX('fl.fase_toggle', 'Catat fase haid (opsional, hanya kamu yang melihat)')),
       h('p', { class: 'muted small', 'aria-live': 'polite' }, own.msg || ''));
@@ -480,7 +519,9 @@
         out.replaceChildren(h('strong', null, TX('fl.analisis_ai', 'Analisis AI')),
           h('p', null, (r && r.analysis) || TX('fl.belum_ada_analisis', 'Belum ada analisis.')),
           ...((r && r.focus) || []).map(f => h('p', { class: 'muted small' }, '• ' + f)),
-          ...((r && r.conditions) || []).map(c => h('p', { class: 'muted small' }, TX('fl.kondisi_label', 'Kondisi') + ' ' + c.name + ': ' + c.note)),
+          ...(((r && r.conditions) || []).length ? [h('h4', { class: 'rp-cond-title', text: 'Analisis per kondisi' }),
+            h('div', { class: 'rp-cond-list' }, r.conditions.map(c => h('div', { class: 'rp-cond-card' },
+              h('strong', { text: c.name }), h('p', { class: 'muted small', text: c.note }))))] : []),
           h('p', { class: 'muted small' }, TX('fl.analisis_tidak_disimpan', 'Dibuat AI dari angka rapor. Tidak disimpan. Bukan diagnosis; untuk kondisi medis, konsultasikan ke dokter.')));
         btn.remove();
       } catch (e) {
@@ -541,6 +582,16 @@
     return wrap;
   }
   // Bar per komponen: panjang bar = skor dari 5, warna mengikuti rentang.
+  // Bagian yang bisa dibuka: judul + tanda tanya. Isi tersembunyi sampai diketuk.
+  function fold(title, hint, body, open) {
+    const d = h('details', { class: 'fold' + (open ? ' open' : '') });
+    if (open) d.open = true;
+    d.append(h('summary', { class: 'fold-sum' },
+      h('span', { class: 'fold-title', text: title }),
+      h('span', { class: 'fold-q', 'aria-hidden': 'true', text: '?' })),
+      h('div', { class: 'fold-body' }, hint ? h('p', { class: 'fold-hint muted small', text: hint }) : null, body));
+    return d;
+  }
   function compBars(list) {
     const box = h('div', { class: 'comp-bars' });
     (list || []).filter(c => c.score != null).forEach(c => {
@@ -661,7 +712,7 @@
     const d = RPH.live, empty = !d.coverage || (!d.coverage.food_days && !d.coverage.daily_days);
     if (empty) { box.append(h('p', { class: 'muted small', text: 'Belum ada catatan di tanggal ini, jadi rapor belum bisa dibuat.' })); return box; }
     box.append(h('button', { type: 'button', class: 'btn small', onclick: () => saveLive(ds) }, 'Simpan rapor tanggal ini'));
-    box.append(scoreRing(d.overall), compBars(d.components));
+    box.append(scoreRing(d.overall), fold('Delapan komponen', 'Setiap komponen dinilai 0 sampai 5. Ketuk komponen untuk melihat nilainya.', compBars(d.components), true));
     raporFill(box, d, 'hist');
     return box;
   }
@@ -708,7 +759,7 @@
         chart.innerHTML = histSvg(scored);
         const trend = h('div', { class: 'rp-chart' });
         trend.innerHTML = lineSvg(scored);
-        body.push(histStats(scored), h('h3', { class: 'rp-hist-sub', text: 'Skor per periode' }), chart, h('h3', { class: 'rp-hist-sub', text: 'Tren skor' }), trend);
+        body.push(histStats(scored), fold('Skor per periode', 'Batang menunjukkan skor tiap periode. Ketuk batang untuk membuka rapornya.', chart, true), fold('Tren skor', 'Garis menunjukkan arah skor dari waktu ke waktu. Garis putus-putus adalah target.', trend, true));
       }
       body.push(h('div', { class: 'rp-hist-list' }, list.map(it => h('button', { type: 'button', class: 'rp-hist-item', 'aria-pressed': String(RPH.sel === it.period + ':' + it.start), onclick: () => loadDetail(it) },
         h('strong', { text: histLabel(it) }),
@@ -723,7 +774,7 @@
     if (RPH.detailLoading && !RPH.detail) detail.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…')));
     else if (RPH.detailErr) detail.append(h('p', { class: 'muted small', text: RPH.detailErr }));
     else if (RPH.noDay) detail.append(liveBox());
-    else if (RPH.detail) { detail.append(scoreRing(RPH.detail.overall), compBars(RPH.detail.components)); raporFill(detail, RPH.detail, 'hist'); }
+    else if (RPH.detail) { detail.append(scoreRing(RPH.detail.overall), fold('Delapan komponen', 'Setiap komponen dinilai 0 sampai 5.', compBars(RPH.detail.components), true)); raporFill(detail, RPH.detail, 'hist'); }
     body.push(detail);
     return body;
   }
@@ -873,7 +924,12 @@
     if (S.error) { view.append(h('div', { class: 'empty-day' }, h('h3', { text: TX('fl.catatan_belum_bisa_dimuat', 'Catatan belum bisa dimuat') }), h('p', { class: 'muted', text: S.error }), h('button', { class: 'btn small', type: 'button', text: TX('fl.coba_lagi', 'Coba lagi'), onclick: () => load() }))); return; }
     view.append(hero());
     view.append(harianLink(), evalLink());
-    if (S.loading && !S.logs.length) { view.append(loadingBox(TX('fl.memuat_catatan', 'Memuat catatan…'))); return; }
+    if (S.loading && !S.logs.length) {
+      // Kerangka kartu saat memuat, supaya layar tidak terlihat kosong.
+      view.append(h('div', { class: 'fl-skel', role: 'status', 'aria-label': TX('fl.memuat_catatan', 'Memuat catatan…') },
+        [0, 1, 2].map(() => h('div', { class: 'fl-skel-card' }, h('span', { class: 'fl-skel-line w60' }), h('span', { class: 'fl-skel-line w90' }), h('span', { class: 'fl-skel-line w40' })))));
+      return;
+    }
     const hasAny = logsOn(S.selected).length > 0;
     if (!hasAny && !readOnly()) {
       view.append(h('div', { class: 'empty-day' },
@@ -992,7 +1048,7 @@
         h('details', { class: 'more' }, h('summary', { text: TX('fl.waktu_makan_dan_tanggal', 'Waktu makan dan tanggal') }), h('div', { class: 'row2' }, field(TX('fl.waktu_makan', 'Waktu makan'), mealAi), field(TX('fl.tanggal', 'Tanggal'), dateAi))));
       const manPane = h('div', { class: 'stack' }, field(TX('fl.nama_makanan', 'Nama makanan'), f.name), h('div', { class: 'row2' }, field(TX('fl.porsi', 'Porsi'), f.portion), field(TX('fl.kalori_kkal', 'Kalori (kkal)'), f.cal)),
         h('div', { class: 'row3' }, field(TX('fl.protein_g', 'Protein (g)'), f.p), field(TX('fl.karbo_g', 'Karbo (g)'), f.c), field(TX('fl.lemak_g', 'Lemak (g)'), f.fat)), sugg,
-        NUT.list.length ? h('div', { class: 'row2' }, NUT.list.map(x => field(`${x.label}${x.unit ? ' (' + x.unit + ')' : ''}`, exIn[x.key]))) : null,
+        NUT.list.length ? h('details', { class: 'more' }, h('summary', { text: TX('fl.zat_gizi_lain', 'Zat gizi lain (opsional)') }), h('div', { class: 'row2' }, NUT.list.map(x => field(`${x.label}${x.unit ? ' (' + x.unit + ')' : ''}`, exIn[x.key])))) : null,
         h('div', { class: 'row2' }, field(TX('fl.waktu_makan', 'Waktu makan'), mealMan), field(TX('fl.tanggal', 'Tanggal'), dateMan)), field(TX('fl.catatan', 'Catatan'), f.notes));
 
       const drawPrev = () => {

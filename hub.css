@@ -225,3 +225,14 @@ dialog.sheet[open] { animation: rise .22s ease-out; }
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: ease-out; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+
+/* Bagian Akun yang bisa dilipat dengan tanda tanya. */
+.fold-block{display:block}
+.fold-sum{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer}
+.fold-sum::-webkit-details-marker{display:none}
+.fold-sum h3{margin:0}
+.fold-q{flex:none;width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:.85rem;border:1.5px solid currentColor;opacity:.7;transition:transform .25s ease}
+.fold-block[open] .fold-q{transform:rotate(45deg)}
+.fold-sum:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:6px}
+.fold-hint{margin:0}
+@media (prefers-reduced-motion: reduce){.fold-q{transition:none}}
