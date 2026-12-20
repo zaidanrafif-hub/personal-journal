@@ -496,11 +496,12 @@
   async function loadHist() {
     const owner = RPH.owner, tok = ++RPH.tok, ck = 'pj_rh:' + owner;
     if (!RPH.lists[owner]) { const c = cacheRead(ck); if (Array.isArray(c)) RPH.lists[owner] = c; }
-    RPH.loading = !RPH.lists[owner]; RPH.err = null; render();
+    RPH.inflight = true; RPH.loading = !RPH.lists[owner]; RPH.err = null; render();
     try {
       const j = await Hub.api(`/api/rapor?kind=history&owner=${owner}`);
       RPH.lists[owner] = j.items || []; cacheWrite(ck, RPH.lists[owner]); RPH.fresh[owner] = true;
     } catch (e) { if (!RPH.lists[owner]) RPH.err = e.message; }
+    RPH.inflight = false;
     if (tok === RPH.tok) RPH.loading = false;
     render();
   }
@@ -584,38 +585,43 @@
     const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), TX('fl.kembali', 'Kembali'));
     const linkedNow = S.partner.status === 'linked';
     if (!RPP.loading && ((!RPP.me && !RPP.err) || (linkedNow && !RPP.partner && !RPP.partnerErr))) queueMicrotask(loadRaporPair);
-    const ctl = h('div', { class: 'rp-page-ctl' },
-      rpSeg([['day', TX('fl.harian', 'Harian')], ['week', TX('fl.mingguan', 'Mingguan')], ['month', TX('fl.bulanan', 'Bulanan')]], RPP.type,
-        v => { RPP.type = v; loadRaporPair(); }, TX('fl.jenis_rapor', 'Jenis rapor')),
-      rpSeg([[false, TX('fl.berjalan', 'Berjalan')], [true, TX('fl.yang_lalu', 'Yang lalu')]], RPP.prev,
-        v => { RPP.prev = v; loadRaporPair(); }, TX('fl.periode', 'Periode')));
-    // Menu titik-tiga: daftar tersusun ke bawah, berisi aksi tambahan rapor.
-    const menuBtn = h('button', { type: 'button', class: 'icon-btn rp-more', title: 'Menu rapor', 'aria-label': 'Menu rapor', 'aria-haspopup': 'menu', 'aria-expanded': String(RPP.menu),
-      onclick: () => { RPP.menu = !RPP.menu; render(); } }, icon('more'));
-    const menuItems = [
-      ['Rekam jejak', () => { RPP.view = 'rekam'; RPP.menu = false; render(); }],
-      ['Riwayat rapor (panel)', () => { RPH.open = true; RPP.menu = false; render(); }],
-      ['Muat ulang rapor', () => { RPP.menu = false; loadRaporPair(); }],
-    ];
-    const menu = RPP.menu ? h('div', { class: 'rp-menu', role: 'menu' },
-      menuItems.map(([label, fn]) => h('button', { type: 'button', class: 'rp-menu-item', role: 'menuitem', onclick: fn }, label))) : null;
-    const histBtn = h('div', { class: 'rp-more-wrap' }, menuBtn, menu);
-    if (RPH.open && !RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist);
-    ctl.append(histBtn);
-    const viewSeg = rpSeg([['rapor', TX('fl.tab_rapor', 'Rapor')], ['rekam', TX('fl.tab_rekam', 'Rekam jejak')]], RPP.view,
-      v => { RPP.view = v; if (v === 'rekam' && !RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist); render(); }, TX('fl.tampilan_rapor', 'Tampilan rapor'));
+    // Tombol titik tiga membuka tab dari kiri berisi pengaturan rapor (tampilan, jenis, periode, dan aksi).
+    const menuBtn = h('button', { type: 'button', class: 'icon-btn rp-more', title: 'Pengaturan rapor', 'aria-label': 'Pengaturan rapor', 'aria-haspopup': 'dialog', 'aria-expanded': String(RPP.menu),
+      onclick: () => { RPP.menu = true; render(); } }, icon('more'));
+    const sideMenu = () => {
+      if (!RPP.menu) return null;
+      const closeMenu = () => { RPP.menu = false; render(); };
+      return h('div', null,
+        h('div', { class: 'rp-side-back', onclick: closeMenu }),
+        h('aside', { class: 'rp-side', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Pengaturan rapor' },
+          h('div', { class: 'rp-side-head' }, h('strong', { text: 'Pengaturan rapor' }),
+            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Tutup pengaturan', onclick: closeMenu }, icon('close'))),
+          h('p', { class: 'rp-side-label', text: 'Tampilan' }),
+          rpSeg([['rapor', TX('fl.tab_rapor', 'Rapor')], ['rekam', TX('fl.tab_rekam', 'Rekam jejak')]], RPP.view,
+            v => { RPP.view = v; if (v === 'rekam' && !RPH.inflight && !RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist); render(); }, 'Tampilan rapor'),
+          h('p', { class: 'rp-side-label', text: 'Jenis rapor' }),
+          rpSeg([['day', TX('fl.harian', 'Harian')], ['week', TX('fl.mingguan', 'Mingguan')], ['month', TX('fl.bulanan', 'Bulanan')]], RPP.type,
+            v => { RPP.type = v; loadRaporPair(); }, TX('fl.jenis_rapor', 'Jenis rapor')),
+          h('p', { class: 'rp-side-label', text: 'Periode' }),
+          rpSeg([[false, TX('fl.berjalan', 'Berjalan')], [true, TX('fl.yang_lalu', 'Yang lalu')]], RPP.prev,
+            v => { RPP.prev = v; loadRaporPair(); }, TX('fl.periode', 'Periode')),
+          h('div', { class: 'rp-side-acts' },
+            h('button', { type: 'button', class: 'rp-side-act', onclick: () => { RPH.open = true; RPP.menu = false; render(); } }, TX('fl.riwayat_panel', 'Riwayat rapor (panel)')),
+            h('button', { type: 'button', class: 'rp-side-act', onclick: () => { RPP.menu = false; loadRaporPair(); } }, TX('fl.muat_ulang_rapor', 'Muat ulang rapor')))));
+    };
+    if (RPH.open && !RPH.inflight && !RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist);
+    const ctl = h('div', { class: 'rp-page-ctl' }, menuBtn, sideMenu());
     if (RPP.view === 'rekam') {
-      if (!RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist);
+      if (!RPH.inflight && !RPH.loading && !RPH.err && !RPH.fresh[RPH.owner]) queueMicrotask(loadHist);
       if (!RPP.own && !RPP.ownLoading) queueMicrotask(loadOwn);
       return h('section', { class: 'mp rapor-page', 'aria-label': 'Rekam jejak' },
         h('div', { class: 'mp-top' }, back),
         h('div', { class: 'mp-head' }, h('h2', { text: 'Rekam jejak' }),
           h('p', { class: 'muted small', text: 'Riwayat rapor, grafik skor per periode, dan kondisi kesehatan.' })),
-        h('div', { class: 'rp-page-ctl' }, viewSeg),
+        h('div', { class: 'rp-page-ctl' }, menuBtn, sideMenu()),
         h('section', { class: 'rekam-body' }, ...histBody()),
         ownCard());
     }
-    ctl.prepend(viewSeg);
     if (!RPP.own && !RPP.ownLoading) queueMicrotask(loadOwn);
     const cols = h('div', { class: 'rapor-duo' }, rpColumn(TX('fl.saya', 'Saya'), 'me', RPP.me, RPP.err));
     if (S.partner.status === 'linked') cols.append(rpColumn(S.partner.name || TX('fl.partner', 'Partner'), 'partner', RPP.partner, RPP.partnerErr));

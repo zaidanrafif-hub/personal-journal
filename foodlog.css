@@ -285,3 +285,19 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 
 /* Tombol tambah di bawah disembunyikan selama panel riwayat terbuka */
 body:has(.rp-hist) .fab-wrap { display: none; }
+
+/* Tab pengaturan rapor: meluncur dari sisi kiri (dipicu tombol titik tiga). */
+.rp-side-back { position: fixed; inset: 0; background: rgba(20, 16, 34, .36); z-index: 60; animation: rp-fade .22s ease-out both; }
+.rp-side { position: fixed; top: 0; bottom: 0; left: 0; width: min(82vw, 300px); z-index: 61; overflow-y: auto; padding: 18px 16px 24px; background: var(--bg, #fff); color: inherit; border-radius: 0 24px 24px 0; box-shadow: 8px 0 28px rgba(20, 16, 34, .22); animation: rp-side-in .26s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes rp-side-in { from { transform: translateX(-100%); } to { transform: none; } }
+.rp-side-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.rp-side-head strong { font-size: 18px; }
+.rp-side-label { font-size: 12px; font-weight: 600; color: var(--muted, #6b6880); margin: 16px 2px 6px; }
+.rp-side .sum-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.rp-side .sum-tabs button { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line, #e6e1f5); background: transparent; color: inherit; font: 600 .84rem var(--body, inherit); cursor: pointer; }
+.rp-side .sum-tabs button[aria-pressed="true"] { background: var(--violet, #5B2EE0); border-color: var(--violet, #5B2EE0); color: #fff; }
+.rp-side-acts { display: grid; gap: 8px; margin-top: 18px; }
+.rp-side-act { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line, #e6e1f5); background: var(--surface, #fff); color: inherit; text-align: left; font: 600 .92rem var(--body, inherit); cursor: pointer; }
+.rp-side-act:hover { border-color: var(--violet, #5B2EE0); }
+@media (prefers-reduced-motion: reduce) { .rp-side, .rp-side-back { animation: none; } }
+body:has(.rp-side) .fab-wrap { display: none; }
