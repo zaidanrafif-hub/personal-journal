@@ -518,20 +518,101 @@
     if (tok === RPH.dtok) RPH.detailLoading = false;
     render();
   }
-  // Grafik batang (SVG). Isinya hanya angka dan tanggal yang dibuat sendiri, jadi aman dimasukkan sebagai HTML.
+  // Pembagian warna skor (hanya tampilan; perhitungan rapor tidak berubah).
+  function band(v) {
+    if (v == null) return { k: 'none', t: 'Belum ada skor', r: '', c: '#9b97ad', msg: 'Belum ada skor untuk periode ini.' };
+    if (v >= 4) return { k: 'good', t: 'Bagus', r: '4–5', c: '#2563eb', msg: 'Pertahankan kebiasaan ini.' };
+    if (v >= 2.5) return { k: 'mid', t: 'Cukup', r: '2,5–3,9', c: '#f59e0b', msg: 'Masih ada ruang untuk naik.' };
+    return { k: 'low', t: 'Perlu perbaikan', r: '0–2,4', c: '#ef4444', msg: 'Mulai dari satu kebiasaan kecil minggu ini.' };
+  }
+  // Cincin skor besar dengan keterangan rentang warna (gaya "Asklepios").
+  function scoreRing(v) {
+    const b = band(v), R = 56, C = 2 * Math.PI * R, frac = v == null ? 0 : Math.max(0, Math.min(5, Number(v))) / 5;
+    const wrap = h('div', { class: 'score-ring' });
+    wrap.innerHTML = `<svg viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="Skor ${v == null ? 'belum ada' : g(v) + ' dari 5'}">`
+      + `<circle cx="70" cy="70" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="12"/>`
+      + `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${b.c}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(frac * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 70 70)"/>`
+      + `<text x="70" y="72" text-anchor="middle" font-size="30" font-weight="700" fill="currentColor">${v == null ? '–' : g(v)}</text>`
+      + `<text x="70" y="92" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">dari 5</text></svg>`;
+    const rows = [['good', 'Bagus', '4–5'], ['mid', 'Cukup', '2,5–3,9'], ['low', 'Perlu perbaikan', '0–2,4']];
+    wrap.append(h('div', { class: 'score-legend' }, rows.map(([k, t, r]) => h('div', { class: 'score-row b-' + k + (b.k === k ? ' on' : '') }, h('i', null), h('span', { text: t }), h('em', { text: r })))),
+      h('p', { class: 'muted small', text: b.msg }));
+    return wrap;
+  }
+  // Bar per komponen: panjang bar = skor dari 5, warna mengikuti rentang.
+  function compBars(list) {
+    const box = h('div', { class: 'comp-bars' });
+    (list || []).filter(c => c.score != null).forEach(c => {
+      const b = band(c.score), pct = Math.max(0, Math.min(100, (Number(c.score) / 5) * 100)).toFixed(0);
+      const track = h('div', { class: 'comp-track' });
+      track.innerHTML = `<i class="comp-fill b-${b.k}" style="width:${pct}%"></i>`;
+      box.append(h('div', { class: 'comp-row' }, h('div', { class: 'comp-top' }, h('span', { text: c.label }), h('em', { text: `${g(c.score)} · ${b.t}` })), track));
+    });
+    return box;
+  }
+  // Ringkasan cepat: rata-rata, jumlah periode bagus, dan periode terbaik.
+  function histStats(scored) {
+    const vals = scored.map(x => Number(x.overall));
+    const avg = vals.reduce((s2, x) => s2 + x, 0) / vals.length;
+    const best = scored.reduce((m, x) => (m == null || Number(x.overall) > Number(m.overall) ? x : m), null);
+    const good = vals.filter(x => x >= 4).length;
+    const card = (label, value) => h('div', { class: 'stat-card' }, h('span', { class: 'muted small', text: label }), h('strong', { text: value }));
+    return h('div', { class: 'stat-cards' }, card('Rata-rata', g(avg) + ' / 5'), card('Periode bagus', good + ' dari ' + vals.length), card('Terbaik', g(Number(best.overall)) + ' · ' + histLabel(best)));
+  }
+  // Grafik batang per periode. Warna batang mengikuti rentang skor; garis putus-putus = rata-rata.
   function histSvg(pts) {
     const W = 320, H = 170, pad = 14, base = H - 34, n = pts.length;
     const slot = (W - pad * 2) / n, bw = Math.max(10, Math.min(30, slot * 0.6));
+    const vals = pts.map(p => Number(p.overall) || 0), avg = vals.reduce((s2, x) => s2 + x, 0) / vals.length;
+    const yAvg = base - (Math.max(0, Math.min(5, avg)) / 5) * (base - 24);
     let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafik skor rapor"><line x1="${pad}" y1="${base}" x2="${W - pad}" y2="${base}" stroke="currentColor" stroke-opacity=".2"/>`;
+    s += `<line x1="${pad}" y1="${yAvg.toFixed(1)}" x2="${W - pad}" y2="${yAvg.toFixed(1)}" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="4 4"/>`;
     pts.forEach((p, i) => {
-      const v = Math.max(0, Math.min(5, Number(p.overall) || 0));
+      const v = Math.max(0, Math.min(5, Number(p.overall) || 0)), b = band(p.overall);
       const bh = (v / 5) * (base - 24), x = pad + i * slot + (slot - bw) / 2, y = base - bh, cx = (x + bw / 2).toFixed(1);
-      s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(bh, 2).toFixed(1)}" rx="5" fill="var(--violet, #6200ea)"/>`;
+      s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(bh, 2).toFixed(1)}" rx="5" fill="${b.c}"/>`;
       s += `<text x="${cx}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="11" fill="currentColor">${g(v)}</text>`;
-      s += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${shortDay(p.start)}</text>`;
+      const lbl = pts[0].period === 'day' ? String(mdate(p.start).getUTCDate()) : shortDay(p.start);
+      s += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${lbl}</text>`;
     });
     return s + '</svg>';
   }
+  // Kalender bulanan: tanggal yang punya rapor diberi titik; tanggal belum lewat/hari ini bisa dipilih.
+  function calBlock(list) {
+    const owner = RPH.owner, marked = new Set(list.map(x => x.start)), today = Hub.todayStr();
+    if (!RPH.calMonth) RPH.calMonth = (list[0] ? list[0].start : today).slice(0, 7);
+    const [yy, mm] = RPH.calMonth.split('-').map(Number);
+    const days = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+    const lead = (new Date(Date.UTC(yy, mm - 1, 1)).getUTCDay() + 6) % 7;
+    const selected = RPH.selDay || (RPH.detail && RPH.detail.period && RPH.detail.period.from) || null;
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push(h('span', { class: 'cal-empty' }));
+    for (let d = 1; d <= days; d++) {
+      const ds = `${yy}-${String(mm).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const has = marked.has(ds), sel = selected === ds, future = ds > today;
+      const attrs = { type: 'button', class: 'cal-day' + (has ? ' has' : '') + (sel ? ' sel' : ''), 'aria-pressed': String(sel), 'aria-label': `${ds}${has ? ', ada rapor' : ', belum ada rapor'}`, onclick: () => pickDay(ds, list) };
+      if (future) attrs.disabled = true;
+      cells.push(h('button', attrs, String(d), has ? h('i', { class: 'cal-dot' }) : null));
+    }
+    const shift = k => { const d = new Date(Date.UTC(yy, mm - 1 + k, 1)); RPH.calMonth = d.toISOString().slice(0, 7); render(); };
+    const nextBtn = { type: 'button', class: 'icon-btn', 'aria-label': 'Bulan berikutnya', onclick: () => shift(1) };
+    if (RPH.calMonth >= today.slice(0, 7)) nextBtn.disabled = true;
+    return h('section', { class: 'cal', 'data-owner': owner },
+      h('div', { class: 'cal-head' },
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Bulan sebelumnya', onclick: () => shift(-1) }, '‹'),
+        h('strong', { text: monthTitle(RPH.calMonth) }),
+        h('button', nextBtn, '›')),
+      h('div', { class: 'cal-week' }, ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(x => h('span', { text: x }))),
+      h('div', { class: 'cal-grid' }, cells),
+      h('p', { class: 'muted small', text: 'Titik = ada rapor tersimpan. Pilih tanggal untuk melihat rapornya.' }));
+  }
+  function pickDay(ds, list) {
+    RPH.selDay = ds;
+    const it = list.find(x => x.start === ds);
+    if (it) { RPH.noDay = null; loadDetail(it); return; }
+    RPH.sel = null; RPH.detail = null; RPH.detailErr = null; RPH.detailLoading = false; RPH.noDay = ds; render();
+  }
+
   // Isi riwayat (dipakai di panel samping dan di tab Rekam jejak).
   function histBody() {
     const owner = RPH.owner, list = (RPH.lists[owner] || []).filter(x => x.period === RPH.type).sort((a, b) => b.start.localeCompare(a.start));
@@ -541,7 +622,8 @@
     if (partnerLinked) body.push(rpSeg([['me', TX('fl.saya', 'Saya')], ['partner', S.partner.name || TX('fl.partner', 'Partner')]], owner,
       v => { if (RPH.owner !== v) { RPH.owner = v; RPH.sel = null; RPH.detail = null; loadHist(); } }, 'Pemilik rapor'));
     body.push(rpSeg([['day', 'Harian'], ['week', 'Mingguan'], ['month', 'Bulanan']], RPH.type,
-      v => { RPH.type = v; RPH.sel = null; RPH.detail = null; render(); }, 'Jenis riwayat'));
+      v => { RPH.type = v; RPH.sel = null; RPH.detail = null; RPH.selDay = null; RPH.noDay = null; render(); }, 'Jenis riwayat'));
+    if (RPH.type === 'day' && RPH.lists[owner]) body.push(calBlock(list));
     if (!RPH.lists[owner] && RPH.loading) body.push(loadingBox(TX('fl.memuat_riwayat', 'Memuat riwayat…')));
     else if (!RPH.lists[owner] && RPH.err) body.push(h('p', { class: 'muted small', text: RPH.err }), h('button', { type: 'button', class: 'btn small', onclick: () => loadHist() }, TX('fl.coba_lagi', 'Coba lagi')));
     else if (!list.length) body.push(h('p', { class: 'muted small', text: TX('fl.riwayat_kosong', 'Belum ada rapor tersimpan untuk jenis ini. Rapor tersimpan otomatis saat periodenya selesai.') }));
@@ -549,21 +631,22 @@
       if (scored.length) {
         const chart = h('div', { class: 'rp-chart' });
         chart.innerHTML = histSvg(scored);
-        body.push(h('h3', { class: 'rp-hist-sub', text: 'Skor per periode' }), chart);
+        body.push(histStats(scored), h('h3', { class: 'rp-hist-sub', text: 'Skor per periode' }), chart);
       }
       body.push(h('div', { class: 'rp-hist-list' }, list.map(it => h('button', { type: 'button', class: 'rp-hist-item', 'aria-pressed': String(RPH.sel === it.period + ':' + it.start), onclick: () => loadDetail(it) },
         h('strong', { text: histLabel(it) }),
         h('span', { class: 'muted small', text: it.overall != null ? `${g(it.overall)} dari 5` : 'Belum ada skor' })))));
     }
     // Otomatis buka periode terbaru yang sudah ada skornya, supaya komponen dan ringkasan langsung terlihat.
-    if (!RPH.sel && list.length && !RPH.detail && !RPH.detailLoading && !RPH.detailErr) {
+    if (!RPH.sel && !RPH.selDay && !RPH.noDay && list.length && !RPH.detail && !RPH.detailLoading && !RPH.detailErr) {
       const first = list.find(x => x.overall != null) || list[0];
       queueMicrotask(() => { if (!RPH.sel) loadDetail(first); });
     }
     const detail = h('div', { class: 'rp-hist-detail' });
     if (RPH.detailLoading && !RPH.detail) detail.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…')));
     else if (RPH.detailErr) detail.append(h('p', { class: 'muted small', text: RPH.detailErr }));
-    else if (RPH.detail) raporFill(detail, RPH.detail, 'hist');
+    else if (RPH.noDay) detail.append(h('p', { class: 'muted small', text: 'Belum ada rapor tersimpan untuk ' + shortDay(RPH.noDay) + '. Rapor tersimpan otomatis setiap malam.' }));
+    else if (RPH.detail) { detail.append(scoreRing(RPH.detail.overall)); raporFill(detail, RPH.detail, 'hist'); }
     body.push(detail);
     return body;
   }

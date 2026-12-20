@@ -301,3 +301,39 @@ body:has(.rp-hist) .fab-wrap { display: none; }
 .rp-side-act:hover { border-color: var(--violet, #5B2EE0); }
 @media (prefers-reduced-motion: reduce) { .rp-side, .rp-side-back { animation: none; } }
 body:has(.rp-side) .fab-wrap { display: none; }
+
+/* Panel riwayat: kalender, cincin skor, bar komponen, dan ringkasan (gaya diagram kesehatan). */
+.b-good { --bc: #2563eb; }
+.b-mid { --bc: #f59e0b; }
+.b-low { --bc: #ef4444; }
+.b-none { --bc: #9b97ad; }
+.cal { margin: 12px 0 4px; padding: 12px; border-radius: 18px; border: 1px solid var(--line, #e6e1f5); background: var(--surface, #fff); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.cal-head strong { font-size: 15px; }
+.cal-head .icon-btn:disabled { opacity: .35; cursor: default; }
+.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-week span { font-size: 11px; font-weight: 600; color: var(--muted, #6b6880); padding: 2px 0; }
+.cal-day { position: relative; aspect-ratio: 1; min-height: 34px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: 500 .86rem var(--body, inherit); cursor: pointer; }
+.cal-day:hover:not(:disabled) { background: var(--violet-soft, #efe8ff); }
+.cal-day:disabled { opacity: .3; cursor: default; }
+.cal-day.sel, .cal-day.sel:hover { background: var(--violet, #5B2EE0); color: #fff; }
+.cal-dot { position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--violet, #5B2EE0); }
+.cal-day.sel .cal-dot { background: #fff; }
+.cal-empty { display: block; }
+.cal p { margin: 8px 2px 0; }
+.score-ring { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 14px 0 10px; text-align: center; }
+.score-ring svg { max-width: 150px; height: auto; }
+.score-legend { display: grid; gap: 6px; width: 100%; max-width: 280px; text-align: left; }
+.score-row { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; font-size: .86rem; padding: 4px 6px; border-radius: 10px; }
+.score-row i { width: 10px; height: 10px; border-radius: 50%; background: var(--bc); }
+.score-row em { font-style: normal; color: var(--muted, #6b6880); font-size: .8rem; }
+.score-row.on { background: var(--violet-soft, #efe8ff); font-weight: 600; }
+.comp-bars { display: grid; gap: 10px; margin: 10px 0 14px; }
+.comp-top { display: flex; justify-content: space-between; gap: 8px; font-size: .88rem; }
+.comp-top em { font-style: normal; color: var(--muted, #6b6880); font-size: .8rem; }
+.comp-track { height: 10px; border-radius: 999px; background: var(--line, #e6e1f5); overflow: hidden; margin-top: 5px; }
+.comp-fill { display: block; height: 100%; border-radius: 999px; background: var(--bc); }
+.stat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+.stat-card { display: grid; gap: 4px; padding: 10px; border-radius: 14px; border: 1px solid var(--line, #e6e1f5); }
+.stat-card strong { font-size: .92rem; }
+@media (max-width: 380px) { .stat-cards { grid-template-columns: 1fr; } }
