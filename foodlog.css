@@ -227,3 +227,55 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
 .rp-menu-item:hover,.rp-menu-item:focus-visible{background:var(--p-soft);outline:none}
 @keyframes rp-pop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.rp-menu{animation:none}}
+
+/* Tab utama: pil biru meluncur ke tab aktif */
+.fl-tabs { position: relative; }
+.fl-pill { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 999px; background: var(--violet, #5B2EE0); transition: left .38s cubic-bezier(.2,.8,.2,1), width .38s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+.fl-tabs a { position: relative; z-index: 1; }
+.fl-tabs a[aria-current="page"] { background: transparent; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .fl-pill { transition: none; } }
+
+/* Kartu waktu makan: ikon, dan bilah kontribusi kalori terhadap hari ini */
+.meal-card { transition: transform .15s ease, box-shadow .15s ease; }
+.meal-card:hover { transform: translateY(-1px); }
+.meal-card:active { transform: scale(.99); }
+.mc-emoji { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; font-size: 1.45rem; flex: none; background: color-mix(in srgb, var(--c) 16%, transparent); }
+.mc-bar { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.mc-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .mc-bar i, .meal-card { transition: none; } }
+
+/* Panel Riwayat rapor: kartu melayang yang membulat, dengan animasi muncul */
+.rp-hist-back { animation: rp-fade .22s ease-out both; backdrop-filter: blur(2px); }
+.rp-hist {
+  top: 12px; bottom: 12px; left: 12px; width: min(calc(100vw - 24px), 400px);
+  border-radius: 26px; padding: 18px 16px 24px; box-shadow: 0 24px 60px rgba(20, 16, 34, .28);
+  border: 1px solid var(--line, #e6e1f5); overscroll-behavior: contain;
+  animation: rp-in .32s cubic-bezier(.2, .8, .2, 1) both;
+}
+.rp-hist-head { padding: 2px 4px 4px; }
+.rp-hist-head .icon-btn { width: 36px; height: 36px; border-radius: 999px; }
+.rp-hist .sum-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: var(--violet-soft, #efe8ff); margin-top: 10px; }
+.rp-hist .sum-tabs button { flex: 1 1 auto; border: 0; border-radius: 999px; padding: 8px 12px; background: transparent; color: inherit; font: 600 .84rem var(--body, inherit); cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.rp-hist .sum-tabs button[aria-pressed="true"] { background: var(--violet, #5B2EE0); color: #fff; }
+.rp-chart { background: var(--surface, #fff); border: 1px solid var(--line, #e6e1f5); border-radius: 20px; padding: 12px 10px 6px; overflow: hidden; }
+.rp-chart svg { width: 100%; height: auto; }
+.rp-hist-list { gap: 8px; }
+.rp-hist-item { border-radius: 18px; transition: border-color .2s ease, box-shadow .2s ease, transform .15s ease; animation: rp-in .28s ease-out both; }
+.rp-hist-item:nth-child(2) { animation-delay: .03s; }
+.rp-hist-item:nth-child(3) { animation-delay: .06s; }
+.rp-hist-item:nth-child(4) { animation-delay: .09s; }
+.rp-hist-item:nth-child(n+5) { animation-delay: .12s; }
+.rp-hist-item:hover { border-color: var(--violet, #5B2EE0); }
+.rp-hist-detail { margin-top: 12px; overflow-wrap: anywhere; }
+.rp-hist-detail > * { animation: rp-in .3s ease-out both; }
+.rp-hist-detail > *:nth-child(2) { animation-delay: .05s; }
+.rp-hist-detail > *:nth-child(3) { animation-delay: .1s; }
+@keyframes rp-in { from { opacity: 0; transform: translateX(-14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes rp-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .rp-hist, .rp-hist-back, .rp-hist-item, .rp-hist-detail > * { animation: none; }
+  .rp-hist-item, .rp-hist .sum-tabs button { transition: none; }
+}
+
+/* Tombol tambah di bawah disembunyikan selama panel riwayat terbuka */
+body:has(.rp-hist) .fab-wrap { display: none; }

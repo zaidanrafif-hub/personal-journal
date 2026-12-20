@@ -1,0 +1,156 @@
+{
+  "input": {
+    "from": "2026-12-10",
+    "to": "2026-12-12",
+    "items": [
+      {
+        "date": "2026-12-10",
+        "meal_type": "pagi",
+        "food_name": "telur dadar"
+      },
+      {
+        "date": "2026-12-10",
+        "meal_type": "siang",
+        "food_name": "sayur bayam"
+      },
+      {
+        "date": "2026-12-10",
+        "meal_type": "malam",
+        "food_name": "tempe goreng"
+      },
+      {
+        "date": "2026-12-11",
+        "meal_type": "siang",
+        "food_name": "es teh manis"
+      },
+      {
+        "date": "2026-12-11",
+        "meal_type": "malam",
+        "food_name": "ayam goreng"
+      }
+    ],
+    "daily": [
+      {
+        "date": "2026-12-10",
+        "sleep_night": "23.00-06.00",
+        "sleep_nap": "",
+        "water_l": 2
+      },
+      {
+        "date": "2026-12-11",
+        "sleep_night": "00.20-04.00",
+        "sleep_nap": "09.00-10.10/15.5-16.30",
+        "water_l": 1.5
+      },
+      {
+        "date": "2026-12-12",
+        "sleep_night": "",
+        "sleep_nap": "",
+        "water_l": 0
+      }
+    ],
+    "targets": {},
+    "nutrients": []
+  },
+  "output": {
+    "period": {
+      "from": "2026-12-10",
+      "to": "2026-12-12",
+      "days": 3
+    },
+    "coverage": {
+      "food_days": 2,
+      "daily_days": 3
+    },
+    "components": [
+      {
+        "id": "veg",
+        "label": "Sayur & buah",
+        "value": 0.5,
+        "score": 2,
+        "status": "Waspada",
+        "note": "Dari catatan makan: rata-rata 0.5 porsi sayur dan buah per hari (target 3)."
+      },
+      {
+        "id": "protein",
+        "label": "Protein & variasi",
+        "value": 2,
+        "score": 4,
+        "status": "Bagus",
+        "note": "Rata-rata 2 jenis protein per hari (target 3). Sumber yang tercatat: telur, ayam, tahu_tempe."
+      },
+      {
+        "id": "sweet",
+        "label": "Gula & minuman manis",
+        "value": 0.5,
+        "score": 5,
+        "status": "Bagus",
+        "note": "Rata-rata 0.5 minuman atau camilan manis per hari (batas 2)."
+      },
+      {
+        "id": "fried",
+        "label": "Makanan olahan & gorengan",
+        "value": 1,
+        "score": 4,
+        "status": "Bagus",
+        "note": "Rata-rata 1 makanan olahan atau gorengan per hari (batas 1)."
+      },
+      {
+        "id": "regular",
+        "label": "Keteraturan makan",
+        "value": 0,
+        "score": 1,
+        "status": "Waspada",
+        "note": "Makan lengkap (sarapan, siang, malam) di 0 dari 3 hari."
+      },
+      {
+        "id": "sleep",
+        "label": "Tidur",
+        "value": 6.3,
+        "score": 3,
+        "status": "Cukup",
+        "note": "Rata-rata tidur 6.3 jam (target 7-9 jam). Sebagian jam tidur tidak jelas formatnya, cek penulisannya."
+      },
+      {
+        "id": "activity",
+        "label": "Aktivitas fisik",
+        "value": 0,
+        "score": 1,
+        "status": "Waspada",
+        "note": "Aktivitas tercatat di 0 dari 3 hari (target 5 hari)."
+      },
+      {
+        "id": "water",
+        "label": "Air minum",
+        "value": 1.2,
+        "score": 3,
+        "status": "Cukup",
+        "note": "Rata-rata minum 1.2 liter per hari (target 2 liter)."
+      }
+    ],
+    "overall": 2.9,
+    "status": "Cukup",
+    "highlights": [
+      "Protein & variasi",
+      "Gula & minuman manis",
+      "Makanan olahan & gorengan"
+    ],
+    "focus": [
+      {
+        "label": "Keteraturan makan",
+        "tip": "usahakan sarapan, makan siang, dan makan malam setiap hari"
+      },
+      {
+        "label": "Aktivitas fisik",
+        "tip": "mulai dengan jalan kaki ringan beberapa kali dalam seminggu"
+      }
+    ],
+    "notes": {
+      "keluhan": [],
+      "catatan": []
+    },
+    "data_notes": [
+      "Format jam tidur sebagian tidak jelas, misalnya \"15.5\". Dihitung sebagai menit puluhan."
+    ]
+  }
+}
