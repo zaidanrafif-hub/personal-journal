@@ -253,6 +253,12 @@ button.item:hover .nm { text-decoration: underline; text-underline-offset: 3px; 
   animation: rp-in .32s cubic-bezier(.2, .8, .2, 1) both;
 }
 .rp-hist-head { padding: 2px 4px 4px; }
+.rp-hist-acts { display: flex; align-items: center; gap: 6px; }
+/* Layar lebar: panel menempel di sisi kanan, halaman di belakangnya tetap terlihat. HP tetap kartu tengah. */
+@media (min-width: 900px) {
+  .rp-hist-back { display: none; }
+  .rp-hist { top: 16px; bottom: 16px; right: 16px; left: auto; width: 440px; }
+}
 .rp-hist-head .icon-btn { width: 36px; height: 36px; border-radius: 999px; }
 .rp-hist .sum-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: var(--violet-soft, #efe8ff); margin-top: 10px; }
 .rp-hist .sum-tabs button { flex: 1 1 auto; border: 0; border-radius: 999px; padding: 8px 12px; background: transparent; color: inherit; font: 600 .84rem var(--body, inherit); cursor: pointer; transition: background-color .2s ease, color .2s ease; }

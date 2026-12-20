@@ -41,6 +41,7 @@
   };
   let reqId = 0;
   let animateNext = true; // animasi masuk saat pindah tab (bagian dari hash)
+  let pillFrom = null; // posisi pil biru sebelum pindah tab, dipakai untuk animasi meluncur
   let sumReq = 0;
   S.summaries = []; S.sumType = 'week'; S.sumErr = null;
 
@@ -553,6 +554,11 @@
         h('strong', { text: histLabel(it) }),
         h('span', { class: 'muted small', text: it.overall != null ? `${g(it.overall)} dari 5` : 'Belum ada skor' })))));
     }
+    // Otomatis buka periode terbaru yang sudah ada skornya, supaya komponen dan ringkasan langsung terlihat.
+    if (!RPH.sel && list.length && !RPH.detail && !RPH.detailLoading && !RPH.detailErr) {
+      const first = list.find(x => x.overall != null) || list[0];
+      queueMicrotask(() => { if (!RPH.sel) loadDetail(first); });
+    }
     const detail = h('div', { class: 'rp-hist-detail' });
     if (RPH.detailLoading && !RPH.detail) detail.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…')));
     else if (RPH.detailErr) detail.append(h('p', { class: 'muted small', text: RPH.detailErr }));
@@ -568,7 +574,9 @@
       h('div', { class: 'rp-hist-back', onclick: close }),
       h('aside', { class: 'rp-hist', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Riwayat rapor' },
         h('div', { class: 'rp-hist-head' }, h('h2', { text: 'Riwayat rapor' }),
-          h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Tutup riwayat', onclick: close }, icon('close'))),
+          h('div', { class: 'rp-hist-acts' },
+            h('button', { type: 'button', class: 'btn small ghost', onclick: () => { RPH.fresh[RPH.owner] = false; loadHist(); } }, TX('fl.muat_ulang', 'Muat ulang')),
+            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Tutup riwayat', onclick: close }, icon('close')))),
         ...body));
   }
 
@@ -651,16 +659,33 @@
     if (animateNext) { view.classList.add('enter'); animateNext = false; }
     view.replaceChildren();
     const onRapor = location.hash === '#rapor';
+    // Ketiga tab berpindah di dalam halaman yang sama (tanpa muat ulang), supaya pil biru bisa meluncur.
+    const goTab = (hash) => (e) => {
+      e.preventDefault();
+      const pill = tabNav.querySelector('.fl-pill');
+      if (pill) pillFrom = { left: pill.offsetLeft, width: pill.offsetWidth };
+      if (location.hash === hash) return;
+      location.hash = hash;
+    };
     const tabNav = h('nav', { class: 'fl-tabs', 'aria-label': TX('fl.bagian', 'Bagian') },
       h('span', { class: 'fl-pill', 'aria-hidden': 'true' }),
-      h('a', onRapor ? { href: '/foodlog', text: TX('fl.makan', 'Makan') } : { href: '/foodlog', 'aria-current': 'page', text: TX('fl.makan', 'Makan') }),
-      h('a', { href: '/custom?key=harian', text: TX('fl.harian', 'Harian') }),
-      h('a', onRapor ? { href: '/foodlog#rapor', 'aria-current': 'page', text: TX('fl.rapor', 'Rapor') } : { href: '/foodlog#rapor', text: TX('fl.rapor', 'Rapor') }));
+      h('a', onRapor || location.hash === '#harian' ? { href: '/foodlog', onclick: goTab(''), text: TX('fl.makan', 'Makan') } : { href: '/foodlog', 'aria-current': 'page', text: TX('fl.makan', 'Makan') }),
+      h('a', location.hash === '#harian' ? { href: '/foodlog#harian', 'aria-current': 'page', onclick: goTab('#harian'), text: TX('fl.harian', 'Harian') } : { href: '/foodlog#harian', onclick: goTab('#harian'), text: TX('fl.harian', 'Harian') }),
+      h('a', onRapor ? { href: '/foodlog#rapor', 'aria-current': 'page', onclick: goTab('#rapor'), text: TX('fl.rapor', 'Rapor') } : { href: '/foodlog#rapor', onclick: goTab('#rapor'), text: TX('fl.rapor', 'Rapor') }));
     view.append(tabNav);
-    // Pil biru meluncur ke tab aktif (dan ikut bergerak saat pindah halaman lewat transisi tampilan).
+    // Pil biru: mulai dari posisi tab sebelumnya, lalu meluncur ke tab aktif.
     requestAnimationFrame(() => {
       const act = tabNav.querySelector('a[aria-current="page"]'), pill = tabNav.querySelector('.fl-pill');
-      if (act && pill) { pill.style.left = act.offsetLeft + 'px'; pill.style.width = act.offsetWidth + 'px'; pill.style.viewTransitionName = 'fl-pill'; }
+      if (!act || !pill) return;
+      const to = { left: act.offsetLeft, width: act.offsetWidth };
+      if (pillFrom) {
+        pill.style.transition = 'none';
+        pill.style.left = pillFrom.left + 'px'; pill.style.width = pillFrom.width + 'px';
+        void pill.offsetWidth; // paksa posisi awal dihitung dulu
+        pill.style.transition = '';
+        pillFrom = null;
+      }
+      pill.style.left = to.left + 'px'; pill.style.width = to.width + 'px';
     });
     const fab = $('#fab');
     fab.hidden = readOnly() || ['#rapor', '#evaluasi', '#harian'].includes(location.hash);
