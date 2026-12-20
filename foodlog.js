@@ -41,6 +41,7 @@
   };
   let reqId = 0;
   let animateNext = true; // animasi masuk saat pindah tab (bagian dari hash)
+  let pillFrom = null; // posisi pil biru sebelum pindah tab, dipakai untuk animasi meluncur
   let sumReq = 0;
   S.summaries = []; S.sumType = 'week'; S.sumErr = null;
 
@@ -651,16 +652,33 @@
     if (animateNext) { view.classList.add('enter'); animateNext = false; }
     view.replaceChildren();
     const onRapor = location.hash === '#rapor';
+    // Ketiga tab berpindah di dalam halaman yang sama (tanpa muat ulang), supaya pil biru bisa meluncur.
+    const goTab = (hash) => (e) => {
+      e.preventDefault();
+      const pill = tabNav.querySelector('.fl-pill');
+      if (pill) pillFrom = { left: pill.offsetLeft, width: pill.offsetWidth };
+      if (location.hash === hash) return;
+      location.hash = hash;
+    };
     const tabNav = h('nav', { class: 'fl-tabs', 'aria-label': TX('fl.bagian', 'Bagian') },
       h('span', { class: 'fl-pill', 'aria-hidden': 'true' }),
-      h('a', onRapor ? { href: '/foodlog', text: TX('fl.makan', 'Makan') } : { href: '/foodlog', 'aria-current': 'page', text: TX('fl.makan', 'Makan') }),
-      h('a', { href: '/custom?key=harian', text: TX('fl.harian', 'Harian') }),
-      h('a', onRapor ? { href: '/foodlog#rapor', 'aria-current': 'page', text: TX('fl.rapor', 'Rapor') } : { href: '/foodlog#rapor', text: TX('fl.rapor', 'Rapor') }));
+      h('a', onRapor || location.hash === '#harian' ? { href: '/foodlog', onclick: goTab(''), text: TX('fl.makan', 'Makan') } : { href: '/foodlog', 'aria-current': 'page', text: TX('fl.makan', 'Makan') }),
+      h('a', location.hash === '#harian' ? { href: '/foodlog#harian', 'aria-current': 'page', onclick: goTab('#harian'), text: TX('fl.harian', 'Harian') } : { href: '/foodlog#harian', onclick: goTab('#harian'), text: TX('fl.harian', 'Harian') }),
+      h('a', onRapor ? { href: '/foodlog#rapor', 'aria-current': 'page', onclick: goTab('#rapor'), text: TX('fl.rapor', 'Rapor') } : { href: '/foodlog#rapor', onclick: goTab('#rapor'), text: TX('fl.rapor', 'Rapor') }));
     view.append(tabNav);
-    // Pil biru meluncur ke tab aktif (dan ikut bergerak saat pindah halaman lewat transisi tampilan).
+    // Pil biru: mulai dari posisi tab sebelumnya, lalu meluncur ke tab aktif.
     requestAnimationFrame(() => {
       const act = tabNav.querySelector('a[aria-current="page"]'), pill = tabNav.querySelector('.fl-pill');
-      if (act && pill) { pill.style.left = act.offsetLeft + 'px'; pill.style.width = act.offsetWidth + 'px'; pill.style.viewTransitionName = 'fl-pill'; }
+      if (!act || !pill) return;
+      const to = { left: act.offsetLeft, width: act.offsetWidth };
+      if (pillFrom) {
+        pill.style.transition = 'none';
+        pill.style.left = pillFrom.left + 'px'; pill.style.width = pillFrom.width + 'px';
+        void pill.offsetWidth; // paksa posisi awal dihitung dulu
+        pill.style.transition = '';
+        pillFrom = null;
+      }
+      pill.style.left = to.left + 'px'; pill.style.width = to.width + 'px';
     });
     const fab = $('#fab');
     fab.hidden = readOnly() || ['#rapor', '#evaluasi', '#harian'].includes(location.hash);
