@@ -8,11 +8,16 @@ const { session, myProfile } = require('../../lib/api-common');
 const supa = require('../../lib/supa');
 const { ApiError } = require('../../lib/errors');
 const S = require('../../lib/summary');
-const { loadPeriod } = require('../../lib/rapor-data');
+const { loadPeriod, dataDays } = require('../../lib/rapor-data');
 const targetsHandler = require('../../lib/rapor-targets');
 const { draftAnalysis } = require('../../lib/rapor-analysis');
 const C = require('../../lib/rapor-conditions');
 const { validDay } = require('../../lib/rapor-day');
+
+function addDay(ymd, k) {
+  const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + k);
+  return d.toISOString().slice(0, 10);
+}
 
 function periodOf(type, prev) {
   const today = S.jakartaToday();
@@ -141,7 +146,36 @@ const historyHandler = handler(async (req, res) => {
       components: comps.map(c => ({ id: c.id, label: c.label, score: typeof c.score === 'number' ? c.score : null })),
     };
   });
-  return send(res, 200, { owner, items });
+  const today = S.jakartaToday();
+  const data_days = await dataDays({ userId: ownerId, from: addDay(today, -62), to: today, auth: { token: ctx.token } });
+  return send(res, 200, { owner, items, data_days });
+});
+
+// POST ?kind=backfill-days: buat dan simpan rapor harian untuk hari lampau (sampai kemarin) yang sudah punya catatan
+// tetapi belum punya rapor tersimpan. Hanya untuk pemilik. Rapor yang sudah ada tidak diubah.
+const backfillHandler = handler(async (req, res) => {
+  allow(req, ['POST']);
+  const { ctx } = await session(req);
+  const days = Math.min(Math.max(Number(bodyOf(req).days) || 30, 1), 62);
+  const today = S.jakartaToday();
+  const from = addDay(today, -days), to = addDay(today, -1);
+  const have = await supa.rest(
+    `/rest/v1/rapor_snapshots?select=period_start&user_id=eq.${ctx.userId}&period_type=eq.day&period_start=gte.${from}&period_start=lte.${to}`,
+    { token: ctx.token });
+  if (!have.ok) throw new ApiError(502, 'Rapor belum bisa dimuat.');
+  const saved = new Set((have.json || []).map(x => x.period_start));
+  const candidates = (await dataDays({ userId: ctx.userId, from, to, auth: { token: ctx.token } })).filter(d => !saved.has(d));
+  let created = 0, skipped = 0;
+  for (const d of candidates) {
+    const data = await loadPeriod({ userId: ctx.userId, from: d, to: d, auth: { token: ctx.token } });
+    if (!data.coverage.food_days && !data.coverage.daily_days) { skipped++; continue; }
+    const r = await supa.rest('/rest/v1/rapor_snapshots?on_conflict=user_id,period_type,period_start', {
+      method: 'POST', service: true, prefer: 'resolution=ignore-duplicates,return=minimal',
+      body: [{ user_id: ctx.userId, period_type: 'day', period_start: d, period_end: d, rapor: data }],
+    });
+    if (r.ok) created++; else skipped++;
+  }
+  return send(res, 200, { created, skipped, from, to });
 });
 
 // POST ?kind=save-day: simpan rapor harian untuk tanggal lampau yang dipilih dari kalender (hanya milik sendiri).
@@ -169,5 +203,6 @@ module.exports = (req, res) => {
   if (kind === 'settings') return settingsHandler(req, res);
   if (kind === 'history') return historyHandler(req, res);
   if (kind === 'save-day') return saveDayHandler(req, res);
+  if (kind === 'backfill-days') return backfillHandler(req, res);
   return periodHandler(req, res);
 };

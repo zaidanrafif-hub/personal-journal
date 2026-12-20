@@ -500,6 +500,7 @@
     try {
       const j = await Hub.api(`/api/rapor?kind=history&owner=${owner}`);
       RPH.lists[owner] = j.items || []; cacheWrite(ck, RPH.lists[owner]); RPH.fresh[owner] = true;
+      RPH.dataDays = RPH.dataDays || {}; RPH.dataDays[owner] = j.data_days || [];
     } catch (e) { if (!RPH.lists[owner]) RPH.err = e.message; }
     RPH.inflight = false;
     if (tok === RPH.tok) RPH.loading = false;
@@ -580,6 +581,8 @@
   // Kalender bulanan: tanggal yang punya rapor diberi titik; tanggal belum lewat/hari ini bisa dipilih.
   function calBlock(list) {
     const owner = RPH.owner, marked = new Set(list.map(x => x.start)), today = Hub.todayStr();
+    const dataSet = new Set((RPH.dataDays && RPH.dataDays[owner]) || []);
+    const pending = [...dataSet].filter(x => !marked.has(x) && x < today).length;
     if (!RPH.calMonth) RPH.calMonth = (list[0] ? list[0].start : today).slice(0, 7);
     const [yy, mm] = RPH.calMonth.split('-').map(Number);
     const days = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
@@ -589,10 +592,10 @@
     for (let i = 0; i < lead; i++) cells.push(h('span', { class: 'cal-empty' }));
     for (let d = 1; d <= days; d++) {
       const ds = `${yy}-${String(mm).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const has = marked.has(ds), sel = selected === ds, future = ds > today;
-      const attrs = { type: 'button', class: 'cal-day' + (has ? ' has' : '') + (sel ? ' sel' : ''), 'aria-pressed': String(sel), 'aria-label': `${ds}${has ? ', ada rapor' : ', belum ada rapor'}`, onclick: () => pickDay(ds, list) };
+      const has = marked.has(ds), sel = selected === ds, future = ds > today, todo = !has && dataSet.has(ds);
+      const attrs = { type: 'button', class: 'cal-day' + (has ? ' has' : '') + (todo ? ' todo' : '') + (sel ? ' sel' : ''), 'aria-pressed': String(sel), 'aria-label': `${ds}${has ? ', ada rapor' : (todo ? ', ada catatan, belum ada rapor' : ', belum ada catatan')}`, onclick: () => pickDay(ds, list) };
       if (future) attrs.disabled = true;
-      cells.push(h('button', attrs, String(d), has ? h('i', { class: 'cal-dot' }) : null));
+      cells.push(h('button', attrs, String(d), has ? h('i', { class: 'cal-dot' }) : (todo ? h('i', { class: 'cal-dot hollow' }) : null)));
     }
     const shift = k => { const d = new Date(Date.UTC(yy, mm - 1 + k, 1)); RPH.calMonth = d.toISOString().slice(0, 7); render(); };
     const nextBtn = { type: 'button', class: 'icon-btn', 'aria-label': 'Bulan berikutnya', onclick: () => shift(1) };
@@ -604,7 +607,9 @@
         h('button', nextBtn, '›')),
       h('div', { class: 'cal-week' }, ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(x => h('span', { text: x }))),
       h('div', { class: 'cal-grid' }, cells),
-      h('p', { class: 'muted small', text: 'Titik = ada rapor tersimpan. Pilih tanggal untuk melihat rapornya.' }));
+      h('div', { class: 'cal-foot' },
+        h('p', { class: 'muted small', text: 'Titik penuh = ada rapor tersimpan. Titik kosong = ada catatan, rapor belum dibuat. Pilih tanggal untuk melihat atau membuatnya.' }),
+        owner === 'me' && pending ? h('button', { type: 'button', class: 'btn small', disabled: !!RPH.busy, onclick: backfillDays }, RPH.busy ? 'Menyusun rapor…' : `Isi rapor ${pending} hari yang belum ada`) : null));
   }
   function pickDay(ds, list) {
     RPH.selDay = ds;
@@ -635,6 +640,16 @@
       const it = (RPH.lists[RPH.owner] || []).find(x => x.period === 'day' && x.start === ds);
       if (it) loadDetail(it);
     } catch (e) { RPH.liveErr = e.message; render(); }
+  }
+  // Isi rapor untuk hari lampau yang sudah punya catatan tetapi belum tersimpan (hanya milik sendiri).
+  async function backfillDays() {
+    RPH.busy = true; render();
+    try {
+      const r = await Hub.api('/api/rapor?kind=backfill-days', { method: 'POST', body: { days: 30 } });
+      RPH.busy = false;
+      Hub.toast(`${r.created} rapor dibuat, ${r.skipped} dilewati.`);
+      RPH.fresh[RPH.owner] = false; await loadHist();
+    } catch (e) { RPH.busy = false; Hub.toast(e.message); render(); }
   }
   // Kotak untuk tanggal yang belum punya rapor tersimpan: pratinjau dan tombol simpan.
   function liveBox() {
