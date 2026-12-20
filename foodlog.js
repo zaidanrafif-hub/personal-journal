@@ -853,10 +853,14 @@
       raporCard(),
       sumCard());
   }
+  // Form Harian dimuat SEKALI per kunjungan tab. Render ulang (refresh otomatis, ganti fokus) hanya memindahkan elemen yang sama,
+  // supaya isian yang belum tersimpan tidak hilang dan form tidak memuat ulang terus.
+  let harianBox = null, harianMounted = false;
   function harianPage() {
-    const box = h('div', { class: 'cm harian-box' });
+    if (!harianBox) harianBox = h('div', { class: 'cm harian-box' });
+    const box = harianBox;
     const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), TX('fl.kembali', 'Kembali'));
-    if (window.PJCustom) PJCustom.mount(box, 'harian', null);
+    if (!harianMounted && window.PJCustom) { harianMounted = true; PJCustom.mount(box, 'harian', null); }
     return h('section', { class: 'mp harian-page', 'aria-label': TX('fl.form_harian', 'Form harian') },
       h('div', { class: 'mp-head' }, back, h('h2', { text: TX('fl.form_harian', 'Form harian') })),
       box);
@@ -871,6 +875,7 @@
   }
 
   function render() {
+    if (location.hash !== '#harian') harianMounted = false;
     const view = $('#view');
     view.className = 'fl' + (readOnly() ? ' partner' : '');
     if (animateNext) { view.classList.add('enter'); animateNext = false; }

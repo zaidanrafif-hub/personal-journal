@@ -13,7 +13,7 @@ Zip dibuat sekali di akhir, setelah semua item selesai.
 ## Tahap 2: rapor, AI, dan modul
 - [x] 5. Kondisi kesehatan tanpa batas pengguna (batas teknis 300) + info AI per kondisi disimpan. Migrasi 027 sudah dijalankan (tabel condition_notes, RLS aktif).
 - [x] 6. Modul baru diuji: modul contoh dari template lolos uji kontrak (196 lulus); tidak dimasukkan ke repo
-- [~] 7. Kecepatan AI di server: model tidak diganti (belum ada keputusan). Belum ada perubahan server. Model sudah gemini-3.5-flash-lite dengan satu panggilan per permintaan. Mengganti model mengubah biaya dan kualitas, jadi perlu persetujuan.
+- [x] 7. Kecepatan AI: model tetap gemini-3.5-flash-lite (keputusan: tidak berbayar). Tidak ada perubahan server. Model sudah gemini-3.5-flash-lite dengan satu panggilan per permintaan. Mengganti model mengubah biaya dan kualitas, jadi perlu persetujuan.
 - [x] 8. Zip final dibuat (lihat pesan terakhir untuk daftar status)
 
 ## Sudah selesai (sebelum tahap ini)
