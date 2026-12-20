@@ -554,6 +554,11 @@
         h('strong', { text: histLabel(it) }),
         h('span', { class: 'muted small', text: it.overall != null ? `${g(it.overall)} dari 5` : 'Belum ada skor' })))));
     }
+    // Otomatis buka periode terbaru yang sudah ada skornya, supaya komponen dan ringkasan langsung terlihat.
+    if (!RPH.sel && list.length && !RPH.detail && !RPH.detailLoading && !RPH.detailErr) {
+      const first = list.find(x => x.overall != null) || list[0];
+      queueMicrotask(() => { if (!RPH.sel) loadDetail(first); });
+    }
     const detail = h('div', { class: 'rp-hist-detail' });
     if (RPH.detailLoading && !RPH.detail) detail.append(loadingBox(TX('fl.menyusun_rapor', 'Menyusun rapor…')));
     else if (RPH.detailErr) detail.append(h('p', { class: 'muted small', text: RPH.detailErr }));
@@ -569,7 +574,9 @@
       h('div', { class: 'rp-hist-back', onclick: close }),
       h('aside', { class: 'rp-hist', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Riwayat rapor' },
         h('div', { class: 'rp-hist-head' }, h('h2', { text: 'Riwayat rapor' }),
-          h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Tutup riwayat', onclick: close }, icon('close'))),
+          h('div', { class: 'rp-hist-acts' },
+            h('button', { type: 'button', class: 'btn small ghost', onclick: () => { RPH.fresh[RPH.owner] = false; loadHist(); } }, TX('fl.muat_ulang', 'Muat ulang')),
+            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Tutup riwayat', onclick: close }, icon('close')))),
         ...body));
   }
 
