@@ -15,11 +15,12 @@ const P = require('../../lib/portion');
 module.exports = handler(async (req, res) => {
   allow(req, ['GET', 'POST', 'DELETE']);
   const q = queryOf(req);
+  let incomingBody = null;
   if (req.method === 'POST') {
-    const incoming = bodyOf(req);
-    if (incoming.action === 'upgrade_daily_planner') {
+    incomingBody = bodyOf(req);
+    if (incomingBody.action === 'upgrade_daily_planner') {
       const ctx = await authenticate(req);
-      return send(res, 200, await parseDailyPlan(ctx, incoming));
+      return send(res, 200, await parseDailyPlan(ctx, incomingBody));
     }
   }
   const { ctx, svc } = await session(req);
@@ -41,7 +42,7 @@ module.exports = handler(async (req, res) => {
   }
 
   if (req.method === 'POST') {
-    const requestBody = bodyOf(req);
+    const requestBody = incomingBody || bodyOf(req);
     if (requestBody.action === 'upgrade_ai') return send(res, 200, await runUpgradeAI(ctx, requestBody));
     const out = await createEntry({ svc, ai, body: requestBody, userId: ctx.userId, uploadPhoto: uploader(), tz: tz() });
     await attachPhotoUrls([out.log]);
