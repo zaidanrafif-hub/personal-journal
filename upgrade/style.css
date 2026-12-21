@@ -601,3 +601,18 @@ footer{font-size:11px}
 .brand-symbol>span{display:none}
 .brand-symbol svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round}
 .brand-lockup-gate .brand-symbol svg{width:30px;height:30px}
+
+
+/* AI Command Center — isolated additions */
+.command-center-card .command-preview{margin-top:20px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2,#f8f9f6)}
+.command-preview-head,.command-preview-actions,.command-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.command-preview-head{margin-bottom:14px}
+.command-preview-head h4{margin:4px 0 0;font-size:18px}
+.command-preview .form-grid{margin:14px 0}
+.command-preview-actions{justify-content:flex-start;flex-wrap:wrap;margin:18px 0 8px}
+.command-history{display:grid;gap:0}
+.command-history-row{padding:12px 0;border-bottom:1px solid var(--line)}
+.command-history-row:last-child{border-bottom:0}
+.command-history-row small{display:block;margin-top:4px;color:var(--muted)}
+.command-history-score{font-weight:700;white-space:nowrap}
+@media(max-width:600px){.command-preview-head,.command-history-row{align-items:flex-start}.command-preview-actions .btn{width:100%}}
