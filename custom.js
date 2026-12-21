@@ -197,8 +197,45 @@
     return h('div', { class: 'cm-row cm-col' }, h('label', null, f.label), el);
   }
 
+  // Volume minuman: angka yang ditulis (ml atau L) dipakai langsung; satuan wadah memakai acuan perkiraan.
+  const WORD_N = { setengah: 0.5, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9, sepuluh: 10 };
+  // Acuan dari sumber: gelas standar 250 ml, gelas belimbing 200 ml, kemasan gelas 220 ml, mug sedang 300 ml, mug besar 375 ml, botol AQUA 600 ml.
+  const UNIT_ML = [['botol tanggung', 600], ['botol aqua', 600], ['botol besar', 1500], ['botol kecil', 330], ['gelas belimbing', 200],
+    ['kemasan gelas', 220], ['gelas air mineral', 220], ['mug besar', 375], ['mug', 300], ['cangkir', 300], ['gelas kaca', 250], ['gelas', 250],
+    ['botol', 350], ['kaleng', 330], ['cup', 400], ['sachet', 200]];
+  function drinkPart(part) {
+    const p = part.toLowerCase().trim();
+    if (!p) return null;
+    const ml = /(\d+(?:[.,]\d+)?)\s*ml\b/.exec(p);
+    const l = /(\d+(?:[.,]\d+)?)\s*(?:l|liter|ltr)\b/.exec(p);
+    const q = /(\d+(?:[.,]\d+)?|setengah|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)/.exec(p);
+    const n = q ? (WORD_N[q[1]] !== undefined ? WORD_N[q[1]] : Number(q[1].replace(',', '.'))) : 1;
+    let total;
+    if (ml) total = Number(ml[1].replace(',', '.'));
+    else if (l) total = Number(l[1].replace(',', '.')) * 1000;
+    else {
+      const u = UNIT_ML.find(([k]) => p.includes(k));
+      total = (Number.isFinite(n) ? n : 1) * (u ? u[1] : 250);
+    }
+    if (!Number.isFinite(total) || total <= 0) return null;
+    return { water: /air/.test(p), ml: total, label: part.trim().slice(0, 60) };
+  }
+  function drinkVolumes(text) {
+    let water = 0, other = 0;
+    for (const part of String(text || '').split(/[,;\n]+/)) {
+      const d = drinkPart(part);
+      if (!d) continue;
+      if (d.water) water += d.ml; else other += d.ml;
+    }
+    return { water, other };
+  }
+  function fmtVol(ml) {
+    if (ml >= 1000) return (Math.round(ml / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' L';
+    return Math.round(ml) + ' ml';
+  }
+
   // Form Harian: tulisan bebas, lalu hasil yang dikenali per baris (ketuk untuk mengubah), lalu kolom lain.
-  const HARIAN_SUM = ['minuman', 'air', 'tidur_malam', 'catatan'];
+  const HARIAN_SUM = ['minuman', 'air', 'olahraga', 'tidur_malam', 'catatan'];
   function renderHarian(view, fields, fold) {
     view.append(fold('Tulis bebas', 'Tulis apa pun yang kamu alami hari ini, atau tambahkan foto. AI mengisi baris di bawah.', parseBox()));
     const byKey = k => fields.find(f => f.key === k);
@@ -216,8 +253,12 @@
     const lp = S.lastParsed && S.lastParsed.date === S.date ? S.lastParsed : null;
     const makan = lp && lp.makan && lp.makan.length ? lp.makan.join(', ') : '';
     const air = S.data.air;
-    const airText = typeof air === 'number' || (typeof air === 'string' && air.trim() !== '' && Number.isFinite(Number(air))) ? Number(air) * 0.25 : null;
-    const minumText = [airText !== null && airText > 0 ? `${Math.round(airText * 100) / 100} liter air putih` : '', S.data.minuman || ''].filter(Boolean).join(' · ');
+    const airGelas = typeof air === 'number' ? air : (typeof air === 'string' && air.trim() !== '' && Number.isFinite(Number(air)) ? Number(air) : 0);
+    const vol = drinkVolumes(S.data.minuman);
+    const waterMl = airGelas > 0 ? airGelas * 250 : vol.water;
+    const otherMl = vol.other;
+    const totalMl = waterMl + otherMl;
+    const minumText = [waterMl > 0 ? `Air putih ${fmtVol(waterMl)}` : '', otherMl > 0 ? `Minuman lain ${fmtVol(otherMl)}` : ''].filter(Boolean).join(' · ');
     const hours = sleepHours(S.data.tidur_malam);
     const catatan = typeof S.data.catatan === 'string' ? S.data.catatan.trim() : '';
     const card = h('section', { class: 'cm-result', 'aria-label': 'Hasil pencatatan' },
@@ -225,7 +266,9 @@
         h('strong', null, 'Hasil pencatatan'),
         h('p', { class: 'muted small' }, 'Ketuk baris untuk melihat atau mengubah isinya.')),
       sumRow('Makanan', makan, '', [], 'Makanan dicatat di tab Makan. Yang terbaca dari tulisan ini ditampilkan di sini.'),
-      sumRow('Minuman', minumText, '', ['minuman', 'air']),
+      sumRow('Minuman', minumText, totalMl > 0 ? fmtVol(totalMl) : '', ['minuman', 'air'],
+        'Perkiraan dari acuan: gelas standar 250 ml, gelas belimbing 200 ml, kemasan gelas air mineral 220 ml, mug sedang 300 ml, mug besar 375 ml, botol AQUA 600 ml. Tulis ml atau L untuk angka pasti.'),
+      sumRow('Olahraga', S.data.olahraga || '', '', ['olahraga']),
       sumRow('Tidur', S.data.tidur_malam || '', hours !== null ? `${hours} jam` : '', ['tidur_malam'], 'Isi jam tidur dan jam bangun. Rapor membaca rentang ini.'),
       sumRow('Catatan lainnya', catatan, '', ['catatan']));
     const rest = fields.filter(f => !HARIAN_SUM.includes(f.key));

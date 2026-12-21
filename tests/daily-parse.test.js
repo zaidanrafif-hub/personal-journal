@@ -10,11 +10,11 @@ test('sanitize: hanya kolom form harian, nilai dibatasi', () => {
   });
   // gula sudah dihapus dari form (migrasi 019): nilainya dibuang, tidak ikut tersimpan.
   assert.equal(out.gula, undefined);
-  assert.deepEqual(out, { tidur_malam: '00.20-04.00', air: 2, olahraga: 'lari 2 km' });
+  assert.deepEqual(out, { tidur_malam: '00.20-04.00', air: 2.4, olahraga: 'lari 2 km' });
 });
 
 test('sanitize: air dan energi di luar batas dibuang, teks dipotong', () => {
-  const out = sanitize({ air: 25, energi: 0, catatan: 'a'.repeat(900) });
+  const out = sanitize({ air: 45, energi: 0, catatan: 'a'.repeat(900) });
   assert.equal(out.air, undefined);
   assert.equal(out.energi, undefined);
   assert.equal(out.catatan.length, 500);
