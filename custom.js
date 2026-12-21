@@ -199,10 +199,9 @@
 
   // Volume minuman: angka yang ditulis (ml atau L) dipakai langsung; satuan wadah memakai acuan perkiraan.
   const WORD_N = { setengah: 0.5, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9, sepuluh: 10 };
-  // Acuan dari sumber: gelas standar 250 ml, gelas belimbing 200 ml, kemasan gelas 220 ml, mug sedang 300 ml, mug besar 375 ml, botol AQUA 600 ml.
-  const UNIT_ML = [['botol tanggung', 600], ['botol aqua', 600], ['botol besar', 1500], ['botol kecil', 330], ['gelas belimbing', 200],
-    ['kemasan gelas', 220], ['gelas air mineral', 220], ['mug besar', 375], ['mug', 300], ['cangkir', 300], ['gelas kaca', 250], ['gelas', 250],
-    ['botol', 350], ['kaleng', 330], ['cup', 400], ['sachet', 200]];
+  // Acuan dari sumber: gelas 250 ml, kemasan gelas air mineral 220 ml, mug sedang 300 ml, mug besar 375 ml, botol 600 ml.
+  const UNIT_ML = [['botol aqua', 600], ['botol besar', 1500], ['botol kecil', 330], ['kemasan gelas', 220], ['gelas air mineral', 220],
+    ['mug besar', 375], ['mug', 300], ['cangkir', 300], ['gelas', 250], ['botol', 600], ['kaleng', 330], ['cup', 400], ['sachet', 200]];
   function drinkPart(part) {
     const p = part.toLowerCase().trim();
     if (!p) return null;
@@ -267,7 +266,7 @@
         h('p', { class: 'muted small' }, 'Ketuk baris untuk melihat atau mengubah isinya.')),
       sumRow('Makanan', makan, '', [], 'Makanan dicatat di tab Makan. Yang terbaca dari tulisan ini ditampilkan di sini.'),
       sumRow('Minuman', minumText, totalMl > 0 ? fmtVol(totalMl) : '', ['minuman', 'air'],
-        'Perkiraan dari acuan: gelas standar 250 ml, gelas belimbing 200 ml, kemasan gelas air mineral 220 ml, mug sedang 300 ml, mug besar 375 ml, botol AQUA 600 ml. Tulis ml atau L untuk angka pasti.'),
+        'Perkiraan dari acuan: gelas 250 ml, kemasan gelas air mineral 220 ml, mug sedang 300 ml, mug besar 375 ml, botol 600 ml. Tulis ml atau L untuk angka pasti.'),
       sumRow('Olahraga', S.data.olahraga || '', '', ['olahraga']),
       sumRow('Tidur', S.data.tidur_malam || '', hours !== null ? `${hours} jam` : '', ['tidur_malam'], 'Isi jam tidur dan jam bangun. Rapor membaca rentang ini.'),
       sumRow('Catatan lainnya', catatan, '', ['catatan']));

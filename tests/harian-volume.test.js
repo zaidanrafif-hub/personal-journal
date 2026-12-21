@@ -19,13 +19,14 @@ test('skema AI menerima air sebagai angka desimal', () => {
 
 test('instruksi AI memuat acuan volume dari sumber', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'daily-parse.js'), 'utf8');
-  for (const s of ['250 ml', '200 ml', '220 ml', '300 ml', '600 ml']) assert.ok(src.includes(s), s);
+  for (const s of ['250 ml', '220 ml', '300 ml', '600 ml']) assert.ok(src.includes(s), s);
 });
 
 test('UI menghitung volume dengan acuan yang sama', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'custom.js'), 'utf8');
-  assert.ok(src.includes("['gelas belimbing', 200]"));
   assert.ok(src.includes("['kemasan gelas', 220]"));
   assert.ok(src.includes("['mug', 300]"));
+  assert.ok(src.includes("['botol', 600]"));
+  assert.ok(!src.includes('gelas tanggung'));
   assert.ok(src.includes("sumRow('Olahraga'"));
 });
