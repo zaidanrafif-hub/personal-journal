@@ -1,8 +1,8 @@
 'use strict';
-// Jarak olahraga: nama tempat -> koordinat -> jarak rute. Uji memakai fetch palsu (tanpa jaringan).
+// Jarak olahraga dari posisi (garis lurus): nama tempat -> koordinat -> jarak. Uji memakai fetch palsu (tanpa jaringan).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { routeKm } = require('../lib/route-km.js');
+const { routeKm, haversineKm } = require('../lib/route-km.js');
 
 function fakeFetch(handler) {
   const orig = global.fetch;
@@ -11,14 +11,24 @@ function fakeFetch(handler) {
 }
 const json = body => ({ ok: true, json: async () => body });
 
-test('jarak rute dalam km dengan dua desimal', async () => {
+test('jarak garis lurus dari dua koordinat', () => {
+  // 0,05 derajat lintang dan bujur di sekitar -7,4: sekitar 7,8 km
+  const km = haversineKm({ lat: -7.4, lon: 111.0 }, { lat: -7.45, lon: 111.05 });
+  assert.ok(Math.abs(km - 7.8) < 0.2, String(km));
+  assert.equal(haversineKm({ lat: -7.4, lon: 111 }, { lat: -7.4, lon: 111 }), 0);
+});
+
+test('nama tempat dicari lalu jaraknya dihitung, tanpa layanan rute', async () => {
+  const seen = [];
   const restore = fakeFetch(u => {
+    seen.push(u);
     if (u.includes('nominatim')) return json(u.includes('Al+Falah') || u.includes('Al%20Falah') ? [{ lat: '-7.4', lon: '111.0' }] : [{ lat: '-7.45', lon: '111.05' }]);
-    if (u.includes('router.project-osrm.org')) return json({ routes: [{ distance: 4237 }] });
     throw new Error('url tak terduga ' + u);
   });
   try {
-    assert.equal(await routeKm('Masjid Raya Al Falah Sragen', 'Kebab Arabians Taman Asri'), 4.24);
+    const km = await routeKm('Masjid Raya Al Falah Sragen', 'Kebab Arabians Taman Asri');
+    assert.ok(km > 7 && km < 9, String(km));
+    assert.ok(seen.every(u => u.includes('nominatim')), 'hanya pencarian tempat, tanpa layanan rute');
   } finally { restore(); }
 });
 
