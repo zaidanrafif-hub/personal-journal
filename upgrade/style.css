@@ -631,3 +631,12 @@ footer{font-size:11px}
 .smart-capture-item .form-grid{margin:10px 0}
 .smart-capture-item textarea{width:100%;min-height:62px;border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--surface);color:var(--ink)}
 @media(max-width:600px){.smart-capture-item{padding:11px}.smart-capture-item .form-grid{grid-template-columns:1fr}.smart-capture-item-head .icon-btn{min-width:36px}}
+
+/* Bulk selection — isolated upgrade.id controls */
+.bulk-pick{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin:0 8px 0 0;cursor:pointer;vertical-align:middle}
+.bulk-pick input{width:16px;height:16px;accent-color:var(--ink);cursor:pointer}
+.bulk-pick span{display:none}
+.bulk-toolbar{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0;padding:12px 14px;background:var(--panel,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.12)}
+.bulk-toolbar b{margin-right:auto;font-size:13px}
+.btn.danger{background:#a33b32;color:#fff;border:1px solid #a33b32}
+.journal-entry,.goal-row,.habit-detail,.program-card,.reminder-row{position:relative}
