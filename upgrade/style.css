@@ -616,3 +616,18 @@ footer{font-size:11px}
 .command-history-row small{display:block;margin-top:4px;color:var(--muted)}
 .command-history-score{font-weight:700;white-space:nowrap}
 @media(max-width:600px){.command-preview-head,.command-history-row{align-items:flex-start}.command-preview-actions .btn{width:100%}}
+
+
+/* Smart Capture — upgrade.id only */
+.smart-capture-item{border:1px solid var(--line);border-radius:13px;padding:15px;margin:12px 0;background:var(--surface)}
+.smart-capture-item-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.smart-capture-item-head>div{display:grid;gap:2px}
+.smart-capture-item-head b{font-size:13px}
+.smart-capture-item-head small{font-size:10px;color:var(--muted)}
+.capture-keywords{grid-column:1/-1}
+.capture-keyword-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.capture-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.capture-tags .tag,.capture-keyword-chips .tag{font-size:9px;padding:3px 7px}
+.smart-capture-item .form-grid{margin:10px 0}
+.smart-capture-item textarea{width:100%;min-height:62px;border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--surface);color:var(--ink)}
+@media(max-width:600px){.smart-capture-item{padding:11px}.smart-capture-item .form-grid{grid-template-columns:1fr}.smart-capture-item-head .icon-btn{min-width:36px}}
