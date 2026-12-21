@@ -52,7 +52,7 @@ async function api(table,{method='GET',query='',body,prefer='return=representati
 async function loadAll(){
   const own='&user_id=eq.'+encodeURIComponent(user.id);
   const [tasks,captureMeta,goals,habits,logs,journals,programs,programItems,reminders,settings,communityProfile]=await Promise.all([
-    api('upgrade_daily_tasks',{query:'?select=*&user_id=eq.'+encodeURIComponent(user.id)+'&task_date=gte.'+isoToday()+'&status=neq.cancelled&order=task_date.asc,sort_order.asc'}),
+    api('upgrade_daily_tasks',{query:'?select=*&user_id=eq.'+encodeURIComponent(user.id)+'&task_date=eq.'+isoToday()+'&status=neq.cancelled&order=task_date.asc,sort_order.asc'}),
     api('upgrade_smart_capture_metadata',{query:'?select=destination,record_id,keywords&user_id=eq.'+encodeURIComponent(user.id)+'&order=created_at.desc'}),
     api('upgrade_goals',{query:'?select=*&archived=eq.false'+own+'&order=created_at.desc'}),
     api('upgrade_habits',{query:'?select=*&archived=eq.false'+own+'&order=created_at.desc'}),
