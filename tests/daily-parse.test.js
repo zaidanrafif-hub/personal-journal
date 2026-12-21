@@ -30,7 +30,7 @@ test('makan: daftar makanan dan minuman, maksimal 12 item, kosong dibuang', () =
 
 test('skema: form harian tanpa kolom makan, plus daftar makan', () => {
   const props = Object.keys(schema().properties).sort();
-  assert.deepEqual(props, [...Object.keys(FIELDS), 'makan'].sort());
+  assert.deepEqual(props, [...Object.keys(FIELDS), 'makan', 'olahraga_dari', 'olahraga_ke'].sort());
   assert.equal(FIELDS.pagi, undefined);
   assert.equal(FIELDS.siang, undefined);
   assert.equal(FIELDS.sore_malam, undefined);
