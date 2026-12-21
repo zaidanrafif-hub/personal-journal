@@ -370,6 +370,9 @@
       r.focus.map(f => h('p', { text: `${f.label}: ${f.tip}` }))));
     if (r.harian && r.harian.length) box.append(h('div', { class: 'rp-notes' }, h('strong', { text: TX('fl.dari_form_harian', 'Dari form harian') }),
       r.harian.map(x => h('p', { class: 'muted small', text: `${x.date} · mood ${x.mood || '-'} · energi ${x.energi ?? '-'}/5 · BAB ${x.bab || '-'}` }))));
+    if (r.activities && r.activities.length) box.append(h('div', { class: 'rp-notes' },
+      h('strong', { text: 'Olahraga tercatat' + (r.activity_km ? ' · total ±' + String(r.activity_km).replace('.', ',') + ' km' : '') }),
+      r.activities.map(a => h('p', { class: 'muted small', text: `${a.date}: ${a.text}${a.km ? ' (' + String(a.km).replace('.', ',') + ' km)' : ''}` }))));
     if (r.notes && r.notes.catatan.length) box.append(h('div', { class: 'rp-notes' }, h('strong', { text: TX('fl.catatan', 'Catatan') }),
       r.notes.catatan.map(n => h('p', { class: 'muted small', text: `${n.date}: ${n.text}` }))));
     if (r.data_notes.length) box.append(h('ul', { class: 'muted small rp-data' }, r.data_notes.map(t => h('li', { text: t }))));
