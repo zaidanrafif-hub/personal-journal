@@ -2,19 +2,27 @@
 /* GET    /api/food-log?date=YYYY-MM-DD | ?from=&to= [&owner=partner]   lihat catatan (milik sendiri atau pasangan)
    POST   /api/food-log                                                 catat makanan (form manual, atau teks/foto lewat AI)
    DELETE /api/food-log?date=YYYY-MM-DD                                 hapus satu hari penuh (hanya milik sendiri) */
-const { handler, allow, bodyOf, queryOf, send } = require('../../lib/http');
+const { handler, allow, bodyOf, queryOf, send, authenticate } = require('../../lib/http');
 const { session, myProfile, uploader, tz, ai } = require('../../lib/api-common');
 const { createEntry } = require('../../lib/actions');
 const { attachPhotoUrls } = require('../../lib/supa');
 const { ApiError } = require('../../lib/errors');
 const { runUpgradeAI } = require('../../lib/upgrade-ai');
+const { parseDailyPlan } = require('../../lib/upgrade-planner');
 const { assertDate } = require('../../lib/validate');
 const P = require('../../lib/portion');
 
 module.exports = handler(async (req, res) => {
   allow(req, ['GET', 'POST', 'DELETE']);
-  const { ctx, svc } = await session(req);
   const q = queryOf(req);
+  if (req.method === 'POST') {
+    const incoming = bodyOf(req);
+    if (incoming.action === 'upgrade_daily_planner') {
+      const ctx = await authenticate(req);
+      return send(res, 200, await parseDailyPlan(ctx, incoming));
+    }
+  }
+  const { ctx, svc } = await session(req);
 
   if (req.method === 'GET') {
     const today = P.nowInTz(tz()).date;
