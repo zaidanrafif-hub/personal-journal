@@ -52,7 +52,9 @@
 
   async function loadEntry() {
     if (!S.mod) return;
-    S.loading = true; render();
+    const slot = S.mod.id + '|' + S.date;
+    const first = S.loadedFor !== slot;
+    if (first) { S.loading = true; render(); }
     try {
       const j = await Hub.api(`/api/custom-entries?module_id=${S.mod.id}&date=${S.date}`);
       S.data = { ...defaultsFor(S.mod.fields), ...(j.data || {}) };
@@ -61,7 +63,8 @@
       S.data = defaultsFor(S.mod.fields);
       S.error = e.message;
     }
-    S.loading = false; S.status = ''; render();
+    S.loadedFor = slot;
+    S.loading = false; if (first) S.status = ''; render();
   }
 
   // Simpan: tanggal dan isian diambil saat tombol/penjadwalan dipanggil, jadi pindah hari tidak mengubah isi yang sedang disimpan.
@@ -151,8 +154,30 @@
         h('button', { type: 'button', 'aria-label': `Tambah ${f.label}`, disabled: cur >= max, onclick: () => set(cur + 1) }, '+')));
   }
 
+  // Tidur: dua isian jam, disimpan sebagai rentang "22.00-05.00" (format yang dibaca Rapor).
+  function sleepHours(v) {
+    const m = /^(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})$/.exec(String(v || '').trim());
+    if (!m) return null;
+    let a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
+    if (b <= a) b += 1440;
+    return Math.round((b - a) / 6) / 10;
+  }
+  function sleepRow(f, v) {
+    const m = /^\s*(\d{1,2}[.:]\d{2})\s*[-–]\s*(\d{1,2}[.:]\d{2})\s*$/.exec(String(v || ''));
+    const a = h('input', { type: 'text', inputmode: 'numeric', placeholder: '22.00', value: m ? m[1] : String(v || ''), 'aria-label': f.label + ': jam tidur', class: 'cm-time' });
+    const b = h('input', { type: 'text', inputmode: 'numeric', placeholder: '05.00', value: m ? m[2] : '', 'aria-label': f.label + ': jam bangun', class: 'cm-time' });
+    const sync = () => {
+      const x = a.value.trim().replace(':', '.'), y = b.value.trim().replace(':', '.');
+      S.data[f.key] = x && y ? x + '-' + y : (x || y);
+      scheduleSave();
+    };
+    a.oninput = sync; b.oninput = sync;
+    return h('div', { class: 'cm-row cm-col' }, h('label', null, f.label), h('div', { class: 'cm-time-pair' }, a, h('span', { 'aria-hidden': 'true' }, '–'), b));
+  }
+
   function fieldRow(f) {
     const v = S.data[f.key];
+    if (f.key === 'tidur_malam' || f.key === 'tidur_siang') return sleepRow(f, v);
     if (f.type === 'choice') return choiceRow(f, v);
     if (f.type === 'scale') return scaleRow(f, v);
     if (f.type === 'count') return countRow(f, v);
@@ -170,6 +195,46 @@
       ? h('textarea', { 'aria-label': f.label, oninput: () => { S.data[f.key] = el.value; scheduleSave(); } }, v || '')
       : h('input', { type: 'text', value: v || '', 'aria-label': f.label, oninput: () => { S.data[f.key] = el.value; scheduleSave(); } });
     return h('div', { class: 'cm-row cm-col' }, h('label', null, f.label), el);
+  }
+
+  // Form Harian: tulisan bebas, lalu hasil yang dikenali per baris (ketuk untuk mengubah), lalu kolom lain.
+  const HARIAN_SUM = ['minuman', 'air', 'tidur_malam', 'catatan'];
+  function renderHarian(view, fields, fold) {
+    view.append(fold('Tulis bebas', 'Tulis apa pun yang kamu alami hari ini, atau tambahkan foto. AI mengisi baris di bawah.', parseBox()));
+    const byKey = k => fields.find(f => f.key === k);
+    const sumRow = (title, valueText, right, keys, note) => {
+      const body = h('div', { class: 'cm-sumrow-body' },
+        note ? h('p', { class: 'muted small' }, note) : null,
+        ...keys.map(byKey).filter(Boolean).map(fieldRow));
+      return h('details', { class: 'cm-sumrow' },
+        h('summary', { class: 'cm-sumrow-s' },
+          h('span', { class: 'cm-sumrow-t' }, h('strong', null, title), h('small', { class: 'muted' }, valueText || 'Belum diisi')),
+          h('span', { class: 'cm-sumrow-v' }, right || ''),
+          h('span', { class: 'cm-sumrow-go', 'aria-hidden': 'true' }, '›')),
+        body);
+    };
+    const lp = S.lastParsed && S.lastParsed.date === S.date ? S.lastParsed : null;
+    const makan = lp && lp.makan && lp.makan.length ? lp.makan.join(', ') : '';
+    const air = S.data.air;
+    const airText = typeof air === 'number' || (typeof air === 'string' && air.trim() !== '' && Number.isFinite(Number(air))) ? Number(air) * 0.25 : null;
+    const minumText = [airText !== null && airText > 0 ? `${Math.round(airText * 100) / 100} liter air putih` : '', S.data.minuman || ''].filter(Boolean).join(' · ');
+    const hours = sleepHours(S.data.tidur_malam);
+    const catatan = typeof S.data.catatan === 'string' ? S.data.catatan.trim() : '';
+    const card = h('section', { class: 'cm-result', 'aria-label': 'Hasil pencatatan' },
+      h('div', { class: 'cm-result-head' },
+        h('strong', null, 'Hasil pencatatan'),
+        h('p', { class: 'muted small' }, 'Ketuk baris untuk melihat atau mengubah isinya.')),
+      sumRow('Makanan', makan, '', [], 'Makanan dicatat di tab Makan. Yang terbaca dari tulisan ini ditampilkan di sini.'),
+      sumRow('Minuman', minumText, '', ['minuman', 'air']),
+      sumRow('Tidur', S.data.tidur_malam || '', hours !== null ? `${hours} jam` : '', ['tidur_malam'], 'Isi jam tidur dan jam bangun. Rapor membaca rentang ini.'),
+      sumRow('Catatan lainnya', catatan, '', ['catatan']));
+    const rest = fields.filter(f => !HARIAN_SUM.includes(f.key));
+    view.append(card);
+    if (rest.length) {
+      view.append(h('details', { class: 'cm-more' },
+        h('summary', { class: 'btn small cm-more-btn' }, 'Catat lainnya'),
+        h('div', { class: 'cm-list' }, rest.map(fieldRow))));
+    }
   }
 
   function render() {
@@ -197,8 +262,11 @@
     const fold = (title, hint, body) => h('details', { class: 'fold cm-fold', open: true },
       h('summary', { class: 'fold-sum' }, h('span', { class: 'fold-title', text: title }), h('span', { class: 'fold-q', 'aria-hidden': 'true', text: '?' })),
       h('div', { class: 'fold-body' }, h('p', { class: 'fold-hint muted small', text: hint }), body));
-    if (key === 'harian') view.append(fold('Tulis bebas', 'Tulis seperti biasa, AI mengisi form. Belum tersimpan sebelum kamu menekan Simpan.', parseBox()));
-    view.append(fold('Isian harian', 'Isi per kolom. Ketuk "Atur kolom saya" untuk mengubah kolom yang tampil.', h('div', { class: 'cm-list' }, fields.map(fieldRow))));
+    if (key === 'harian') {
+      renderHarian(view, fields, fold);
+    } else {
+      view.append(fold('Isian harian', 'Isi per kolom. Ketuk "Atur kolom saya" untuk mengubah kolom yang tampil.', h('div', { class: 'cm-list' }, fields.map(fieldRow))));
+    }
     view.append(h('button', { type: 'button', class: 'btn small cm-arrange', onclick: () => { S.arranging = true; render(); } }, 'Atur kolom saya'));
     view.append(h('div', { class: 'cm-savebar', role: 'status', 'aria-live': 'polite' },
       h('span', { class: 'cm-status small', id: 'cmStatus' }, S.status),
