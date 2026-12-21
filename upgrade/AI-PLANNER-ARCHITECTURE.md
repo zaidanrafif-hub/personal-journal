@@ -1,29 +1,21 @@
 # upgrade.id AI Command Center
 
-Modul AI planner dikembangkan terpisah dari Food Log dan modul Personal Journal lainnya.
+Pengembangan AI Planner dipisahkan secara logis dari Food Log dan modul Personal Journal lain.
 
 ## Struktur
-- `api/upgrade-assistant/index.js`: endpoint khusus AI Assistant.
-- `lib/upgrade-planner.js`: parsing aktivitas bebas menjadi draft tugas terstruktur.
-- `supabase/migrations/20261221000100_upgrade_daily_planner.sql`: tabel planner dan RLS.
-- `upgrade/`: antarmuka upgrade.id (integrasi UI dilakukan bertahap).
+- `lib/upgrade-planner.js`: parsing teks bebas menjadi draft tugas terstruktur.
+- `api/food-log/index.js`: dispatcher API yang meneruskan aksi khusus planner ke service terpisah. Permintaan Food Log normal tetap melalui alur lamanya. Dispatcher bersama dipakai karena batas 12 Serverless Functions pada Vercel Hobby.
+- `upgrade/`: antarmuka upgrade.id, pratinjau, daftar tugas, dan integrasi Dashboard/Kalender.
+- `cloud/migrations/032_upgrade_daily_planner.sql`: tabel planner dan RLS.
+- `cloud/migrations/033_upgrade_daily_planner_quota.sql`: perluasan kategori kuota AI.
 
 ## Prinsip data
-- AI hanya membuat draft; tidak menyimpan tugas tanpa konfirmasi pengguna.
-- Tugas harian disimpan di `public.upgrade_daily_tasks`.
-- Setiap baris dimiliki satu user dan dilindungi RLS.
-- Modul Habit, Program, Kalender, Food Log, dan Keuangan tetap berdiri sendiri.
+- AI hanya membuat draft; tidak menyimpan tugas sebelum pengguna meninjau dan menyetujui.
+- Tugas tersimpan di `public.upgrade_daily_tasks`.
+- Setiap baris dimiliki satu pengguna dan dilindungi RLS.
+- Tugas yang cocok dengan kebiasaan ditautkan melalui `source_type/source_id`; centang tugas tersebut juga memperbarui log kebiasaan.
+- Modul Habit, Program, Kalender, Food Log, dan Keuangan tetap tersedia secara mandiri.
 - Kunci Gemini hanya dibaca server melalui `GEMINI_API_KEY`.
 
 ## API
-POST `/api/upgrade-assistant`
-```json
-{
-  "action": "parse_daily_plan",
-  "consent": true,
-  "task_date": "2026-12-21",
-  "text": "Sudah dhuha, belajar UTBK belum selesai...",
-}
-```
-
-Endpoint hanya mengembalikan draft; klien menyimpan setelah pengguna meninjau dan menyetujui.
+POST `/api/food-log` dengan `action: "upgrade_daily_planner"`. Dispatcher meneruskan permintaan ke `lib/upgrade-planner.js`; hasilnya hanya draft, lalu klien menyimpan setelah persetujuan pengguna.
