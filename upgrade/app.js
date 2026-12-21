@@ -9,6 +9,23 @@ function isoToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function niceDate(v){return new Date(v+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
 function showToast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
+async function confirmDelete(message,title='Konfirmasi penghapusan'){
+ return new Promise(resolve=>{
+  const dialog=document.createElement('dialog');
+  const heading=document.createElement('h3');heading.textContent=title;
+  const copy=document.createElement('p');copy.textContent=message;
+  const actions=document.createElement('div');actions.className='modal-actions';
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='btn light';cancel.textContent='Batal';
+  const proceed=document.createElement('button');proceed.type='button';proceed.className='btn danger';proceed.textContent='Ya, hapus permanen';
+  let settled=false;
+  const finish=value=>{if(settled)return;settled=true;if(dialog.open)dialog.close();dialog.remove();resolve(value)};
+  cancel.addEventListener('click',()=>finish(false));
+  proceed.addEventListener('click',()=>finish(true));
+  dialog.addEventListener('cancel',event=>{event.preventDefault();finish(false)});
+  dialog.append(heading,copy,actions);actions.append(cancel,proceed);
+  document.body.append(dialog);dialog.showModal();
+ });
+}
 async function authToken(){
   if(typeof Hub==='undefined') throw new Error('Modul autentikasi Personal Journal belum dimuat.');
   session=await Hub.session();
@@ -42,7 +59,7 @@ async function api(table,{method='GET',query='',body,prefer='return=representati
   if(method==='POST'){const items=Array.isArray(body)?body:[body];const added=items.map(x=>({id:crypto.randomUUID(),created_at:new Date().toISOString(),...x}));db[table].push(...added);writeDemo(db);return added;}
   const matchesFilters=row=>{for(const [key,value] of params){if(['select','order','limit'].includes(key))continue;const [op,...parts]=value.split('.');const expected=parts.join('.');if(op==='eq'&&String(row[key])!==expected)return false;if(op==='gte'&&String(row[key])<expected)return false;}return true;};
   if(method==='PATCH'){const changed=[];db[table]=rows.map(row=>{if(matchesFilters(row)){const next={...row,...body,updated_at:new Date().toISOString()};changed.push(next);return next;}return row;});writeDemo(db);return changed;}
-  if(method==='DELETE'){db[table]=rows.filter(row=>!matchesFilters(row));writeDemo(db);return null;}
+  if(method==='DELETE'){const deleted=rows.filter(matchesFilters);db[table]=rows.filter(row=>!matchesFilters(row));writeDemo(db);return deleted;}
   throw new Error('Metode preview tidak didukung.');
  }
  const response=await Hub.user('/rest/v1/'+table+query,{method,body,prefer});
@@ -484,7 +501,38 @@ async function saveCommandPreview(){if(!commandPreview||commandSaving)return;com
 let bulkSelection={kind:null,ids:new Set()};
 function bulkPick(kind,id,label){const checked=bulkSelection.kind===kind&&bulkSelection.ids.has(String(id));return '<label class="bulk-pick" title="'+esc(label)+'"><input type="checkbox" data-bulk-kind="'+kind+'" data-bulk-id="'+esc(id)+'" '+(checked?'checked':'')+'><span></span></label>'}
 function bulkToolbar(){if(!bulkSelection.ids.size)return '';const labels={task:'tugas',goal:'tujuan',habit:'kebiasaan/ibadah',journal:'jurnal',program:'program',programItem:'item program',reminder:'pengingat'};return '<div class="bulk-toolbar" role="region" aria-label="Aksi data terpilih"><b>'+bulkSelection.ids.size+' '+(labels[bulkSelection.kind]||'data')+' dipilih</b><button class="btn light" type="button" data-bulk-select-all>Pilih semua di halaman</button><button class="btn light" type="button" data-bulk-clear>Batalkan pilihan</button><button class="btn danger" type="button" data-bulk-delete>Hapus permanen</button></div>'}
-async function deleteBulkSelection(){const kind=bulkSelection.kind,ids=[...bulkSelection.ids];const cfg={task:{table:'upgrade_daily_tasks',dest:'task',label:'tugas'},goal:{table:'upgrade_goals',dest:'goal',label:'tujuan'},habit:{table:'upgrade_habits',dest:'habit',label:'kebiasaan'},journal:{table:'upgrade_journal_entries',dest:'journal',label:'jurnal'},program:{table:'upgrade_programs',dest:'program',label:'program'},programItem:{table:'upgrade_program_items',dest:null,label:'item program'},reminder:{table:'upgrade_reminders',dest:'reminder',label:'pengingat'}}[kind];if(!cfg||!ids.length)return;const records={task:cache.tasks,goal:cache.goals,habit:cache.habits,journal:cache.journals,program:cache.programs,programItem:cache.programItems,reminder:cache.reminders}[kind]||[];const names=ids.map(id=>records.find(x=>String(x.id)===id)?.title||records.find(x=>String(x.id)===id)?.name||'Data terpilih').slice(0,4);const suffix=ids.length>4?' dan '+(ids.length-4)+' lainnya':'';const impact=kind==='habit'?' Riwayat check-in dan hubungan item program yang terhubung ikut terhapus sesuai relasi database.':kind==='goal'?' Milestone dan hubungan item program yang terhubung ikut terhapus.':kind==='program'?' Item-item di dalam program ikut terhapus.':kind==='task'?' Catatan tugas yang dipilih saja yang dihapus.':'';if(!confirm('Hapus permanen '+ids.length+' '+cfg.label+'?\\n\\n'+names.join('\\n')+suffix+'.'+impact+'\\n\\nTindakan ini tidak dapat dibatalkan.'))return;const deleteButton=$('[data-bulk-delete]');if(deleteButton){deleteButton.disabled=true;deleteButton.textContent='Menghapus…'}try{const deleted=await api(cfg.table,{method:'DELETE',query:'?user_id=eq.'+encodeURIComponent(user.id)+'&id=in.('+ids.map(encodeURIComponent).join(',')+')',prefer:'return=representation'});if(!Array.isArray(deleted)||!deleted.length)throw new Error('Tidak ada data yang terhapus. Periksa pilihan dan akun yang sedang masuk.');if(cfg.dest){const destinations=kind==='habit'?['habit','ibadah']:[cfg.dest];for(const destination of destinations){try{await api('upgrade_smart_capture_metadata',{method:'DELETE',query:'?user_id=eq.'+encodeURIComponent(user.id)+'&destination=eq.'+destination+'&record_id=in.('+ids.map(encodeURIComponent).join(',')+')',prefer:'return=minimal'});}catch(metaError){console.warn('[upgrade.id] Metadata penghapusan tidak ikut dibersihkan:',metaError)}}}bulkSelection={kind:null,ids:new Set()};await loadAll();render();showToast(deleted.length+' dari '+ids.length+' '+cfg.label+' berhasil dihapus.')}catch(err){if(deleteButton){deleteButton.disabled=false;deleteButton.textContent='Hapus permanen'}showToast(err.message||'Penghapusan gagal.')}}
+async function deleteBulkSelection(){
+ const kind=bulkSelection.kind,ids=[...bulkSelection.ids].map(String);
+ const cfg={task:{table:'upgrade_daily_tasks',dest:'task',label:'tugas'},goal:{table:'upgrade_goals',dest:'goal',label:'tujuan'},habit:{table:'upgrade_habits',dest:'habit',label:'kebiasaan'},journal:{table:'upgrade_journal_entries',dest:'journal',label:'jurnal'},program:{table:'upgrade_programs',dest:'program',label:'program'},programItem:{table:'upgrade_program_items',dest:null,label:'item program'},reminder:{table:'upgrade_reminders',dest:'reminder',label:'pengingat'}}[kind];
+ if(!cfg||!ids.length)return;
+ if(!user?.id){showToast('Sesi akun tidak ditemukan. Masuk kembali lalu coba lagi.');return}
+ const records={task:cache.tasks,goal:cache.goals,habit:cache.habits,journal:cache.journals,program:cache.programs,programItem:cache.programItems,reminder:cache.reminders}[kind]||[];
+ const names=ids.map(id=>{const row=records.find(x=>String(x.id)===id);return row?.title||row?.name||'Data terpilih'}).slice(0,4);
+ const suffix=ids.length>4?' dan '+(ids.length-4)+' lainnya':'';
+ const impact=kind==='habit'?' Riwayat check-in dan hubungan item program yang terhubung ikut terhapus sesuai relasi database.':kind==='goal'?' Milestone dan hubungan item program yang terhubung ikut terhapus.':kind==='program'?' Item-item di dalam program ikut terhapus.':kind==='task'?' Catatan tugas yang dipilih saja yang dihapus.':'';
+ const message='Hapus permanen '+ids.length+' '+cfg.label+'?\n\n'+names.join('\n')+suffix+'.'+impact+'\n\nTindakan ini tidak dapat dibatalkan.';
+ if(!await confirmDelete(message))return;
+ const deleteButton=$('[data-bulk-delete]');
+ if(deleteButton){deleteButton.disabled=true;deleteButton.textContent='Menghapus…'}
+ try{
+  const deleted=await api(cfg.table,{method:'DELETE',query:'?user_id=eq.'+encodeURIComponent(user.id)+'&id=in.('+ids.map(encodeURIComponent).join(',')+')',prefer:'return=representation'});
+  if(!Array.isArray(deleted)||!deleted.length)throw new Error('Tidak ada data yang terhapus. Pastikan pilihan masih tersedia dan akun yang benar sedang masuk.');
+  if(cfg.dest){
+   const deletedIds=deleted.map(row=>String(row.id));
+   const destinations=kind==='habit'?['habit','ibadah']:[cfg.dest];
+   for(const destination of destinations){
+    try{await api('upgrade_smart_capture_metadata',{method:'DELETE',query:'?user_id=eq.'+encodeURIComponent(user.id)+'&destination=eq.'+destination+'&record_id=in.('+deletedIds.map(encodeURIComponent).join(',')+')',prefer:'return=minimal'});}
+    catch(metaError){console.warn('[upgrade.id] Metadata penghapusan tidak ikut dibersihkan:',metaError)}
+   }
+  }
+  bulkSelection={kind:null,ids:new Set()};
+  await loadAll();render();
+  showToast(deleted.length+' dari '+ids.length+' '+cfg.label+' berhasil dihapus.');
+ }catch(err){
+  if(deleteButton){deleteButton.disabled=false;deleteButton.textContent='Hapus permanen'}
+  showToast(err.message||'Penghapusan gagal. Coba lagi.');
+ }
+}
 function render(){
  const renderers={beranda:renderHome,tujuan:renderGoals,kebiasaan:renderHabits,ibadah:renderIbadah,kalender:renderCalendar,jurnal:renderJournal,program:renderPrograms,analisis:renderAnalysis,ai:renderAI,komunitas:renderCommunity,partner:renderPartner,pengingat:renderReminders,panduan:renderHelp,settings:renderPermissionCenter};
  try{
@@ -598,22 +646,24 @@ async function deleteRecord(kind,id){
   programItem:{table:'upgrade_program_items',label:'item program',detail:'Hanya item ini yang dihapus; kebiasaan atau tujuan asal tetap ada.'}
  }[kind];
  if(!config)return;
- if(!confirm('Hapus '+config.label+' secara permanen? '+config.detail+' Tindakan ini tidak dapat dibatalkan.'))return;
+ if(!user?.id){showToast('Sesi akun tidak ditemukan. Masuk kembali lalu coba lagi.');return}
+ if(!await confirmDelete('Hapus '+config.label+' secara permanen? '+config.detail+' Tindakan ini tidak dapat dibatalkan.'))return;
  const button=$('#modalForm .modal-danger-zone .btn.danger');
  if(button){button.disabled=true;button.textContent='Menghapus…'}
  try{
   const deleted=await api(config.table,{method:'DELETE',query:'?id=eq.'+encodeURIComponent(id)+'&user_id=eq.'+encodeURIComponent(user.id),prefer:'return=representation'});
-  if(!Array.isArray(deleted)||!deleted.length)throw new Error('Data tidak terhapus. Pastikan data ini milik akun yang sedang masuk, lalu muat ulang halaman.');
+  if(!Array.isArray(deleted)||!deleted.length)throw new Error('Data tidak terhapus. Pastikan data ini masih tersedia dan milik akun yang sedang masuk.');
   await loadAll();$('#modal').close();render();showToast(config.label.charAt(0).toUpperCase()+config.label.slice(1)+' berhasil dihapus.');
  }catch(e){if(button){button.disabled=false;button.textContent='Hapus '+config.label}showToast(e.message||'Gagal menghapus data.')}
 }
 async function deleteJournal(id){
- if(!confirm('Hapus catatan jurnal ini secara permanen? Tindakan ini tidak dapat dibatalkan.'))return;
+ if(!user?.id){showToast('Sesi akun tidak ditemukan. Masuk kembali lalu coba lagi.');return}
+ if(!await confirmDelete('Hapus catatan jurnal ini secara permanen? Tindakan ini tidak dapat dibatalkan.'))return;
  const button=$('#modalForm .modal-danger-zone .btn.danger');
  if(button){button.disabled=true;button.textContent='Menghapus…'}
  try{
   const deleted=await api('upgrade_journal_entries',{method:'DELETE',query:'?id=eq.'+encodeURIComponent(id)+'&user_id=eq.'+encodeURIComponent(user.id),prefer:'return=representation'});
-  if(!Array.isArray(deleted)||!deleted.length)throw new Error('Catatan tidak terhapus. Pastikan catatan ini milik akun yang sedang masuk, lalu muat ulang halaman.');
+  if(!Array.isArray(deleted)||!deleted.length)throw new Error('Catatan tidak terhapus. Pastikan catatan ini masih tersedia dan milik akun yang sedang masuk.');
   await loadAll();$('#modal').close();render();showToast('Catatan jurnal berhasil dihapus.');
  }catch(e){if(button){button.disabled=false;button.textContent='Hapus catatan jurnal'}showToast(e.message||'Gagal menghapus catatan.')}
 }
@@ -644,7 +694,7 @@ view.addEventListener('click',async e=>{
  if(b.dataset.go){nav(b.dataset.go);return}
  if(b.dataset.ibadahTemplate){applyIbadahTemplate(b.dataset.ibadahTemplate);return}
  if(b.dataset.reminderPermission){await requestReminderPermission();return}
- if(b.dataset.reminderDelete){if(!confirm('Hapus pengingat ini secara permanen?'))return;try{await api('upgrade_reminders',{method:'DELETE',query:'?id=eq.'+encodeURIComponent(b.dataset.reminderDelete)});await loadAll();render();showToast('Pengingat dihapus.')}catch(err){showToast(err.message)}return}
+ if(b.dataset.reminderDelete){if(!await confirmDelete('Hapus pengingat ini secara permanen? Tindakan ini tidak dapat dibatalkan.'))return;try{const deleted=await api('upgrade_reminders',{method:'DELETE',query:'?id=eq.'+encodeURIComponent(b.dataset.reminderDelete)+'&user_id=eq.'+encodeURIComponent(user.id),prefer:'return=representation'});if(!Array.isArray(deleted)||!deleted.length)throw new Error('Pengingat tidak ditemukan atau tidak berhasil dihapus.');await loadAll();render();showToast('Pengingat berhasil dihapus.')}catch(err){showToast(err.message)}return}
  if(b.dataset.sharedTaskDelete){if(!confirm('Hapus tugas bersama ini?'))return;try{const r=await Hub.user('/rest/v1/upgrade_shared_program_items?id=eq.'+encodeURIComponent(b.dataset.sharedTaskDelete),{method:'DELETE'});if(!r.ok)throw new Error(r.json?.message||'Gagal menghapus tugas.');await loadPartnerData();render();showToast('Tugas bersama dihapus.')}catch(err){showToast(err.message)}return}
  if(b.dataset.ibadahProgram){openModal('program');const titleField=$('#modalBody [name=title]');const categoryField=$('#modalBody [name=category]');if(titleField)titleField.value=b.dataset.ibadahProgram;if(categoryField)categoryField.value='Ibadah';return}
  if(b.dataset.communityLeave){
