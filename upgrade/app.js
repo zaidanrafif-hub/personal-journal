@@ -747,7 +747,7 @@ view.addEventListener('click',async e=>{
   if(dateValue===null)return;
   const due_date=dateValue.trim()||null;
   if(due_date){
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(due_date)){showToast('Format tanggal harus YYYY-MM-DD.');return}
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(due_date)){showToast('Format tanggal harus YYYY-MM-DD.');return}
    const [year,month,day]=due_date.split('-').map(Number),check=new Date(Date.UTC(year,month-1,day));
    if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day){showToast('Tanggal batas waktu tidak valid.');return}
   }
