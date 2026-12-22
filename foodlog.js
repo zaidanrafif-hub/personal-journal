@@ -800,6 +800,13 @@
     const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), TX('fl.kembali', 'Kembali'));
     const linkedNow = S.partner.status === 'linked';
     if (!RPP.loading && ((!RPP.me && !RPP.err) || (linkedNow && !RPP.partner && !RPP.partnerErr))) queueMicrotask(loadRaporPair);
+    // Simpan otomatis rapor 30 hari terakhir milik sendiri yang punya catatan, sekali per pemuatan halaman.
+    if (!RPP.autoSaved) {
+      RPP.autoSaved = true;
+      Hub.api('/api/rapor?kind=backfill-days', { method: 'POST', body: { days: 30 } })
+        .then(j => { if (j && j.created > 0) { RPP.me = null; loadRaporPair(); } })
+        .catch(() => { /* diam: rapor yang sudah ada tetap tampil */ });
+    }
     // Tombol titik tiga membuka tab dari kiri berisi pengaturan rapor (tampilan, jenis, periode, dan aksi).
     const menuBtn = h('button', { type: 'button', class: 'icon-btn rp-more', title: 'Pengaturan rapor', 'aria-label': 'Pengaturan rapor', 'aria-haspopup': 'dialog', 'aria-expanded': String(RPP.menu),
       onclick: () => { RPP.menu = true; render(); } }, icon('more'));
