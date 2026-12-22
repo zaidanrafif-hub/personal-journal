@@ -561,6 +561,43 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
   }
 
+  // Tampilan pasangan: hanya baca, tanpa form dan tanpa simpan.
+  function shiftDay(d, n) {
+    const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n);
+    return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  }
+  function showValue(f, v) {
+    if (f.type === 'check') return v ? 'Ya' : 'Tidak';
+    if (v === null || v === undefined || v === '') return '—';
+    return String(v);
+  }
+  async function mountPartner(view, date) {
+    let d = date || today;
+    const body = h('div', { class: 'cm-partner-body' }, h('p', { class: 'muted small', text: 'Memuat…' }));
+    const nav = h('div', { class: 'cm-partner-nav' },
+      h('button', { type: 'button', class: 'btn small ghost', onclick: () => { d = shiftDay(d, -1); draw(); } }, '‹ Sehari sebelumnya'),
+      h('strong', { class: 'cm-partner-date' }),
+      h('button', { type: 'button', class: 'btn small ghost', onclick: () => { d = shiftDay(d, 1); draw(); } }, 'Sehari berikutnya ›'));
+    view.append(h('p', { class: 'muted small', text: 'Isian pasangan. Hanya bisa dilihat, tidak bisa diubah.' }), nav, body);
+    async function draw() {
+      nav.querySelector('.cm-partner-date').textContent = d;
+      body.replaceChildren(h('p', { class: 'muted small', text: 'Memuat…' }));
+      try {
+        const list = await Hub.rpc('custom_modules_list');
+        const mod = list.ok && Array.isArray(list.json) ? list.json.find(m => m.key === 'harian') : null;
+        if (!mod) throw new Error('Modul Harian tidak ditemukan.');
+        const j = await Hub.api(`/api/custom-entries?module_id=${mod.id}&date=${d}&owner=partner`);
+        const data = (j && j.data) || {};
+        const rows = (mod.fields || []).filter(f => f.key !== 'fase_haid' || data.fase_haid !== undefined)
+          .map(f => h('div', { class: 'cm-partner-row' }, h('span', { class: 'cm-partner-k', text: f.label || f.key }), h('span', { class: 'cm-partner-v', text: showValue(f, data[f.key]) })));
+        body.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted small', text: 'Belum ada isian pasangan untuk tanggal ini.' })]));
+      } catch (e) {
+        body.replaceChildren(h('p', { class: 'muted small', text: e.message || 'Isian pasangan belum bisa dimuat.' }));
+      }
+    }
+    draw();
+  }
+
   async function mount(view, modKey, title) {
     key = modKey; S.view = view; S.title = title || null;
     S.mod = null; S.error = null; S.loading = true; S.date = today;
@@ -568,7 +605,7 @@
     await loadMod();
     await loadEntry();
   }
-  window.PJCustom = { mount };
+  window.PJCustom = { mount, mountPartner };
 
   // Halaman standalone: hanya jalan kalau tidak dipasang di Food Log.
   (async () => {

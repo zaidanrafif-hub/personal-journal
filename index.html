@@ -99,6 +99,14 @@
           <button class="btn quiet" type="button" id="partnerClear" hidden data-t="akun.tombol_lepas">Lepas</button>
         </div>
       </form>
+      <div id="partnerSettings" class="stack" hidden>
+        <label class="field"><span>Nama pasangan di menu ini</span><input id="partnerLabel" type="text" maxlength="40" autocomplete="off" placeholder="Contoh: Arlyya"></label>
+        <label class="check-row"><input type="checkbox" id="partnerShareHaid"> <span>Izinkan pasangan melihat fase haid (mati jika tidak dicentang)</span></label>
+        <div class="sheet-actions">
+          <button class="btn" type="button" id="partnerSettingsSave">Simpan pengaturan</button>
+        </div>
+        <p id="partnerSettingsMsg" class="muted small-note" role="status"></p>
+      </div>
     </details>
 
     <details class="block fold-block" open aria-labelledby="hWa">

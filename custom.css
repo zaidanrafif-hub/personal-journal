@@ -108,3 +108,10 @@
 .cm-more-btn{width:100%;display:block;min-height:44px}
 .cm-more .cm-list{margin-top:10px}
 @media (prefers-reduced-motion: reduce){.cm-sumrow-go{transition:none}}
+
+/* Harian pasangan: hanya baca */
+.cm-partner-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; }
+.cm-partner-date { font-variant-numeric: tabular-nums; }
+.cm-partner-row { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--line, #e5e5e5); }
+.cm-partner-k { color: var(--muted, #666); }
+.cm-partner-v { text-align: right; font-weight: 600; overflow-wrap: anywhere; }

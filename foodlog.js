@@ -100,6 +100,7 @@
   function switchOwner(o) {
     if (S.owner === o) return;
     S.owner = o; S.logs = []; S.range = null;   // jangan sempat menampilkan catatan orang lain di bawah nama yang salah
+    partnerHarianBox = null;
     renderWho(); load(); loadSummaries();
   }
 
@@ -858,12 +859,22 @@
   }
   // Form Harian dimuat SEKALI per kunjungan tab. Render ulang (refresh otomatis, ganti fokus) hanya memindahkan elemen yang sama,
   // supaya isian yang belum tersimpan tidak hilang dan form tidak memuat ulang terus.
-  let harianBox = null, harianMounted = false;
+  let harianBox = null, harianMounted = false, partnerHarianBox = null;
   function harianPage() {
-    if (!harianBox) harianBox = h('div', { class: 'cm harian-box' });
-    const box = harianBox;
+    let box;
+    if (readOnly()) {
+      // Pasangan: Harian hanya bisa dilihat, tanpa form.
+      if (!partnerHarianBox) {
+        partnerHarianBox = h('div', { class: 'cm harian-box partner-harian' });
+        if (window.PJCustom && PJCustom.mountPartner) PJCustom.mountPartner(partnerHarianBox, null);
+      }
+      box = partnerHarianBox;
+    } else {
+      if (!harianBox) harianBox = h('div', { class: 'cm harian-box' });
+      box = harianBox;
+    }
     const back = h('button', { type: 'button', class: 'btn small ghost mp-back', onclick: () => { location.hash = ''; } }, icon('back'), TX('fl.kembali', 'Kembali'));
-    if (!harianMounted && window.PJCustom) { harianMounted = true; PJCustom.mount(box, 'harian', null); }
+    if (!readOnly() && !harianMounted && window.PJCustom) { harianMounted = true; PJCustom.mount(box, 'harian', null); }
     return h('section', { class: 'mp harian-page', 'aria-label': TX('fl.form_harian', 'Form harian') },
       h('div', { class: 'mp-head' }, back, h('h2', { text: TX('fl.form_harian', 'Form harian') })),
       box);

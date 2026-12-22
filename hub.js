@@ -142,10 +142,21 @@
     $('#partnerSave').textContent = st.status === 'none' ? PJT.t('akun.tombol_hubungkan', 'Hubungkan') : PJT.t('akun.tombol_ganti_pasangan', 'Ganti pasangan');
     if (st.status === 'linked') {
       p.append(h('span', { class: 'chip ok' }, icon('heart'), 'Terhubung'), ' ', h('strong', { text: st.name || st.email }), h('span', { class: 'muted', text: ' (' + st.email + ')' }));
+      $('#partnerSettings').hidden = false;
+      $('#partnerLabel').value = st.label || '';
+      $('#partnerShareHaid').checked = !!st.my_share_haid;
     } else if (st.status === 'pending') {
       p.append(h('span', { class: 'chip wait' }, 'Menunggu'), ' ', h('span', { text: st.email + ' belum menghubungkan balik. Minta pasanganmu membuka halaman ini dan memasukkan emailmu.' }));
     } else p.append(h('span', { class: 'muted', text: 'Belum ada pasangan yang terhubung.' }));
+    if (st.status !== 'linked') $('#partnerSettings').hidden = true;
   }
+
+  $('#partnerSettingsSave').onclick = async () => {
+    const msg = $('#partnerSettingsMsg'); msg.textContent = '';
+    const r = await Hub.rpc('partner_settings_save', { p_label: $('#partnerLabel').value.trim(), p_share_haid: $('#partnerShareHaid').checked });
+    if (!r.ok) { msg.textContent = 'Pengaturan belum tersimpan. Coba lagi.'; return; }
+    toast('Pengaturan pasangan disimpan'); loadPartner();
+  };
 
   $('#partnerForm').addEventListener('submit', async e => {
     e.preventDefault();
