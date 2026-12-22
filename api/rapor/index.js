@@ -162,7 +162,8 @@ const historyHandler = handler(async (req, res) => {
   return send(res, 200, { owner, items, data_days });
 });
 
-// POST ?kind=backfill-days: buat dan simpan rapor harian untuk hari lampau (sampai kemarin) yang sudah punya catatan
+// POST ?kind=backfill-days: buat atau perbarui rapor harian untuk hari lampau (sampai kemarin) yang punya catatan.
+// Rapor selalu dihitung ulang dari catatan terbaru, jadi perubahan catatan lama ikut masuk.
 // tetapi belum punya rapor tersimpan. Hanya untuk pemilik. Rapor yang sudah ada tidak diubah.
 const backfillHandler = handler(async (req, res) => {
   allow(req, ['POST']);
@@ -174,14 +175,14 @@ const backfillHandler = handler(async (req, res) => {
     `/rest/v1/rapor_snapshots?select=period_start&user_id=eq.${ctx.userId}&period_type=eq.day&period_start=gte.${from}&period_start=lte.${to}`,
     { token: ctx.token });
   if (!have.ok) throw new ApiError(502, 'Rapor belum bisa dimuat.');
-  const saved = new Set((have.json || []).map(x => x.period_start));
-  const candidates = (await dataDays({ userId: ctx.userId, from, to, auth: { token: ctx.token } })).filter(d => !saved.has(d));
+  void have; // dibaca untuk memastikan akses; semua hari dihitung ulang
+  const candidates = await dataDays({ userId: ctx.userId, from, to, auth: { token: ctx.token } });
   let created = 0, skipped = 0;
   for (const d of candidates) {
     const data = await loadPeriod({ userId: ctx.userId, from: d, to: d, auth: { token: ctx.token } });
     if (!data.coverage.food_days && !data.coverage.daily_days) { skipped++; continue; }
     const r = await supa.rest('/rest/v1/rapor_snapshots?on_conflict=user_id,period_type,period_start', {
-      method: 'POST', service: true, prefer: 'resolution=ignore-duplicates,return=minimal',
+      method: 'POST', service: true, prefer: 'resolution=merge-duplicates,return=minimal',
       body: [{ user_id: ctx.userId, period_type: 'day', period_start: d, period_end: d, rapor: data }],
     });
     if (r.ok) created++; else skipped++;
