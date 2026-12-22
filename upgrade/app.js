@@ -743,8 +743,16 @@ view.addEventListener('click',async e=>{
   const title=value.trim();
   if(!title){showToast('Nama tugas tidak boleh kosong.');return}
   if(title.length>180){showToast('Nama tugas maksimal 180 karakter.');return}
+  const dateValue=window.prompt('Ubah batas waktu (YYYY-MM-DD). Kosongkan jika tanpa batas waktu:',item.due_date||'');
+  if(dateValue===null)return;
+  const due_date=dateValue.trim()||null;
+  if(due_date){
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(due_date)){showToast('Format tanggal harus YYYY-MM-DD.');return}
+   const [year,month,day]=due_date.split('-').map(Number),check=new Date(Date.UTC(year,month-1,day));
+   if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day){showToast('Tanggal batas waktu tidak valid.');return}
+  }
   try{
-   const response=await Hub.user('/rest/v1/upgrade_shared_program_items?id=eq.'+encodeURIComponent(item.id),{method:'PATCH',body:{title,updated_at:new Date().toISOString()},prefer:'return=representation'});
+   const response=await Hub.user('/rest/v1/upgrade_shared_program_items?id=eq.'+encodeURIComponent(item.id),{method:'PATCH',body:{title,due_date,updated_at:new Date().toISOString()},prefer:'return=representation'});
    if(!response.ok)throw new Error(response.json?.message||'Tugas bersama gagal diperbarui.');
    if(!Array.isArray(response.json)||!response.json.length)throw new Error('Tugas tidak berubah. Periksa koneksi partner dan izin akses.');
    await loadPartnerData();render();showToast('Nama tugas bersama berhasil diperbarui.');
