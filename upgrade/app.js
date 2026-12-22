@@ -831,7 +831,9 @@ async function boot(){
   $('#previewModeBtn').hidden=true;return;
  }
  if(!session){
-  $('#gateMsg').textContent='Belum ada sesi Personal Journal. Masuk melalui aplikasi utama, atau buka pratinjau untuk mencoba tampilan dengan data contoh.';
+  const inviteToken=new URLSearchParams(location.search).get('partner_invite');
+  if(inviteToken){const returnLink=$('#gate .gate-actions a');if(returnLink)returnLink.href='../index.html?next='+encodeURIComponent('/upgrade/?partner_invite='+inviteToken)}
+  $('#gateMsg').textContent=inviteToken?'Masuk ke akun yang menerima undangan. Setelah login, kamu akan kembali ke halaman penerimaan undangan partner.':'Belum ada sesi Personal Journal. Masuk melalui aplikasi utama, atau buka pratinjau untuk mencoba tampilan dengan data contoh.';
   $('#previewModeBtn').hidden=false;return;
  }
  user=session.user;
