@@ -751,19 +751,6 @@ view.addEventListener('click',async e=>{
   }catch(err){showToast(err.message||'Gagal mengubah tugas bersama.')}
   return;
  }
- if(b.dataset.sharedTaskDelete){
-  const item=partnerData.sharedProgramItems.find(x=>x.id===b.dataset.sharedTaskDelete);
-  if(!item){showToast('Tugas tidak ditemukan. Muat ulang halaman lalu coba lagi.');return}
-  const approved=await confirmDelete('Hapus tugas “'+item.title+'”? Progres centang dari kedua akun untuk tugas ini juga akan dihapus.','Hapus tugas bersama');
-  if(!approved)return;
-  try{
-   const response=await Hub.user('/rest/v1/upgrade_shared_program_items?id=eq.'+encodeURIComponent(item.id),{method:'DELETE',prefer:'return=representation'});
-   if(!response.ok)throw new Error(response.json?.message||'Tugas bersama gagal dihapus.');
-   if(!Array.isArray(response.json)||!response.json.length)throw new Error('Tugas tidak terhapus. Periksa koneksi partner dan izin akses.');
-   await loadPartnerData();render();showToast('Tugas bersama berhasil dihapus.');
-  }catch(err){showToast(err.message||'Gagal menghapus tugas bersama.')}
-  return;
- }
  if(b.dataset.partnerResend){openPartnerEmail(b.dataset.partnerEmail,b.dataset.partnerResend);return}
  if(b.dataset.partnerCopy){const url=location.origin+location.pathname+'?partner_invite='+encodeURIComponent(b.dataset.partnerCopy);try{await navigator.clipboard.writeText(url);showToast('Tautan undangan disalin.')}catch{showToast('Salin tautan tidak tersedia di browser ini.')}return}
  if(b.dataset.partnerCancel){if(!confirm('Batalkan undangan ini?'))return;try{const response=await Hub.user('/rest/v1/upgrade_partner_invitations?id=eq.'+encodeURIComponent(b.dataset.partnerCancel),{method:'DELETE'});if(!response.ok)throw new Error(response.json?.message||'Undangan gagal dibatalkan.');showToast('Undangan dibatalkan.');await loadPartnerData()}catch(e){showToast(e.message||'Gagal membatalkan undangan.')}return}
