@@ -640,3 +640,17 @@ footer{font-size:11px}
 .bulk-toolbar b{margin-right:auto;font-size:13px}
 .btn.danger{background:#a33b32;color:#fff;border:1px solid #a33b32}
 .journal-entry,.goal-row,.habit-detail,.program-card,.reminder-row{position:relative}
+
+
+/* Partner invitation spotlight — first screen for invite-link recipients */
+.partner-invite-spotlight{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:22px;background:rgba(16,27,21,.72);backdrop-filter:blur(7px)}
+.partner-invite-spotlight-card{width:min(100%,560px);padding:clamp(24px,5vw,42px);border:1px solid rgba(255,255,255,.7);border-radius:24px;background:#fff;box-shadow:0 24px 80px rgba(0,0,0,.24);text-align:center}
+.partner-invite-symbol{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 18px;border-radius:19px;background:#e8f1eb;color:#1d684c;font-size:28px}
+.partner-invite-spotlight-card .eyebrow{margin:0 0 10px;color:#28765b;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.partner-invite-spotlight-card h2{margin:0 auto 12px;max-width:440px;color:#1c2923;font-size:clamp(25px,5vw,36px);line-height:1.16;letter-spacing:-.8px}
+.partner-invite-spotlight-card>p:not(.eyebrow){max-width:440px;margin:0 auto;color:#647168;font-size:14px;line-height:1.7}
+.partner-invite-spotlight-actions{display:grid;gap:10px;margin:26px auto 16px;max-width:360px}
+.partner-invite-spotlight-actions .partner-invite-accept{min-height:58px;justify-content:center;font-size:17px;font-weight:800;box-shadow:0 8px 22px rgba(29,92,69,.2)}
+.partner-invite-spotlight-actions .btn{width:100%}
+.partner-invite-spotlight-card>small{display:block;color:#718077;font-size:11px;line-height:1.55}
+@media(max-width:480px){.partner-invite-spotlight{padding:14px}.partner-invite-spotlight-card{padding:25px 18px;border-radius:20px}.partner-invite-spotlight-actions{margin-top:22px}}
