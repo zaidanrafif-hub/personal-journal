@@ -918,6 +918,16 @@
     dayLoadKey = null;
     if (dayKey() === key) render();
   }
+  /* ---------- ikon aktivitas (SVG sendiri, gaya ungu) ---------- */
+  const DV_ICON = {
+    makanan: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 24h32a16 14 0 0 1-32 0z" fill="#a78bfa"/><ellipse cx="24" cy="24" rx="16" ry="4" fill="#ddd6fe"/><circle cx="20" cy="20" r="5" fill="#fde68a"/><circle cx="20" cy="20" r="2.4" fill="#fbbf24"/><path d="M30 14c2-4 6-4 6-4s0 4-2 6" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round"/><circle cx="34" cy="16" r="3" fill="#4ade80"/></svg>',
+    minuman: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 10h20l-2.5 30a3 3 0 0 1-3 2.8h-9a3 3 0 0 1-3-2.8z" fill="#bfdbfe" stroke="#60a5fa" stroke-width="1.6"/><path d="M15.4 20h17.2l-1 12.6a2 2 0 0 1-2 1.9H18.4a2 2 0 0 1-2-1.9z" fill="#60a5fa" opacity=".75"/><path d="M15 10h18" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/></svg>',
+    tidur: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="22" width="36" height="6" rx="2" fill="#7c3aed"/><rect x="6" y="28" width="4" height="10" rx="1" fill="#6d28d9"/><rect x="38" y="28" width="4" height="10" rx="1" fill="#6d28d9"/><rect x="9" y="16" width="12" height="7" rx="3" fill="#c4b5fd"/><path d="M28 10h6l-6 6h6" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linejoin="round"/><path d="M38 6h4l-4 4h4" fill="none" stroke="#a78bfa" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    olahraga: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 32c4-1 8-8 14-8l6 4c3 2 6 3 10 3l4 1v5c-6 1-14 0-20-1-5-1-9-2-14-4z" fill="#3b82f6"/><path d="M6 36h36" stroke="#1e3a8a" stroke-width="2.4" stroke-linecap="round"/><path d="M20 24l4-7 4 3" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/><rect x="14" y="36" width="20" height="3" rx="1.5" fill="#fff"/></svg>',
+    mood: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#fbbf24"/><circle cx="18" cy="20" r="2.6" fill="#78350f"/><circle cx="30" cy="20" r="2.6" fill="#78350f"/><path d="M15 29c3 5 15 5 18 0" fill="none" stroke="#78350f" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    catatan: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="7" width="28" height="34" rx="5" fill="#7c3aed"/><rect x="16" y="16" width="16" height="2.6" rx="1.3" fill="#ddd6fe"/><rect x="16" y="22" width="16" height="2.6" rx="1.3" fill="#ddd6fe"/><rect x="16" y="28" width="10" height="2.6" rx="1.3" fill="#ddd6fe"/></svg>',
+  };
+
   function dayView() {
     const date = S.selected, isToday = date === today, ro = readOnly();
     const logs = logsOn(date), t = dayTotals(date), tg = targetNow() || 1;
@@ -963,26 +973,26 @@
         h('span', { class: 'dv-chev', 'aria-hidden': 'true' }, icon('next'))),
       ro ? null : h('button', { class: 'dv-ai', type: 'button', onclick: goHarian }, '✦ ' + TX('fl.susun_ai', 'Susun dengan AI')));
 
-    const row = (ic, title, sub, pill, onclick, tone) => h('button', { class: 'dv-row', type: 'button', onclick },
-      h('span', { class: 'dv-ic', 'aria-hidden': 'true', text: ic }),
+    const row = (ic, title, sub, pill, onclick, tone) => { const ico = h('span', { class: 'dv-ic', 'aria-hidden': 'true' }); ico.innerHTML = DV_ICON[ic] || ''; return h('button', { class: 'dv-row', type: 'button', onclick },
+      ico,
       h('span', { class: 'dv-row-txt' }, h('strong', { text: title }), h('small', { text: sub })),
       pill ? h('span', { class: 'dv-pill' + (tone ? ' ' + tone : ''), text: pill }) : null,
-      h('span', { class: 'dv-chev', 'aria-hidden': 'true' }, icon('next')));
+      h('span', { class: 'dv-chev', 'aria-hidden': 'true' }, icon('next'))); };
     const acts = h('section', { class: 'dv-acts', 'aria-label': TX('fl.aktivitas_hari_ini', 'Aktivitas hari ini') },
       h('div', { class: 'dv-acts-head' },
         h('h2', { text: TX('fl.aktivitas_hari_ini', 'Aktivitas hari ini') }),
         h('button', { class: 'dv-more', type: 'button', onclick: goHarian, text: TX('fl.lihat_semua', 'Lihat semua') })),
-      row('🍚', TX('fl.makanan', 'Makanan'),
+      row('makanan', TX('fl.makanan', 'Makanan'),
         names.length ? names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '') : TX('fl.belum_ada_makanan', 'Belum ada makanan dicatat'),
         mealKcal ? '+' + kcal(mealKcal) + ' kkal' : '',
         () => { if (firstMeal) location.hash = '#meal/' + firstMeal.id; else if (!ro) openAdd(); }),
-      row('🥛', TX('fl.minuman', 'Minuman'),
+      row('minuman', TX('fl.minuman', 'Minuman'),
         d.minuman || (liter != null ? TX('fl.air_putih', 'Air putih') + ' ' + liter + ' liter' : TX('fl.belum_dicatat', 'Belum dicatat')),
         liter != null ? liter + ' liter' : '', goHarian),
-      row('🌙', TX('fl.tidur', 'Tidur'), sleepRange || TX('fl.belum_dicatat', 'Belum dicatat'), sleepH ? sleepH + ' jam' : '', goHarian),
-      row('👟', TX('fl.olahraga', 'Olahraga'), d.olahraga || (km ? TX('fl.tercatat', 'Tercatat') + ' ' + km + ' km' : TX('fl.belum_dicatat', 'Belum dicatat')), km ? km + ' km' : '', goHarian),
-      row('😊', TX('fl.mood', 'Mood'), d.mood ? TX('fl.suasana_hari_ini', 'Suasana hari ini') : TX('fl.belum_dicatat', 'Belum dicatat'), d.mood || '', goHarian, 'soft'),
-      row('📝', TX('fl.catatan_lainnya', 'Catatan lainnya'), d.catatan || TX('fl.belum_ada_catatan_lain', 'Belum ada catatan'), d.catatan ? TX('fl.catatan', 'Catatan') : '', goHarian));
+      row('tidur', TX('fl.tidur', 'Tidur'), sleepRange || TX('fl.belum_dicatat', 'Belum dicatat'), sleepH ? sleepH + ' jam' : '', goHarian),
+      row('olahraga', TX('fl.olahraga', 'Olahraga'), d.olahraga || (km ? TX('fl.tercatat', 'Tercatat') + ' ' + km + ' km' : TX('fl.belum_dicatat', 'Belum dicatat')), km ? km + ' km' : '', goHarian),
+      row('mood', TX('fl.mood', 'Mood'), d.mood ? TX('fl.suasana_hari_ini', 'Suasana hari ini') : TX('fl.belum_dicatat', 'Belum dicatat'), d.mood || '', goHarian, 'soft'),
+      row('catatan', TX('fl.catatan_lainnya', 'Catatan lainnya'), d.catatan || TX('fl.belum_ada_catatan_lain', 'Belum ada catatan'), d.catatan ? TX('fl.catatan', 'Catatan') : '', goHarian));
 
     const save = ro ? null : h('button', { class: 'dv-save', type: 'button', onclick: () => { if (window.PJCustom && PJCustom.flush) PJCustom.flush(); toast(TX('fl.tersimpan', 'Tersimpan.')); } }, TX('fl.simpan', 'Simpan'));
     return h('div', { class: 'dv' }, nav, sum, note, write, acts, save);
