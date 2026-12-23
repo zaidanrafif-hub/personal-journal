@@ -605,7 +605,7 @@
     await loadMod();
     await loadEntry();
   }
-  window.PJCustom = { mount, mountPartner };
+  window.PJCustom = { mount, mountPartner, flush: flushSave };
 
   // Halaman standalone: hanya jalan kalau tidak dipasang di Food Log.
   (async () => {

@@ -895,8 +895,102 @@
       h('span', { text: TX('fl.evaluasi', 'Evaluasi') }), h('small', { text: TX('fl.ringkasan_minggu_dan_bulan_ini', 'Ringkasan minggu dan bulan ini') }), icon('next'));
   }
 
+  /* ---------- tampilan hari (desain baru) ---------- */
+  let dayStats = null, dayLoadKey = null, harianModId = null;
+  const dayKey = () => S.selected + '|' + S.owner;
+  async function loadDayStats() {
+    const key = dayKey(), date = S.selected, who = S.owner === 'partner' ? '&owner=partner' : '';
+    try {
+      if (!harianModId) {
+        const list = await Hub.rpc('custom_modules_list');
+        const m = list.ok && Array.isArray(list.json) ? list.json.find(x => x.key === 'harian') : null;
+        harianModId = m ? m.id : null;
+      }
+      const [rp, ent] = await Promise.all([
+        Hub.api(`/api/rapor?period=day&date=${date}${who}`),
+        harianModId ? Hub.api(`/api/custom-entries?module_id=${harianModId}&date=${date}${who}`) : Promise.resolve({ data: {} }),
+      ]);
+      const comp = id => (rp.components || []).find(c => c.id === id) || {};
+      dayStats = { key, data: (ent && ent.data) || {}, water: comp('water').value, sleep: comp('sleep').value, km: rp.activity_km || 0 };
+    } catch (e) {
+      dayStats = { key, data: {}, water: null, sleep: null, km: 0 };
+    }
+    dayLoadKey = null;
+    if (dayKey() === key) render();
+  }
+  function dayView() {
+    const date = S.selected, isToday = date === today, ro = readOnly();
+    const logs = logsOn(date), t = dayTotals(date), tg = targetNow() || 1;
+    const pct = Math.max(0, Math.min(100, Math.round((t.calories / tg) * 100)));
+    const st = dayStats && dayStats.key === dayKey() ? dayStats : null;
+    if (!st && dayLoadKey !== dayKey()) { dayLoadKey = dayKey(); queueMicrotask(loadDayStats); }
+    const d = (st && st.data) || {};
+    const items = logs.flatMap(l => l.items);
+    const mealKcal = sumItems(items).calories;
+    const names = items.map(i => i.food_name).filter(Boolean);
+    const flagged = items.filter(i => i.needs_review).length;
+    const firstMeal = MEALS.find(m => logs.some(l => l.meal_type === m.id));
+    const liter = st && st.water ? Math.round(Number(st.water) * 10) / 10 : null;
+    const sleepH = st && st.sleep ? Math.round(Number(st.sleep) * 10) / 10 : null;
+    const km = st && st.km ? Math.round(Number(st.km) * 10) / 10 : null;
+    const sleepRange = d.tidur_malam ? String(d.tidur_malam).replace(/\s*[-–]\s*/, ' – ') : '';
+    const atToday = date >= today;
+    const goHarian = () => { location.hash = '#harian'; };
+    const shift = n => { if (n > 0 && atToday) return; S.selected = Hub.addDays(S.selected, n); S.viewMonth = S.selected.slice(0, 7); load(); };
+
+    const nav = h('div', { class: 'dv-nav' },
+      h('button', { class: 'dv-arrow', type: 'button', 'aria-label': TX('fl.hari_sebelumnya', 'Hari sebelumnya'), onclick: () => shift(-1) }, icon('back')),
+      h('div', { class: 'dv-date' }, h('strong', { text: isToday ? TX('fl.hari_ini', 'Hari ini') : longDate(date) }), h('span', { text: date })),
+      h('button', { class: 'dv-arrow' + (atToday ? ' is-off' : ''), type: 'button', 'aria-label': TX('fl.hari_berikutnya', 'Hari berikutnya'), onclick: () => shift(1) }, icon('next')));
+
+    const sum = h('section', { class: 'dv-sum', 'aria-label': TX('fl.ringkasan_hari', 'Ringkasan hari') },
+      h('div', { class: 'dv-stats' },
+        h('div', { class: 'dv-kcal' }, h('b', { text: kcal(t.calories) }), h('span', { text: 'kkal' })),
+        h('div', { class: 'dv-macs' },
+          h('div', {}, h('b', { text: g(t.protein) + ' g' }), h('span', { text: TX('fl.protein', 'Protein') })),
+          h('div', {}, h('b', { text: g(t.carbs) + ' g' }), h('span', { text: TX('fl.karbohidrat', 'Karbohidrat') })),
+          h('div', {}, h('b', { text: g(t.fat) + ' g' }), h('span', { text: TX('fl.lemak', 'Lemak') })))),
+      h('div', { class: 'dv-ring', style: `--p:${pct}`, role: 'img', 'aria-label': `${pct}% dari target harian` },
+        h('span', {}, h('b', { text: pct + '%' }), h('small', { text: TX('fl.target_harian', 'Target harian') }))));
+    const note = flagged ? h('p', { class: 'dv-note', text: TX('fl.item_perkiraan_kasar', '{jumlah} item masih perkiraan kasar. Ketuk item bertanda "perlu dicek" untuk memeriksa.', { jumlah: flagged }) }) : null;
+
+    const write = h('section', { class: 'dv-write' },
+      h('button', { class: 'dv-write-top', type: 'button', onclick: goHarian },
+        h('span', { class: 'dv-ic dv-ic-pen', 'aria-hidden': 'true', text: '✎' }),
+        h('span', { class: 'dv-write-txt' },
+          h('strong', { text: TX('fl.tulis_bebas', 'Tulis bebas') }),
+          h('small', { text: TX('fl.tulis_bebas_desc', 'Apa pun yang kamu makan, minum, atau lakukan hari ini...') })),
+        h('span', { class: 'dv-chev', 'aria-hidden': 'true' }, icon('next'))),
+      ro ? null : h('button', { class: 'dv-ai', type: 'button', onclick: goHarian }, '✦ ' + TX('fl.susun_ai', 'Susun dengan AI')));
+
+    const row = (ic, title, sub, pill, onclick, tone) => h('button', { class: 'dv-row', type: 'button', onclick },
+      h('span', { class: 'dv-ic', 'aria-hidden': 'true', text: ic }),
+      h('span', { class: 'dv-row-txt' }, h('strong', { text: title }), h('small', { text: sub })),
+      pill ? h('span', { class: 'dv-pill' + (tone ? ' ' + tone : ''), text: pill }) : null,
+      h('span', { class: 'dv-chev', 'aria-hidden': 'true' }, icon('next')));
+    const acts = h('section', { class: 'dv-acts', 'aria-label': TX('fl.aktivitas_hari_ini', 'Aktivitas hari ini') },
+      h('div', { class: 'dv-acts-head' },
+        h('h2', { text: TX('fl.aktivitas_hari_ini', 'Aktivitas hari ini') }),
+        h('button', { class: 'dv-more', type: 'button', onclick: goHarian, text: TX('fl.lihat_semua', 'Lihat semua') })),
+      row('🍚', TX('fl.makanan', 'Makanan'),
+        names.length ? names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '') : TX('fl.belum_ada_makanan', 'Belum ada makanan dicatat'),
+        mealKcal ? '+' + kcal(mealKcal) + ' kkal' : '',
+        () => { if (firstMeal) location.hash = '#meal/' + firstMeal.id; else if (!ro) openAdd(); }),
+      row('🥛', TX('fl.minuman', 'Minuman'),
+        d.minuman || (liter != null ? TX('fl.air_putih', 'Air putih') + ' ' + liter + ' liter' : TX('fl.belum_dicatat', 'Belum dicatat')),
+        liter != null ? liter + ' liter' : '', goHarian),
+      row('🌙', TX('fl.tidur', 'Tidur'), sleepRange || TX('fl.belum_dicatat', 'Belum dicatat'), sleepH ? sleepH + ' jam' : '', goHarian),
+      row('👟', TX('fl.olahraga', 'Olahraga'), d.olahraga || (km ? TX('fl.tercatat', 'Tercatat') + ' ' + km + ' km' : TX('fl.belum_dicatat', 'Belum dicatat')), km ? km + ' km' : '', goHarian),
+      row('😊', TX('fl.mood', 'Mood'), d.mood ? TX('fl.suasana_hari_ini', 'Suasana hari ini') : TX('fl.belum_dicatat', 'Belum dicatat'), d.mood || '', goHarian, 'soft'),
+      row('📝', TX('fl.catatan_lainnya', 'Catatan lainnya'), d.catatan || TX('fl.belum_ada_catatan_lain', 'Belum ada catatan'), d.catatan ? TX('fl.catatan', 'Catatan') : '', goHarian));
+
+    const save = ro ? null : h('button', { class: 'dv-save', type: 'button', onclick: () => { if (window.PJCustom && PJCustom.flush) PJCustom.flush(); toast(TX('fl.tersimpan', 'Tersimpan.')); } }, TX('fl.simpan', 'Simpan'));
+    return h('div', { class: 'dv' }, nav, sum, note, write, acts, save);
+  }
+
   function render() {
     if (location.hash !== '#harian') harianMounted = false;
+    if (location.hash === '#harian') dayStats = null; // setelah dari Harian, ringkasan dimuat ulang
     const view = $('#view');
     view.className = 'fl' + (readOnly() ? ' partner' : '');
     if (animateNext) { view.classList.add('enter'); animateNext = false; }
@@ -946,9 +1040,8 @@
     if (location.hash === '#evaluasi') { view.append(evalPage()); return; }
     if (location.hash === '#harian') { view.append(harianPage()); return; }
     if (location.hash === '#rapor') { view.append(raporPage()); return; }
-    view.append(calendar());
+    view.append(dayView(), h('details', { class: 'dv-cal' }, h('summary', { text: TX('fl.pilih_tanggal_lain', 'Pilih tanggal lain') }), calendar()));
     if (S.error) { view.append(h('div', { class: 'empty-day' }, h('h3', { text: TX('fl.catatan_belum_bisa_dimuat', 'Catatan belum bisa dimuat') }), h('p', { class: 'muted', text: S.error }), h('button', { class: 'btn small', type: 'button', text: TX('fl.coba_lagi', 'Coba lagi'), onclick: () => load() }))); return; }
-    view.append(hero());
     view.append(harianLink(), evalLink());
     if (S.loading && !S.logs.length) {
       // Kerangka kartu saat memuat, supaya layar tidak terlihat kosong.
