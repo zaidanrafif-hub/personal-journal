@@ -1,6 +1,7 @@
 'use strict';
 /* GET  /api/custom-entries?module_id=<uuid>&date=YYYY-MM-DD   isian sendiri untuk satu hari
    GET  /api/custom-entries?from=YYYY-MM-DD&to=YYYY-MM-DD        isian sendiri semua modul dalam rentang (untuk rekap)
+   GET  /api/custom-entries?module_id=<uuid>&date=YYYY-MM-DD&owner=partner   isian pasangan (hanya lihat)
    POST /api/custom-entries   { module_id, date, data }         simpan isian (divalidasi di database, migrasi 007)
    POST /api/custom-entries?kind=parse   { text }               draf form harian dari catatan bebas (AI, belum disimpan)
    Dibaca dan ditulis dengan token pengguna, jadi aturan akses di database tetap berlaku. */
@@ -11,6 +12,23 @@ const { assertDate } = require('../../lib/validate');
 const { draftDaily } = require('../../lib/daily-parse');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Isian harian pasangan (hanya lihat). Berlaku hanya kalau kalian sudah saling terhubung.
+// Fase haid disaring kecuali pemiliknya sendiri mengaktifkan izinnya (share_haid).
+async function partnerEntry(ctx, moduleId, date) {
+  const st = await supa.rest('/rest/v1/rpc/partner_status', { method: 'POST', token: ctx.token, body: {} });
+  if (!st.ok || !st.json || st.json.status !== 'linked') throw new ApiError(404, 'Pasangan belum terhubung.');
+  const me = await supa.rest(`/rest/v1/hub_accounts?select=partner_id&user_id=eq.${ctx.userId}`, { token: ctx.token });
+  const partnerId = me.ok && me.json && me.json[0] && me.json[0].partner_id;
+  if (!partnerId) throw new ApiError(404, 'Pasangan belum terhubung.');
+  const r = await supa.rest(
+    `/rest/v1/custom_module_entries?select=entry_date,data,updated_at&module_id=eq.${moduleId}&user_id=eq.${partnerId}&entry_date=eq.${date}`,
+    { token: ctx.token });
+  if (!r.ok) throw new ApiError(502, 'Isian pasangan belum bisa dimuat.');
+  const data = Object.assign({}, (r.json && r.json[0] && r.json[0].data) || {});
+  if (!st.json.share_haid) delete data.fase_haid;
+  return { date, owner: 'partner', data };
+}
 
 module.exports = handler(async (req, res) => {
   allow(req, ['GET', 'POST']);
@@ -30,6 +48,7 @@ module.exports = handler(async (req, res) => {
     }
     if (!UUID.test(q.module_id || '')) throw new ApiError(400, 'Modul tidak valid.');
     assertDate(q.date);
+    if (q.owner === 'partner') return send(res, 200, await partnerEntry(ctx, q.module_id, q.date));
     const r = await supa.rest(
       `/rest/v1/custom_module_entries?select=entry_date,data,updated_at&module_id=eq.${q.module_id}&entry_date=eq.${q.date}`,
       { token: ctx.token });

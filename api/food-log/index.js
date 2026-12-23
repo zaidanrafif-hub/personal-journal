@@ -8,6 +8,7 @@ const { createEntry } = require('../../lib/actions');
 const { attachPhotoUrls } = require('../../lib/supa');
 const { ApiError } = require('../../lib/errors');
 const { runUpgradeAI } = require('../../lib/upgrade-ai');
+const commandCenter = require('../../lib/upgrade-command-center');
 const { assertDate } = require('../../lib/validate');
 const P = require('../../lib/portion');
 
@@ -15,6 +16,8 @@ module.exports = handler(async (req, res) => {
   allow(req, ['GET', 'POST', 'DELETE']);
   const { ctx, svc } = await session(req);
   const q = queryOf(req);
+
+  if (req.method === 'GET' && q.resource === 'upgrade_utbk_sessions') return send(res, 200, await commandCenter.listUtbk(ctx));
 
   if (req.method === 'GET') {
     const today = P.nowInTz(tz()).date;
@@ -35,6 +38,8 @@ module.exports = handler(async (req, res) => {
   if (req.method === 'POST') {
     const requestBody = bodyOf(req);
     if (requestBody.action === 'upgrade_ai') return send(res, 200, await runUpgradeAI(ctx, requestBody));
+    if (requestBody.action === 'upgrade_command_parse') return send(res, 200, await commandCenter.parseCommand(ctx, requestBody));
+    if (requestBody.action === 'upgrade_command_save') return send(res, 200, await commandCenter.saveCommand(ctx, requestBody));
     const out = await createEntry({ svc, ai, body: requestBody, userId: ctx.userId, uploadPhoto: uploader(), tz: tz() });
     await attachPhotoUrls([out.log]);
     return send(res, 201, out);

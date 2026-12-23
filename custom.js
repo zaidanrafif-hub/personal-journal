@@ -52,7 +52,9 @@
 
   async function loadEntry() {
     if (!S.mod) return;
-    S.loading = true; render();
+    const slot = S.mod.id + '|' + S.date;
+    const first = S.loadedFor !== slot;
+    if (first) { S.loading = true; render(); }
     try {
       const j = await Hub.api(`/api/custom-entries?module_id=${S.mod.id}&date=${S.date}`);
       S.data = { ...defaultsFor(S.mod.fields), ...(j.data || {}) };
@@ -61,7 +63,8 @@
       S.data = defaultsFor(S.mod.fields);
       S.error = e.message;
     }
-    S.loading = false; S.status = ''; render();
+    S.loadedFor = slot;
+    S.loading = false; if (first) S.status = ''; render();
   }
 
   // Simpan: tanggal dan isian diambil saat tombol/penjadwalan dipanggil, jadi pindah hari tidak mengubah isi yang sedang disimpan.
@@ -151,8 +154,30 @@
         h('button', { type: 'button', 'aria-label': `Tambah ${f.label}`, disabled: cur >= max, onclick: () => set(cur + 1) }, '+')));
   }
 
+  // Tidur: dua isian jam, disimpan sebagai rentang "22.00-05.00" (format yang dibaca Rapor).
+  function sleepHours(v) {
+    const m = /^(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})$/.exec(String(v || '').trim());
+    if (!m) return null;
+    let a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
+    if (b <= a) b += 1440;
+    return Math.round((b - a) / 6) / 10;
+  }
+  function sleepRow(f, v) {
+    const m = /^\s*(\d{1,2}[.:]\d{2})\s*[-–]\s*(\d{1,2}[.:]\d{2})\s*$/.exec(String(v || ''));
+    const a = h('input', { type: 'text', inputmode: 'numeric', placeholder: '22.00', value: m ? m[1] : String(v || ''), 'aria-label': f.label + ': jam tidur', class: 'cm-time' });
+    const b = h('input', { type: 'text', inputmode: 'numeric', placeholder: '05.00', value: m ? m[2] : '', 'aria-label': f.label + ': jam bangun', class: 'cm-time' });
+    const sync = () => {
+      const x = a.value.trim().replace(':', '.'), y = b.value.trim().replace(':', '.');
+      S.data[f.key] = x && y ? x + '-' + y : (x || y);
+      scheduleSave();
+    };
+    a.oninput = sync; b.oninput = sync;
+    return h('div', { class: 'cm-row cm-col' }, h('label', null, f.label), h('div', { class: 'cm-time-pair' }, a, h('span', { 'aria-hidden': 'true' }, '–'), b));
+  }
+
   function fieldRow(f) {
     const v = S.data[f.key];
+    if (f.key === 'tidur_malam' || f.key === 'tidur_siang') return sleepRow(f, v);
     if (f.type === 'choice') return choiceRow(f, v);
     if (f.type === 'scale') return scaleRow(f, v);
     if (f.type === 'count') return countRow(f, v);
@@ -170,6 +195,88 @@
       ? h('textarea', { 'aria-label': f.label, oninput: () => { S.data[f.key] = el.value; scheduleSave(); } }, v || '')
       : h('input', { type: 'text', value: v || '', 'aria-label': f.label, oninput: () => { S.data[f.key] = el.value; scheduleSave(); } });
     return h('div', { class: 'cm-row cm-col' }, h('label', null, f.label), el);
+  }
+
+  // Volume minuman: angka yang ditulis (ml atau L) dipakai langsung; satuan wadah memakai acuan perkiraan.
+  const WORD_N = { setengah: 0.5, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9, sepuluh: 10 };
+  // Acuan dari sumber: gelas 250 ml, kemasan gelas air mineral 220 ml, mug sedang 300 ml, mug besar 375 ml, botol 600 ml.
+  const UNIT_ML = [['botol aqua', 600], ['botol besar', 1500], ['botol kecil', 330], ['kemasan gelas', 220], ['gelas air mineral', 220],
+    ['mug besar', 375], ['mug', 300], ['cangkir', 300], ['gelas', 250], ['botol', 600], ['kaleng', 330], ['cup', 400], ['sachet', 200]];
+  function drinkPart(part) {
+    const p = part.toLowerCase().trim();
+    if (!p) return null;
+    const ml = /(\d+(?:[.,]\d+)?)\s*ml\b/.exec(p);
+    const l = /(\d+(?:[.,]\d+)?)\s*(?:l|liter|ltr)\b/.exec(p);
+    const q = /(\d+(?:[.,]\d+)?|setengah|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)/.exec(p);
+    const n = q ? (WORD_N[q[1]] !== undefined ? WORD_N[q[1]] : Number(q[1].replace(',', '.'))) : 1;
+    let total;
+    if (ml) total = Number(ml[1].replace(',', '.'));
+    else if (l) total = Number(l[1].replace(',', '.')) * 1000;
+    else {
+      const u = UNIT_ML.find(([k]) => p.includes(k));
+      total = (Number.isFinite(n) ? n : 1) * (u ? u[1] : 250);
+    }
+    if (!Number.isFinite(total) || total <= 0) return null;
+    return { water: /air/.test(p), ml: total, label: part.trim().slice(0, 60) };
+  }
+  function drinkVolumes(text) {
+    let water = 0, other = 0;
+    for (const part of String(text || '').split(/[,;\n]+/)) {
+      const d = drinkPart(part);
+      if (!d) continue;
+      if (d.water) water += d.ml; else other += d.ml;
+    }
+    return { water, other };
+  }
+  function fmtVol(ml) {
+    if (ml >= 1000) return (Math.round(ml / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' L';
+    return Math.round(ml) + ' ml';
+  }
+
+  // Form Harian: tulisan bebas, lalu hasil yang dikenali per baris (ketuk untuk mengubah), lalu kolom lain.
+  const HARIAN_SUM = ['minuman', 'air', 'olahraga', 'tidur_malam', 'catatan'];
+  function renderHarian(view, fields, fold) {
+    view.append(fold('Tulis bebas', 'Tulis apa pun yang kamu alami hari ini, atau tambahkan foto. AI mengisi baris di bawah.', parseBox()));
+    const byKey = k => fields.find(f => f.key === k);
+    const sumRow = (title, valueText, right, keys, note) => {
+      const body = h('div', { class: 'cm-sumrow-body' },
+        note ? h('p', { class: 'muted small' }, note) : null,
+        ...keys.map(byKey).filter(Boolean).map(fieldRow));
+      return h('details', { class: 'cm-sumrow' },
+        h('summary', { class: 'cm-sumrow-s' },
+          h('span', { class: 'cm-sumrow-t' }, h('strong', null, title), h('small', { class: 'muted' }, valueText || 'Belum diisi')),
+          h('span', { class: 'cm-sumrow-v' }, right || ''),
+          h('span', { class: 'cm-sumrow-go', 'aria-hidden': 'true' }, '›')),
+        body);
+    };
+    const lp = S.lastParsed && S.lastParsed.date === S.date ? S.lastParsed : null;
+    const makan = lp && lp.makan && lp.makan.length ? lp.makan.join(', ') : '';
+    const air = S.data.air;
+    const airGelas = typeof air === 'number' ? air : (typeof air === 'string' && air.trim() !== '' && Number.isFinite(Number(air)) ? Number(air) : 0);
+    const vol = drinkVolumes(S.data.minuman);
+    const waterMl = airGelas > 0 ? airGelas * 250 : vol.water;
+    const otherMl = vol.other;
+    const totalMl = waterMl + otherMl;
+    const minumText = [waterMl > 0 ? `Air putih ${fmtVol(waterMl)}` : '', otherMl > 0 ? `Minuman lain ${fmtVol(otherMl)}` : ''].filter(Boolean).join(' · ');
+    const hours = sleepHours(S.data.tidur_malam);
+    const catatan = typeof S.data.catatan === 'string' ? S.data.catatan.trim() : '';
+    const card = h('section', { class: 'cm-result', 'aria-label': 'Hasil pencatatan' },
+      h('div', { class: 'cm-result-head' },
+        h('strong', null, 'Hasil pencatatan'),
+        h('p', { class: 'muted small' }, 'Ketuk baris untuk melihat atau mengubah isinya.')),
+      sumRow('Makanan', makan, '', [], 'Makanan dicatat di tab Makan. Yang terbaca dari tulisan ini ditampilkan di sini.'),
+      sumRow('Minuman', minumText, totalMl > 0 ? fmtVol(totalMl) : '', ['minuman', 'air'],
+        'Perkiraan dari acuan: gelas 250 ml, kemasan gelas air mineral 220 ml, mug sedang 300 ml, mug besar 375 ml, botol 600 ml. Tulis ml atau L untuk angka pasti.'),
+      sumRow('Olahraga', S.data.olahraga || '', '', ['olahraga']),
+      sumRow('Tidur', S.data.tidur_malam || '', hours !== null ? `${hours} jam` : '', ['tidur_malam'], 'Isi jam tidur dan jam bangun. Rapor membaca rentang ini.'),
+      sumRow('Catatan lainnya', catatan, '', ['catatan']));
+    const rest = fields.filter(f => !HARIAN_SUM.includes(f.key));
+    view.append(card);
+    if (rest.length) {
+      view.append(h('details', { class: 'cm-more' },
+        h('summary', { class: 'btn small cm-more-btn' }, 'Catat lainnya'),
+        h('div', { class: 'cm-list' }, rest.map(fieldRow))));
+    }
   }
 
   function render() {
@@ -197,8 +304,11 @@
     const fold = (title, hint, body) => h('details', { class: 'fold cm-fold', open: true },
       h('summary', { class: 'fold-sum' }, h('span', { class: 'fold-title', text: title }), h('span', { class: 'fold-q', 'aria-hidden': 'true', text: '?' })),
       h('div', { class: 'fold-body' }, h('p', { class: 'fold-hint muted small', text: hint }), body));
-    if (key === 'harian') view.append(fold('Tulis bebas', 'Tulis seperti biasa, AI mengisi form. Belum tersimpan sebelum kamu menekan Simpan.', parseBox()));
-    view.append(fold('Isian harian', 'Isi per kolom. Ketuk "Atur kolom saya" untuk mengubah kolom yang tampil.', h('div', { class: 'cm-list' }, fields.map(fieldRow))));
+    if (key === 'harian') {
+      renderHarian(view, fields, fold);
+    } else {
+      view.append(fold('Isian harian', 'Isi per kolom. Ketuk "Atur kolom saya" untuk mengubah kolom yang tampil.', h('div', { class: 'cm-list' }, fields.map(fieldRow))));
+    }
     view.append(h('button', { type: 'button', class: 'btn small cm-arrange', onclick: () => { S.arranging = true; render(); } }, 'Atur kolom saya'));
     view.append(h('div', { class: 'cm-savebar', role: 'status', 'aria-live': 'polite' },
       h('span', { class: 'cm-status small', id: 'cmStatus' }, S.status),
@@ -279,12 +389,14 @@
         const body = { text };
         if (photo) body.image = { mimeType: photo.mimeType, data: photo.data };
         const r = await Hub.api('/api/custom-entries?kind=parse', { method: 'POST', body });
-        S.before = { ...S.data }; S.data = { ...S.data, ...(r.data || {}) };
-        S.draft = true; S.draftDate = S.date; S.dirty = false; S.draftMakan = Array.isArray(r.makan) ? r.makan : [];
+        // Hasil AI langsung masuk ke isian dan tersimpan, supaya sampai ke Rapor tanpa menekan Simpan lagi.
+        S.before = null; S.data = { ...S.data, ...(r.data || {}) };
+        S.draft = false; S.draftDate = S.date; S.dirty = true; S.draftMakan = Array.isArray(r.makan) ? r.makan : [];
         S.lastParsed = { data: r.data || {}, makan: S.draftMakan, date: S.date };
-        S.status = 'Draf dari AI. Periksa dulu, lalu tekan Simpan.';
+        S.status = 'Menyimpan hasil AI…';
         stopProg();
         render();
+        await save();
       } catch (e) {
         stopProg();
         err.textContent = e.message; btn.disabled = false; btn.textContent = 'Susun dengan AI';
@@ -303,8 +415,8 @@
       const undo = h('button', { type: 'button', class: 'btn small ghost' }, 'Buang draf');
       undo.onclick = () => { S.data = S.before || S.data; S.draft = false; S.before = null; S.draftMakan = []; S.lastParsed = null; S.status = ''; render(); };
       box.append(h('div', { class: 'cm-draft' }, h('strong', null, 'Draf dari AI belum tersimpan'), h('div', { class: 'cm-draft-btns' }, save_, undo)));
-      if (S.lastParsed && S.lastParsed.date === S.date) box.append(parsedSummary(S.lastParsed));
     }
+    if (S.lastParsed && S.lastParsed.date === S.date) box.append(parsedSummary(S.lastParsed));
     const makanNow = S.draftMakan || [];
     if (makanNow.length && S.draftDate === S.date) {
       const catatMakan = h('button', { type: 'button', class: 'btn small ghost' }, 'Catat makanan ini ke tab Makan');
@@ -449,6 +561,43 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
   }
 
+  // Tampilan pasangan: hanya baca, tanpa form dan tanpa simpan.
+  function shiftDay(d, n) {
+    const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n);
+    return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  }
+  function showValue(f, v) {
+    if (f.type === 'check') return v ? 'Ya' : 'Tidak';
+    if (v === null || v === undefined || v === '') return '—';
+    return String(v);
+  }
+  async function mountPartner(view, date) {
+    let d = date || today;
+    const body = h('div', { class: 'cm-partner-body' }, h('p', { class: 'muted small', text: 'Memuat…' }));
+    const nav = h('div', { class: 'cm-partner-nav' },
+      h('button', { type: 'button', class: 'btn small ghost', onclick: () => { d = shiftDay(d, -1); draw(); } }, '‹ Sehari sebelumnya'),
+      h('strong', { class: 'cm-partner-date' }),
+      h('button', { type: 'button', class: 'btn small ghost', onclick: () => { d = shiftDay(d, 1); draw(); } }, 'Sehari berikutnya ›'));
+    view.append(h('p', { class: 'muted small', text: 'Isian pasangan. Hanya bisa dilihat, tidak bisa diubah.' }), nav, body);
+    async function draw() {
+      nav.querySelector('.cm-partner-date').textContent = d;
+      body.replaceChildren(h('p', { class: 'muted small', text: 'Memuat…' }));
+      try {
+        const list = await Hub.rpc('custom_modules_list');
+        const mod = list.ok && Array.isArray(list.json) ? list.json.find(m => m.key === 'harian') : null;
+        if (!mod) throw new Error('Modul Harian tidak ditemukan.');
+        const j = await Hub.api(`/api/custom-entries?module_id=${mod.id}&date=${d}&owner=partner`);
+        const data = (j && j.data) || {};
+        const rows = (mod.fields || []).filter(f => f.key !== 'fase_haid' || data.fase_haid !== undefined)
+          .map(f => h('div', { class: 'cm-partner-row' }, h('span', { class: 'cm-partner-k', text: f.label || f.key }), h('span', { class: 'cm-partner-v', text: showValue(f, data[f.key]) })));
+        body.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted small', text: 'Belum ada isian pasangan untuk tanggal ini.' })]));
+      } catch (e) {
+        body.replaceChildren(h('p', { class: 'muted small', text: e.message || 'Isian pasangan belum bisa dimuat.' }));
+      }
+    }
+    draw();
+  }
+
   async function mount(view, modKey, title) {
     key = modKey; S.view = view; S.title = title || null;
     S.mod = null; S.error = null; S.loading = true; S.date = today;
@@ -456,7 +605,7 @@
     await loadMod();
     await loadEntry();
   }
-  window.PJCustom = { mount };
+  window.PJCustom = { mount, mountPartner };
 
   // Halaman standalone: hanya jalan kalau tidak dipasang di Food Log.
   (async () => {

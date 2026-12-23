@@ -85,3 +85,33 @@
 .cm-fold .fold-body{padding:0 14px 14px}
 .cm-fold .fold-hint{margin:0 0 8px}
 @media (prefers-reduced-motion: reduce){.cm-fold .fold-q{transition:none}}
+
+/* Form Harian: hasil pencatatan per baris, isian jam tidur, dan "Catat lainnya" */
+.cm-result{background:var(--card,#fff);border:1px solid var(--line,#e6e1f0);border-radius:18px;padding:14px;margin:12px 0;display:grid;gap:10px}
+.cm-result-head{display:grid;gap:2px}
+.cm-result-head p{margin:0}
+.cm-sumrow{background:#faf8ff;border:1px solid #ece7f6;border-radius:14px;overflow:hidden}
+.cm-sumrow>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:52px}
+.cm-sumrow>summary::-webkit-details-marker{display:none}
+.cm-sumrow-t{display:grid;gap:2px;flex:1;min-width:0}
+.cm-sumrow-t small{overflow-wrap:anywhere}
+.cm-sumrow-v{font-weight:600;white-space:nowrap}
+.cm-sumrow-go{transition:transform .2s;opacity:.6}
+.cm-sumrow[open] .cm-sumrow-go{transform:rotate(90deg)}
+.cm-sumrow-body{padding:0 14px 14px;display:grid;gap:10px}
+.cm-sumrow-body .cm-row{margin:0}
+.cm-time-pair{display:flex;align-items:center;gap:8px}
+.cm-time{width:100%;max-width:120px;min-height:44px;font-size:16px;text-align:center}
+.cm-more{margin:12px 0}
+.cm-more>summary{list-style:none;cursor:pointer;text-align:center}
+.cm-more>summary::-webkit-details-marker{display:none}
+.cm-more-btn{width:100%;display:block;min-height:44px}
+.cm-more .cm-list{margin-top:10px}
+@media (prefers-reduced-motion: reduce){.cm-sumrow-go{transition:none}}
+
+/* Harian pasangan: hanya baca */
+.cm-partner-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; }
+.cm-partner-date { font-variant-numeric: tabular-nums; }
+.cm-partner-row { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--line, #e5e5e5); }
+.cm-partner-k { color: var(--muted, #666); }
+.cm-partner-v { text-align: right; font-weight: 600; overflow-wrap: anywhere; }

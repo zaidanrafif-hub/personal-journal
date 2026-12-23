@@ -80,7 +80,14 @@
   function nextTarget() {
     try {
       const n = new URLSearchParams(location.search).get('next') || '';
-      return NEXT_OK.includes(n) ? n : null;
+      if (NEXT_OK.includes(n)) return n;
+      const target = new URL(n, location.origin);
+      if (target.origin !== location.origin || target.pathname !== '/upgrade/' || target.hash) return null;
+      const tokens = target.searchParams.getAll('partner_invite');
+      if (tokens.length !== 1 || [...target.searchParams.keys()].length !== 1) return null;
+      const token = tokens[0];
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) return null;
+      return '/upgrade/?partner_invite=' + encodeURIComponent(token);
     } catch (e) { return null; }
   }
 
@@ -135,10 +142,21 @@
     $('#partnerSave').textContent = st.status === 'none' ? PJT.t('akun.tombol_hubungkan', 'Hubungkan') : PJT.t('akun.tombol_ganti_pasangan', 'Ganti pasangan');
     if (st.status === 'linked') {
       p.append(h('span', { class: 'chip ok' }, icon('heart'), 'Terhubung'), ' ', h('strong', { text: st.name || st.email }), h('span', { class: 'muted', text: ' (' + st.email + ')' }));
+      $('#partnerSettings').hidden = false;
+      $('#partnerLabel').value = st.label || '';
+      $('#partnerShareHaid').checked = !!st.my_share_haid;
     } else if (st.status === 'pending') {
       p.append(h('span', { class: 'chip wait' }, 'Menunggu'), ' ', h('span', { text: st.email + ' belum menghubungkan balik. Minta pasanganmu membuka halaman ini dan memasukkan emailmu.' }));
     } else p.append(h('span', { class: 'muted', text: 'Belum ada pasangan yang terhubung.' }));
+    if (st.status !== 'linked') $('#partnerSettings').hidden = true;
   }
+
+  $('#partnerSettingsSave').onclick = async () => {
+    const msg = $('#partnerSettingsMsg'); msg.textContent = '';
+    const r = await Hub.rpc('partner_settings_save', { p_label: $('#partnerLabel').value.trim(), p_share_haid: $('#partnerShareHaid').checked });
+    if (!r.ok) { msg.textContent = 'Pengaturan belum tersimpan. Coba lagi.'; return; }
+    toast('Pengaturan pasangan disimpan'); loadPartner();
+  };
 
   $('#partnerForm').addEventListener('submit', async e => {
     e.preventDefault();

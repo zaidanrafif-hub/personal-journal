@@ -18,8 +18,9 @@ test('Rapor: delapan komponen evaluasi tetap dan berurutan', () => {
 });
 
 test('Rapor: input yang sama menghasilkan keluaran yang sama persis dengan acuan', () => {
-  const out = R.buildRapor(golden.input);
-  assert.deepEqual(JSON.parse(JSON.stringify(out)), golden.output);
+  // Bidang tambahan (daftar olahraga dan total km) hanya informasi; skor dan bagian lain harus tetap sama.
+  const { activities, activity_km, ...rest } = R.buildRapor(golden.input);
+  assert.deepEqual(JSON.parse(JSON.stringify(rest)), golden.output);
 });
 
 test('Rapor: hasil tidak berubah bila dipanggil dua kali (murni, tanpa efek samping)', () => {
