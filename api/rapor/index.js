@@ -46,15 +46,14 @@ async function buildRapor(ctx, q) {
   // Harian dari kalender (tanggal lampau): pakai rapor tersimpan bila ada, kalau tidak dihitung langsung.
   if (q.date) {
     if (type !== 'day') throw new ApiError(400, 'Pilih tanggal hanya untuk rapor harian.');
-    if (ownerId !== ctx.userId) throw new ApiError(404, 'Rapor partner untuk tanggal ini belum tersedia.');
     if (!validDay(q.date, S.jakartaToday())) throw new ApiError(400, 'Tanggal rapor tidak valid.');
     const sD = await supa.rest(
       `/rest/v1/rapor_snapshots?select=rapor&user_id=eq.${ownerId}&period_type=eq.day&period_start=eq.${q.date}`,
       { token: ctx.token });
     if (!sD.ok) throw new ApiError(502, 'Rapor belum bisa dimuat.');
-    if (sD.json && sD.json[0]) return { owner: 'me', period: 'day', saved: true, ...sD.json[0].rapor };
+    if (sD.json && sD.json[0]) return { owner: ownerId === ctx.userId ? 'me' : 'partner', period: 'day', saved: true, ...sD.json[0].rapor };
     const live = await loadPeriod({ userId: ownerId, from: q.date, to: q.date, auth: { token: ctx.token } });
-    return { owner: 'me', period: 'day', saved: false, ...live };
+    return { owner: ownerId === ctx.userId ? 'me' : 'partner', period: 'day', saved: false, ...live };
   }
 
   // Periode yang sudah lewat: pakai rapor tersimpan (dibuat otomatis oleh cron).
@@ -64,12 +63,10 @@ async function buildRapor(ctx, q) {
       { token: ctx.token });
     if (!sR.ok) throw new ApiError(502, 'Rapor belum bisa dimuat.');
     if (sR.json && sR.json[0]) return { owner: ownerId === ctx.userId ? 'me' : 'partner', period: type, saved: true, ...sR.json[0].rapor };
-    if (ownerId !== ctx.userId) throw new ApiError(404, 'Rapor partner untuk periode ini belum dibuat.');
   }
 
-  if (ownerId !== ctx.userId) throw new ApiError(404, 'Rapor partner untuk periode berjalan dibuat setelah periode selesai.');
   const rapor = await loadPeriod({ userId: ownerId, from: period.start, to: period.end, auth: { token: ctx.token } });
-  return { owner: 'me', period: type, saved: false, ...rapor };
+  return { owner: ownerId === ctx.userId ? 'me' : 'partner', period: type, saved: false, ...rapor };
 }
 
 const periodHandler = handler(async (req, res) => {
