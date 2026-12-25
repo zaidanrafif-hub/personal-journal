@@ -432,3 +432,18 @@ body:has(.rp-side) .fab-wrap { display: none; }
   .dv-ic { width: 46px; height: 46px; font-size: 1.4rem; }
 }
 @media (prefers-reduced-motion: reduce) { .dv * { transition: none !important; } }
+
+/* Dasbor: judul, zat gizi lain, dan pemisah bagian */
+.dv-title { margin: 0; font-size: 1.3rem; color: var(--dv-ink); }
+.dv-sec { margin: 18px 0 6px; font-size: 1.05rem; color: var(--dv-ink); }
+.dv-nut { background: #fff; border-radius: 22px; box-shadow: 0 8px 24px rgba(91, 33, 182, .08); padding: 14px 16px; display: grid; gap: 10px; }
+.dv-nut-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dv-nut-head h3 { margin: 0; font-size: 1rem; color: var(--dv-ink); }
+.dv-nut-head small { color: var(--dv-mute); font-size: .82rem; }
+.dv-nut-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.dv-nut-cell { background: var(--dv-soft); border-radius: 14px; padding: 10px 12px; display: grid; gap: 2px; position: relative; overflow: hidden; }
+.dv-nut-cell small { color: var(--dv-mute); font-size: .78rem; }
+.dv-nut-cell b { color: var(--dv-ink); font-size: .98rem; font-variant-numeric: tabular-nums; }
+.dv-nut-cell.is-empty b { color: #a79cc4; font-weight: 600; }
+.dv-nut-cell i { position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--w, 0) * 1%); background: var(--dv-acc); }
+@media (min-width: 720px) { .dv-nut-grid { grid-template-columns: repeat(4, 1fr); } }

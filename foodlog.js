@@ -998,7 +998,20 @@
       row('catatan', TX('fl.catatan_lainnya', 'Catatan lainnya'), d.catatan || TX('fl.belum_ada_catatan_lain', 'Belum ada catatan'), d.catatan ? TX('fl.catatan', 'Catatan') : '', goHarian));
 
     const save = ro ? null : h('button', { class: 'dv-save', type: 'button', onclick: () => { if (window.PJCustom && PJCustom.flush) PJCustom.flush(); toast(TX('fl.tersimpan', 'Tersimpan.')); } }, TX('fl.simpan', 'Simpan'));
-    return h('div', { class: 'dv' }, nav, sum, note, write, acts, save);
+    const list = (NUT.list || []).filter(x => !['kcal', 'protein', 'carbs', 'fat'].includes(x.key));
+    const sums = sumExtras(items);
+    const nut = list.length ? h('section', { class: 'dv-nut', 'aria-label': TX('fl.zat_gizi_lain', 'Zat gizi lain') },
+      h('div', { class: 'dv-nut-head' }, h('h3', { text: TX('fl.zat_gizi_lain', 'Zat gizi lain') }),
+        h('small', { text: list.filter(x => sums[x.key]).length + ' dari ' + list.length + ' terisi' })),
+      h('div', { class: 'dv-nut-grid' }, list.map(x => {
+        const v = sums[x.key] || 0, has = v !== 0, pctN = x.target ? Math.min(100, Math.round((v / x.target) * 100)) : null;
+        return h('div', { class: 'dv-nut-cell' + (has ? '' : ' is-empty') },
+          h('small', { text: x.label }),
+          h('b', { text: has ? g(v) + (x.unit ? ' ' + x.unit : '') : '—' }),
+          pctN !== null ? h('i', { style: `--w:${has ? pctN : 0}` }) : null);
+      }))) : null;
+    const title = h('h2', { class: 'dv-title', text: TX('fl.dasbor', 'Dasbor') });
+    return h('div', { class: 'dv' }, title, nav, sum, nut, note, write, acts, save);
   }
 
   function render() {
@@ -1071,6 +1084,9 @@
       return;
     }
     if (!hasAny && readOnly()) { view.append(h('p', { class: 'muted center', text: TX('fl.belum_ada_catatan_di_tanggal_ini', 'Belum ada catatan di tanggal ini.') })); return; }
+    const meals = h('div', { class: 'meals' });
+    MEALS.forEach(m => { const c = mealCard(m); if (c) meals.append(c); });
+    view.append(h('h2', { class: 'dv-sec', text: TX('fl.makanan_per_waktu', 'Makanan per waktu') }), meals);
   }
 
   /* ---------- lembar dialog ---------- */
