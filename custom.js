@@ -52,11 +52,11 @@
 
   async function loadEntry() {
     if (!S.mod) return;
-    const slot = S.mod.id + '|' + S.date;
+    const slot = S.mod.id + '|' + S.date + (S.ro ? '|partner' : '');
     const first = S.loadedFor !== slot;
     if (first) { S.loading = true; render(); }
     try {
-      const j = await Hub.api(`/api/custom-entries?module_id=${S.mod.id}&date=${S.date}`);
+      const j = await Hub.api(`/api/custom-entries?module_id=${S.mod.id}&date=${S.date}${S.ro ? '&owner=partner' : ''}`);
       S.data = { ...defaultsFor(S.mod.fields), ...(j.data || {}) };
       S.error = null;
     } catch (e) {
@@ -69,7 +69,7 @@
 
   // Simpan: tanggal dan isian diambil saat tombol/penjadwalan dipanggil, jadi pindah hari tidak mengubah isi yang sedang disimpan.
   async function save() {
-    if (!S.mod) return;
+    if (!S.mod || S.ro) return;
     clearTimeout(saveTimer); saveTimer = null;
     const mod = S.mod, date = S.date, data = S.data;
     S.saving = true; if (S.date === date) S.status = 'Menyimpan…'; updateStatus();
@@ -236,7 +236,7 @@
   // Form Harian: tulisan bebas, lalu hasil yang dikenali per baris (ketuk untuk mengubah), lalu kolom lain.
   const HARIAN_SUM = ['minuman', 'air', 'olahraga', 'tidur_malam', 'catatan'];
   function renderHarian(view, fields, fold) {
-    view.append(fold('Tulis bebas', 'Tulis apa pun yang kamu alami hari ini, atau tambahkan foto. AI mengisi baris di bawah.', parseBox()));
+    if (!S.ro) view.append(fold('Tulis bebas', 'Tulis apa pun yang kamu alami hari ini, atau tambahkan foto. AI mengisi baris di bawah.', parseBox()));
     const byKey = k => fields.find(f => f.key === k);
     const sumRow = (title, valueText, right, keys, note) => {
       const body = h('div', { class: 'cm-sumrow-body' },
@@ -293,12 +293,13 @@
       h('div', { class: 'center' }, h('strong', null, dayLabel(S.date)), h('div', { class: 'muted small' }, S.date)),
       h('button', { type: 'button', 'aria-label': 'Hari berikutnya', disabled: S.date >= today, onclick: () => shiftDate(1) }, '›'));
     view.append(nav);
+    if (S.ro) view.append(h('p', { class: 'cm-ro-note muted small', text: 'Isian pasangan. Hanya bisa dilihat.' }));
     if (S.date !== today) view.append(h('button', { type: 'button', class: 'btn small', onclick: () => { flushSave(); S.date = today; loadEntry(); } }, 'Kembali ke hari ini'));
     if (!S.mod) return;
 
     if (S.loading) { view.append(h('div', { class: 'loading-box', role: 'status' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('span', null, 'Memuat isian…'))); return; }
     if (S.error) view.append(h('p', { class: 'muted small' }, S.error));
-    const fields = visibleFields();
+    const fields = visibleFields().filter(f => !(S.ro && f.key === 'fase_haid' && S.data.fase_haid === undefined));
     if (!(S.mod.fields || []).length) { view.append(h('div', { class: 'cm-info' }, 'Modul ini belum punya kolom. Minta admin menambahkannya.')); return; }
     // Bagian bisa dilipat dengan tanda tanya (sama seperti di Rapor dan Akun).
     const fold = (title, hint, body) => h('details', { class: 'fold cm-fold', open: true },
@@ -309,12 +310,22 @@
     } else {
       view.append(fold('Isian harian', 'Isi per kolom. Ketuk "Atur kolom saya" untuk mengubah kolom yang tampil.', h('div', { class: 'cm-list' }, fields.map(fieldRow))));
     }
-    view.append(h('button', { type: 'button', class: 'btn small cm-arrange', onclick: () => { S.arranging = true; render(); } }, 'Atur kolom saya'));
-    view.append(h('div', { class: 'cm-savebar', role: 'status', 'aria-live': 'polite' },
+    if (!S.ro) view.append(h('button', { type: 'button', class: 'btn small cm-arrange', onclick: () => { S.arranging = true; render(); } }, 'Atur kolom saya'));
+    if (!S.ro) view.append(h('div', { class: 'cm-savebar', role: 'status', 'aria-live': 'polite' },
       h('span', { class: 'cm-status small', id: 'cmStatus' }, S.status),
       h('button', { type: 'button', class: 'btn small', id: 'cmSaveNow', hidden: !S.dirty || (S.draft && S.draftDate === S.date),
         onclick: () => save() }, 'Simpan sekarang')));
-    if (S.arranging) renderArrange(view);
+    if (S.arranging && !S.ro) renderArrange(view);
+    if (S.ro) lockReadOnly(view);
+  }
+
+  // Mode pasangan: semua isian hanya bisa dilihat. Navigasi tanggal tetap bisa dipakai.
+  function lockReadOnly(view) {
+    view.querySelectorAll('input, select, textarea, button').forEach(el => {
+      if (el.closest('.cm-date') || el.closest('.cm-ro-keep')) return;
+      el.disabled = true;
+    });
+    view.querySelectorAll('summary').forEach(el => el.removeAttribute('tabindex'));
   }
 
   /* ---------- atur kolom milik sendiri: tampil/sembunyi dan urutan ---------- */
@@ -571,35 +582,16 @@
     if (v === null || v === undefined || v === '') return '—';
     return String(v);
   }
+  // Tampilan pasangan: memakai tampilan Harian yang sama, hanya bisa dilihat.
   async function mountPartner(view, date) {
-    let d = date || today;
-    const body = h('div', { class: 'cm-partner-body' }, h('p', { class: 'muted small', text: 'Memuat…' }));
-    const nav = h('div', { class: 'cm-partner-nav' },
-      h('button', { type: 'button', class: 'btn small ghost', onclick: () => { d = shiftDay(d, -1); draw(); } }, '‹ Sehari sebelumnya'),
-      h('strong', { class: 'cm-partner-date' }),
-      h('button', { type: 'button', class: 'btn small ghost', onclick: () => { d = shiftDay(d, 1); draw(); } }, 'Sehari berikutnya ›'));
-    view.append(h('p', { class: 'muted small', text: 'Isian pasangan. Hanya bisa dilihat, tidak bisa diubah.' }), nav, body);
-    async function draw() {
-      nav.querySelector('.cm-partner-date').textContent = d;
-      body.replaceChildren(h('p', { class: 'muted small', text: 'Memuat…' }));
-      try {
-        const list = await Hub.rpc('custom_modules_list');
-        const mod = list.ok && Array.isArray(list.json) ? list.json.find(m => m.key === 'harian') : null;
-        if (!mod) throw new Error('Modul Harian tidak ditemukan.');
-        const j = await Hub.api(`/api/custom-entries?module_id=${mod.id}&date=${d}&owner=partner`);
-        const data = (j && j.data) || {};
-        const rows = (mod.fields || []).filter(f => f.key !== 'fase_haid' || data.fase_haid !== undefined)
-          .map(f => h('div', { class: 'cm-partner-row' }, h('span', { class: 'cm-partner-k', text: f.label || f.key }), h('span', { class: 'cm-partner-v', text: showValue(f, data[f.key]) })));
-        body.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted small', text: 'Belum ada isian pasangan untuk tanggal ini.' })]));
-      } catch (e) {
-        body.replaceChildren(h('p', { class: 'muted small', text: e.message || 'Isian pasangan belum bisa dimuat.' }));
-      }
-    }
-    draw();
+    key = 'harian'; S.ro = true; S.view = view; S.title = null;
+    S.mod = null; S.error = null; S.loading = true; S.date = date || today; S.cycleOn = false;
+    await loadMod();
+    await loadEntry();
   }
 
   async function mount(view, modKey, title) {
-    key = modKey; S.view = view; S.title = title || null;
+    key = modKey; S.ro = false; S.view = view; S.title = title || null;
     S.mod = null; S.error = null; S.loading = true; S.date = today;
     try { S.cycleOn = !!(await Hub.api('/api/rapor?kind=settings')).show_cycle; } catch (e) { S.cycleOn = false; }
     await loadMod();

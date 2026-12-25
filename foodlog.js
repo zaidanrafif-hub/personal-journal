@@ -866,8 +866,11 @@
   }
   // Form Harian dimuat SEKALI per kunjungan tab. Render ulang (refresh otomatis, ganti fokus) hanya memindahkan elemen yang sama,
   // supaya isian yang belum tersimpan tidak hilang dan form tidak memuat ulang terus.
-  let harianBox = null, harianMounted = false, partnerHarianBox = null;
+  let harianBox = null, harianMounted = false, partnerHarianBox = null, harianMode = null;
   function harianPage() {
+    // Ganti pemilik (kamu / pasangan) harus memuat ulang Harian, supaya tidak menampilkan isian orang lain.
+    const mode = readOnly() ? 'p' : 'o';
+    if (harianMode !== mode) { harianMode = mode; harianMounted = false; harianBox = null; partnerHarianBox = null; }
     let box;
     if (readOnly()) {
       // Pasangan: Harian hanya bisa dilihat, tanpa form.
@@ -1052,7 +1055,7 @@
     if (location.hash === '#rapor') { view.append(raporPage()); return; }
     view.append(dayView(), h('details', { class: 'dv-cal' }, h('summary', { text: TX('fl.pilih_tanggal_lain', 'Pilih tanggal lain') }), calendar()));
     if (S.error) { view.append(h('div', { class: 'empty-day' }, h('h3', { text: TX('fl.catatan_belum_bisa_dimuat', 'Catatan belum bisa dimuat') }), h('p', { class: 'muted', text: S.error }), h('button', { class: 'btn small', type: 'button', text: TX('fl.coba_lagi', 'Coba lagi'), onclick: () => load() }))); return; }
-    view.append(harianLink(), evalLink());
+    view.append(evalLink());
     if (S.loading && !S.logs.length) {
       // Kerangka kartu saat memuat, supaya layar tidak terlihat kosong.
       view.append(h('div', { class: 'fl-skel', role: 'status', 'aria-label': TX('fl.memuat_catatan', 'Memuat catatan…') },
@@ -1068,9 +1071,6 @@
       return;
     }
     if (!hasAny && readOnly()) { view.append(h('p', { class: 'muted center', text: TX('fl.belum_ada_catatan_di_tanggal_ini', 'Belum ada catatan di tanggal ini.') })); return; }
-    const meals = h('div', { class: 'meals' });
-    MEALS.forEach(m => { const c = mealCard(m); if (c) meals.append(c); });
-    view.append(meals);
   }
 
   /* ---------- lembar dialog ---------- */
